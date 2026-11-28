@@ -1,0 +1,40 @@
+{
+  "app": "spotfire-studio",
+  "version": 4,
+  "savedAt": "2026-11-27T00:00:00.000Z",
+  "dataset": {
+    "name": "Smoke Fixture",
+    "columns": [
+      { "name": "Category", "type": "string" },
+      { "name": "Value", "type": "number" }
+    ],
+    "rows": [
+      { "__id": 1, "Category": "Alpha", "Value": 10 },
+      { "__id": 2, "Category": "Beta", "Value": 22 },
+      { "__id": 3, "Category": "Gamma", "Value": 17 },
+      { "__id": 4, "Category": "Alpha", "Value": 8 }
+    ]
+  },
+  "pages": [
+    {
+      "id": "page-fixture",
+      "title": "Fixture Page",
+      "text": "Native file-association smoke fixture.",
+      "vizzes": [
+        {
+          "id": "viz-fixture",
+          "type": "bar",
+          "title": "Fixture Chart",
+          "x": "Category",
+          "y": "Value",
+          "agg": "sum",
+          "width": 6,
+          "height": 300
+        }
+      ]
+    }
+  ],
+  "filters": {},
+  "mapLayer": null,
+  "bookmarks": []
+}

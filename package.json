@@ -1,0 +1,96 @@
+{
+  "name": "spotfire-studio",
+  "productName": "Spotfire Studio",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Independent, local-first visual analytics studio for the desktop.",
+  "author": "Yasharka Bhattacharyya",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yasharkamaster/spotfire-studio.git"
+  },
+  "homepage": "https://github.com/yasharkamaster/spotfire-studio#readme",
+  "bugs": {
+    "url": "https://github.com/yasharkamaster/spotfire-studio/issues"
+  },
+  "keywords": [
+    "analytics",
+    "visualization",
+    "spotfire",
+    "electron",
+    "react",
+    "data-analysis",
+    "desktop"
+  ],
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5273",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5273",
+    "desktop": "npm run build && electron . --dist",
+    "desktop:dev": "concurrently -k -s command-DESKTOP -n VITE,DESKTOP -c cyan,green \"npm run dev\" \"wait-on http://127.0.0.1:5273 && electron .\"",
+    "desktop:smoke": "npm run build && electron . --dist --smoke",
+    "package:win": "npm run build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^10.0.7",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "com.spotfire.studio",
+    "productName": "Spotfire Studio",
+    "asar": true,
+    "npmRebuild": false,
+    "compression": "normal",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "dxp",
+        "name": "Spotfire Analysis",
+        "description": "Spotfire Studio analysis"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Spotfire Studio",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    },
+    "artifactName": "Spotfire-Studio-Setup-${version}.${ext}"
+  }
+}

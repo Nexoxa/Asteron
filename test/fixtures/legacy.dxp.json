@@ -1,0 +1,62 @@
+{
+  "app": "spotfire-studio",
+  "version": 4,
+  "savedAt": "2026-11-28T06:56:01.097Z",
+  "dataset": {
+    "name": "Legacy JSON Analysis",
+    "columns": [
+      {
+        "name": "Region",
+        "type": "string"
+      },
+      {
+        "name": "Sales",
+        "type": "number"
+      },
+      {
+        "name": "Date",
+        "type": "date"
+      }
+    ],
+    "rows": [
+      {
+        "__id": 0,
+        "Region": "East",
+        "Sales": 125000,
+        "Date": "2026-01-15"
+      },
+      {
+        "__id": 1,
+        "Region": "West",
+        "Sales": 98000,
+        "Date": "2026-02-10"
+      },
+      {
+        "__id": 2,
+        "Region": "Central",
+        "Sales": 143500,
+        "Date": "2026-03-05"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "title": "Overview",
+      "text": "Legacy .dxp.json fixture.",
+      "vizzes": [
+        {
+          "id": "viz-1",
+          "type": "table",
+          "title": "Rows",
+          "agg": "sum",
+          "width": 12,
+          "height": 300
+        }
+      ]
+    }
+  ],
+  "filters": {},
+  "mapLayer": null,
+  "bookmarks": []
+}

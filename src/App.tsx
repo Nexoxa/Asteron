@@ -1,0 +1,793 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Bookmark, Dataset, FilterMap, Page, SideTab, VizSpec } from './lib/types';
+import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount, reconcileFilters } from './lib/data';
+import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
+import { computeFormula } from './lib/formula';
+import { parseGeoLayer, type MapLayer } from './lib/geo';
+import { toCSV } from './lib/csv';
+import MenuBar, { type MenuDef } from './components/MenuBar';
+import FilterPanel from './components/FilterPanel';
+import DataPanel from './components/DataPanel';
+import DetailsPanel from './components/DetailsPanel';
+import VizFrame from './components/VizFrame';
+import TextAreaCard from './components/TextAreaCard';
+import CalculatedColumnDialog from './components/CalculatedColumnDialog';
+import FindDialog, { type FindAction } from './components/FindDialog';
+import { AboutDialog, DataSourceDialog, VizDialog } from './components/Dialogs';
+
+const INITIAL_DATASET = buildDataset('retail');
+const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
+
+type DialogState = { kind: 'data' } | { kind: 'viz'; viz?: VizSpec } | { kind: 'calc' } | { kind: 'about' } | null;
+
+export default function App() {
+  const { doc, commit, commitPages, reset, undo, redo, canUndo, canRedo } = useDocHistory({
+    dataset: INITIAL_DATASET,
+    pages: INITIAL_PAGES,
+  });
+  const { dataset, pages } = doc;
+  const [filters, setFilters] = useState<FilterMap>(() => defaultFilters(INITIAL_DATASET));
+  const [activePageId, setActivePageId] = useState<string>(() => INITIAL_PAGES[0]?.id ?? '');
+  const [marked, setMarked] = useState<Set<number>>(new Set());
+  const [showFilters, setShowFilters] = useState(true);
+  const [sideTab, setSideTab] = useState<SideTab>('filters');
+  const [showText, setShowText] = useState(true);
+  const [editing, setEditing] = useState(true);
+  const [dialog, setDialog] = useState<DialogState>(null);
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
+  const [mapLayer, setMapLayer] = useState<MapLayer | null>(null);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [bookmarkOpen, setBookmarkOpen] = useState(false);
+  const [bookmarkName, setBookmarkName] = useState('');
+  const [findOpen, setFindOpen] = useState(false);
+  const [focusViz, setFocusViz] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const analysisInput = useRef<HTMLInputElement | null>(null);
+  const layerInput = useRef<HTMLInputElement | null>(null);
+  const savingRef = useRef(false);
+  const desktopWired = useRef(false);
+
+  const filtered = useMemo(() => applyFilters(dataset.rows, filters), [dataset, filters]);
+  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const filterCount = activeFilterCount(filters, dataset);
+  const calculatedCount = dataset.columns.filter((column) => column.calculated).length;
+
+  const flash = (msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice((n) => (n === msg ? '' : n)), 6000);
+  };
+
+  useEffect(() => {
+    document.title = `Spotfire Studio — ${dataset.name}`;
+  }, [dataset.name]);
+
+  const loadDataset = (ds: Dataset) => {
+    const next = analysisFor(ds);
+    reset({ dataset: ds, pages: next });
+    setFilters(defaultFilters(ds));
+    setActivePageId(next[0]?.id ?? '');
+    setMarked(new Set());
+    setMapLayer(null);
+    setBookmarks([]);
+    setBookmarkOpen(false);
+    setSideTab('filters');
+    setDialog(null);
+  };
+
+  const mark = (ids: number[], additive: boolean) => {
+    setMarked((prev) => {
+      if (!additive) return new Set(ids);
+      const next = new Set(prev);
+      ids.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+
+  const changeFilter = (col: string, f: FilterMap[string]) => setFilters((prev) => ({ ...prev, [col]: f }));
+  const resetFilters = () => setFilters(defaultFilters(dataset));
+
+  const patchPage = (id: string, patch: Partial<Page>, key?: string) =>
+    commitPages((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)), key);
+
+  const addPage = () => {
+    const p: Page = { id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title: `Page ${pages.length + 1}`, text: '', vizzes: [] };
+    commitPages((prev) => [...prev, p]);
+    setActivePageId(p.id);
+  };
+
+  const closePage = (id: string) => {
+    const index = pages.findIndex((p) => p.id === id);
+    if (index < 0 || pages.length <= 1) return;
+    const next = pages.filter((p) => p.id !== id);
+    commitPages(() => next);
+    if (id === activePageId) setActivePageId(next[Math.max(0, index - 1)]?.id ?? next[0].id);
+  };
+
+  const addBookmark = () => {
+    const name = bookmarkName.trim() || `Bookmark ${bookmarks.length + 1}`;
+    const bm: Bookmark = {
+      id: `bm-${Date.now()}`,
+      name,
+      createdAt: new Date().toISOString(),
+      pageId: activePageId,
+      pages,
+      filters,
+      marked: Array.from(marked),
+    };
+    setBookmarks((prev) => [...prev, bm]);
+    setBookmarkName('');
+    flash(`Bookmark "${name}" saved.`);
+  };
+
+  const applyBookmark = (bm: Bookmark) => {
+    reset({ dataset, pages: bm.pages });
+    setActivePageId(bm.pageId || bm.pages[0]?.id || '');
+    setFilters(bm.filters);
+    setMarked(new Set(bm.marked));
+    setBookmarkOpen(false);
+    flash(`Applied bookmark "${bm.name}".`);
+  };
+
+  const removeBookmark = (id: string) => setBookmarks((prev) => prev.filter((b) => b.id !== id));
+
+  const saveViz = (spec: VizSpec) => {
+    commitPages((prev) =>
+      prev.map((p) =>
+        p.id === activePageId
+          ? {
+              ...p,
+              vizzes: p.vizzes.some((v) => v.id === spec.id) ? p.vizzes.map((v) => (v.id === spec.id ? spec : v)) : [...p.vizzes, spec],
+            }
+          : p
+      )
+    );
+    setDialog(null);
+  };
+
+  const removeViz = (id: string) =>
+    commitPages((prev) => prev.map((p) => (p.id === activePageId ? { ...p, vizzes: p.vizzes.filter((v) => v.id !== id) } : p)));
+
+  const addCalculatedColumn = (spec: { name: string; formula: string; type: 'auto' | 'number' | 'string' | 'date' }) => {
+    if (dataset.columns.some((column) => column.name.toLowerCase() === spec.name.toLowerCase())) {
+      flash(`A column named "${spec.name}" already exists.`);
+      return;
+    }
+    const result = computeFormula(dataset.rows, dataset.columns, spec.formula, spec.type);
+    if (result.error) {
+      flash(`Calculated column failed: ${result.error}`);
+      return;
+    }
+    const nextDataset: Dataset = {
+      ...dataset,
+      columns: [...dataset.columns, { name: spec.name, type: result.type, calculated: true, formula: spec.formula }],
+      rows: dataset.rows.map((row, index) => ({ ...row, [spec.name]: result.values[index] })),
+    };
+    commit({ dataset: nextDataset });
+    const fresh = defaultFilters(nextDataset)[spec.name];
+    if (fresh) setFilters((prev) => ({ ...prev, [spec.name]: fresh }));
+    setDialog(null);
+    setShowFilters(true);
+    setSideTab('data');
+    flash(`Calculated column "${spec.name}" added (${result.type}).`);
+  };
+
+  const removeCalculatedColumn = (name: string) => {
+    const column = dataset.columns.find((candidate) => candidate.name === name && candidate.calculated);
+    if (!column) return;
+    let cleared = 0;
+    const nextPages = pages.map((page) => ({
+      ...page,
+      vizzes: page.vizzes.map((viz) => {
+        const next = { ...viz };
+        let changed = false;
+        for (const role of ['x', 'y', 'colorBy', 'sizeBy'] as const) {
+          if (next[role] === name) {
+            (next as any)[role] = undefined;
+            changed = true;
+          }
+        }
+        if (changed) cleared++;
+        return changed ? next : viz;
+      }),
+    }));
+    const nextDataset: Dataset = {
+      ...dataset,
+      columns: dataset.columns.filter((candidate) => candidate.name !== name),
+      rows: dataset.rows.map((row) => {
+        const next = { ...row };
+        delete next[name];
+        return next;
+      }),
+    };
+    commit({ dataset: nextDataset, pages: nextPages });
+    setFilters((prev) => {
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+    setMarked(new Set());
+    flash(`Removed calculated column "${name}"${cleared ? ` and cleared ${cleared} visualization reference${cleared === 1 ? '' : 's'}` : ''}.`);
+  };
+
+  const applyHistory = (target: DocSnapshot | null) => {
+    if (!target) return;
+    if (target.dataset !== dataset) {
+      setFilters((prev) => reconcileFilters(target.dataset, prev));
+      setMarked(new Set());
+    }
+    if (!target.pages.some((page) => page.id === activePageId)) setActivePageId(target.pages[0]?.id ?? '');
+  };
+
+  const undoDoc = () => applyHistory(undo());
+  const redoDoc = () => applyHistory(redo());
+
+  const navigateToViz = (pageId: string, vizId: string) => {
+    setActivePageId(pageId);
+    setFocusViz(vizId);
+  };
+
+  const navigateToColumn = (name: string) => {
+    setShowFilters(true);
+    setSideTab('data');
+    const column = dataset.columns.find((candidate) => candidate.name === name);
+    flash(`Column "${name}" · ${column?.type ?? 'column'}${column?.calculated ? ' · calculated' : ''}.`);
+  };
+
+  const analysisFileName = () => `${dataset.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'analysis'}.dxp`;
+
+  const exportCSV = async () => {
+    const csv = toCSV(dataset.columns, filtered);
+    const fileName = `${dataset.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'analysis'}-filtered.csv`;
+    if (window.desktop) {
+      try {
+        const result = await window.desktop.exportCSV(csv, fileName);
+        if (!result.canceled) flash(`Exported ${filtered.length.toLocaleString()} rows to ${result.filePath}.`);
+      } catch (e: any) {
+        flash(`Could not export CSV: ${e?.message ?? 'write failed'}.`);
+      }
+      return;
+    }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  const saveAnalysis = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const payloadText = JSON.stringify({
+        app: 'spotfire-studio',
+        version: 4,
+        savedAt: new Date().toISOString(),
+        dataset,
+        pages,
+        filters,
+        mapLayer,
+        bookmarks,
+      });
+      if (window.desktop) {
+        const result = await window.desktop.saveAnalysis(payloadText, analysisFileName());
+        if (!result.canceled) flash(`Saved ${pages.length} pages and ${dataset.rows.length.toLocaleString()} rows to ${result.filePath}.`);
+        return;
+      }
+      const blob = new Blob([payloadText], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = analysisFileName();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      flash(`Saved ${pages.length} pages and ${dataset.rows.length.toLocaleString()} rows.`);
+    } catch (e: any) {
+      flash(`Could not save the analysis: ${e?.message ?? 'write failed'}.`);
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  const applyAnalysisText = (text: string, source?: string) => {
+    try {
+      const data = JSON.parse(text);
+      if (!data?.dataset?.columns || !Array.isArray(data?.dataset?.rows) || !Array.isArray(data?.pages)) {
+        throw new Error('this is not a saved analysis file');
+      }
+      reset({ dataset: data.dataset, pages: data.pages });
+      setActivePageId(data.pages[0]?.id ?? '');
+      setFilters(data.filters ?? defaultFilters(data.dataset));
+      setMapLayer(data.mapLayer ?? null);
+      setBookmarks(Array.isArray(data.bookmarks) ? data.bookmarks : []);
+      setBookmarkOpen(false);
+      setDialog(null);
+      setMarked(new Set());
+      setSideTab('filters');
+      const legacy = !!source && /\.dxp\.json$/i.test(source);
+      flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Legacy .dxp.json: Save writes a .dxp file.' : ''}`);
+    } catch (e: any) {
+      flash(`Could not open the analysis: ${e?.message ?? 'invalid file'}.`);
+    }
+  };
+
+  const openAnalysisFile = (file: File) => {
+    file.text()
+      .then((text) => applyAnalysisText(text, file.name))
+      .catch(() => flash('The analysis file could not be read.'));
+  };
+
+  const openAnalysisDialog = async () => {
+    if (!window.desktop) {
+      analysisInput.current?.click();
+      return;
+    }
+    try {
+      const result = await window.desktop.openAnalysis();
+      if (result?.content) applyAnalysisText(result.content, result.filePath);
+    } catch (e: any) {
+      flash(`Could not open the analysis: ${e?.message ?? 'read failed'}.`);
+    }
+  };
+
+  const applyMapLayerText = (text: string, name: string) => {
+    try {
+      const layer = parseGeoLayer(text, name.replace(/\.[^.]+$/, ''));
+      setMapLayer(layer);
+      flash(`Map layer "${layer.name}" loaded: ${layer.features.length} polygons.`);
+    } catch (e: any) {
+      flash(`Could not load the map layer: ${e?.message ?? 'invalid GeoJSON'}.`);
+    }
+  };
+
+  const openLayerFile = (file: File) => {
+    file.text()
+      .then((text) => applyMapLayerText(text, file.name))
+      .catch(() => flash('The map layer file could not be read.'));
+  };
+
+  const openLayerDialog = async () => {
+    if (!window.desktop) {
+      layerInput.current?.click();
+      return;
+    }
+    try {
+      const result = await window.desktop.openLayer();
+      if (result?.content) applyMapLayerText(result.content, result.name ?? result.filePath ?? 'map layer');
+    } catch (e: any) {
+      flash(`Could not load the map layer: ${e?.message ?? 'read failed'}.`);
+    }
+  };
+
+  const commitRename = () => {
+    if (renaming && renaming.value.trim()) patchPage(renaming.id, { title: renaming.value.trim() });
+    setRenaming(null);
+  };
+
+  useEffect(() => {
+    if (!focusViz) return;
+    const node = document.getElementById(focusViz);
+    if (!node) return;
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node.classList.add('viz-flash');
+    window.setTimeout(() => node.classList.remove('viz-flash'), 1400);
+    setFocusViz(null);
+  }, [focusViz, activePageId]);
+
+  const desktopActions = useRef({ openAnalysisDialog, saveAnalysis, exportCSV, applyAnalysisText });
+  desktopActions.current = { openAnalysisDialog, saveAnalysis, exportCSV, applyAnalysisText };
+
+  useEffect(() => {
+    const desktop = window.desktop;
+    if (!desktop || desktopWired.current) return;
+    desktopWired.current = true;
+    desktop.onOpenFile((payload) => {
+      if (payload?.content) desktopActions.current.applyAnalysisText(payload.content, payload.filePath);
+    });
+    desktop.onCommand((command) => {
+      if (command === 'open-analysis') void desktopActions.current.openAnalysisDialog();
+      else if (command === 'save-analysis') void desktopActions.current.saveAnalysis();
+      else if (command === 'export-csv') void desktopActions.current.exportCSV();
+    });
+    void desktop.takePendingOpen()
+      .then((payload) => {
+        if (payload?.content) desktopActions.current.applyAnalysisText(payload.content, payload.filePath);
+      })
+      .catch((error) => flash(`Could not open the analysis: ${error?.message ?? 'read failed'}.`));
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing = !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !typing) {
+        const key = e.key.toLowerCase();
+        if (key === 'z') {
+          e.preventDefault();
+          e.shiftKey ? redoDoc() : undoDoc();
+        } else if (key === 'y') {
+          e.preventDefault();
+          redoDoc();
+        } else if (key === 'k' || key === 'f') {
+          e.preventDefault();
+          setFindOpen(true);
+        } else if (key === 's') {
+          e.preventDefault();
+          void saveAnalysis();
+        } else if (key === 'o') {
+          e.preventDefault();
+          void openAnalysisDialog();
+        } else if (key === 'e' && e.shiftKey) {
+          e.preventDefault();
+          void exportCSV();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [doc, activePageId, filters, mapLayer, bookmarks]);
+
+  const layerItems: MenuDef['items'] = [
+    { label: mapLayer ? 'Replace map layer (GeoJSON)…' : 'Load map layer (GeoJSON)…', action: openLayerDialog },
+    ...(mapLayer ? [{ label: `Clear map layer (${mapLayer.name})`, action: () => setMapLayer(null) }] : []),
+  ];
+
+  const fileItems: MenuDef['items'] = [
+    ...(editing ? [{ label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' }] : []),
+    { label: 'Open analysis (.dxp)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
+    { label: 'Save analysis (.dxp)', action: saveAnalysis, hint: 'Ctrl+S' },
+    ...(editing ? [{ separator: true }, ...layerItems, { separator: true }] : [{ separator: true }]),
+    { label: 'Export filtered rows (CSV)', action: exportCSV, hint: `${filtered.length} rows` },
+    { label: 'Reset analysis', action: () => loadDataset(dataset) },
+  ];
+
+  const findActions: FindAction[] = [
+    ...(editing ? [
+      { label: 'Add visualization…', detail: 'Insert a chart into the active page', run: () => setDialog({ kind: 'viz' }) },
+      { label: 'Add calculated column…', detail: 'Create a formula-backed column', run: () => setDialog({ kind: 'calc' }) },
+      { label: 'Add page', detail: 'Create a new analysis page', run: addPage },
+      { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
+    ] : []),
+    { label: 'Data in analysis', detail: 'Columns, profiles and calculated columns', run: () => { setShowFilters(true); setSideTab('data'); } },
+    { label: 'Filters', detail: 'Open the filter panel', run: () => { setShowFilters(true); setSideTab('filters'); } },
+    { label: 'Details-on-demand', detail: 'Rows for the current marking', run: () => { setShowFilters(true); setSideTab('details'); } },
+    { label: 'Undo', detail: 'Ctrl+Z', run: undoDoc },
+    { label: 'Redo', detail: 'Ctrl+Shift+Z', run: redoDoc },
+    { label: 'Clear all marking', detail: `${marked.size} marked`, run: () => setMarked(new Set()) },
+    { label: 'Reset all filters', detail: `${filterCount} active`, run: resetFilters },
+    { label: 'Save analysis (.dxp)', detail: 'Save the full analysis', run: saveAnalysis },
+    { label: 'Open analysis (.dxp)…', detail: 'Load a saved analysis', run: openAnalysisDialog },
+    { label: 'Export filtered rows (CSV)', detail: `${filtered.length} rows`, run: exportCSV },
+    { label: editing ? 'Switch to viewing mode' : 'Switch to editing mode', detail: 'Change the authoring surface', run: () => setEditing((v) => !v) },
+  ];
+
+  const dataItems: MenuDef['items'] = [
+    { label: 'Data in analysis', action: () => { setShowFilters(true); setSideTab('data'); } },
+    ...(editing ? [{ label: 'Add calculated column…', action: () => setDialog({ kind: 'calc' }), hint: 'ƒ(x)' }] : []),
+    { separator: true },
+    { label: 'Export filtered rows (CSV)', action: exportCSV, hint: `${filtered.length} rows` },
+  ];
+
+  const menus: MenuDef[] = [
+    { label: 'File', items: fileItems },
+    {
+      label: 'Edit',
+      items: [
+        { label: 'Undo', action: undoDoc, hint: canUndo ? 'Ctrl+Z' : 'nothing to undo' },
+        { label: 'Redo', action: redoDoc, hint: canRedo ? 'Ctrl+Shift+Z' : 'nothing to redo' },
+        { separator: true },
+        { label: 'Clear all marking', action: () => setMarked(new Set()), hint: `${marked.size} marked` },
+        { label: 'Reset all filters', action: resetFilters, hint: `${filterCount} active` },
+        { label: 'Bookmark current view', action: addBookmark, hint: `${bookmarks.length} saved` },
+      ],
+    },
+    { label: 'Data', items: dataItems },
+    {
+      label: 'View',
+      items: [
+        { label: 'Find…', action: () => setFindOpen(true), hint: 'Ctrl+K' },
+        { separator: true },
+        { label: showFilters ? 'Hide side panel' : 'Show side panel', action: () => setShowFilters((v) => !v) },
+        { label: 'Details-on-demand', action: () => { setShowFilters(true); setSideTab('details'); } },
+        { label: showText ? 'Hide text area' : 'Show text area', action: () => setShowText((v) => !v) },
+        { separator: true },
+        { label: editing ? 'Switch to viewing mode' : 'Switch to editing mode', action: () => setEditing((v) => !v) },
+      ],
+    },
+    ...(editing
+      ? [{
+          label: 'Insert',
+          items: [
+            { label: 'Add visualization…', action: () => setDialog({ kind: 'viz' }) },
+            { label: 'Add page', action: addPage },
+          ],
+        }]
+      : []),
+    { label: 'Help', items: [{ label: 'About this build', action: () => setDialog({ kind: 'about' }) }] },
+  ];
+
+  return (
+    <div className="app">
+      <div className="titlebar">
+        <span className="brand-mark">◉</span>
+        <span className="brand">Spotfire Studio</span>
+        <span className="title-sep">—</span>
+        <span className="title-file">Private Analysis</span>
+        <span className="title-ds">{dataset.name}</span>
+        <span className="spacer" />
+        <span className="title-meta">{activePage?.title ?? 'Analysis'}</span>
+        <button className="find-btn" onClick={() => setFindOpen(true)} title="Find pages, visualizations, columns and commands (Ctrl+K)">⌕ Find</button>
+        <button className="mode-btn" onClick={() => setEditing((v) => !v)} title="Switch between authoring and presentation">
+          {editing ? 'Editing' : 'Viewing'} ▾
+        </button>
+      </div>
+
+      <MenuBar menus={menus} />
+
+      <div className="toolbar">
+        <button className="tbtn" onClick={() => setDialog({ kind: 'data' })} title="Open CSV, JSON or endpoint data" disabled={!editing}>▤ Data source</button>
+        <button className="tbtn primary" onClick={() => setDialog({ kind: 'viz' })} title="Insert a new visualization" disabled={!editing}>＋ Add visualization</button>
+        <button className="tbtn icon-tbtn" onClick={undoDoc} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
+        <button className="tbtn icon-tbtn" onClick={redoDoc} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">↷</button>
+        <button className="tbtn" onClick={exportCSV} title="Download the filtered rows as CSV">⇩ Export CSV</button>
+        <span className="tb-sep" />
+        <button
+          className={`tbtn ${showFilters && sideTab === 'filters' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('filters'); }}
+        >
+          ⛃ Filters {filterCount ? `(${filterCount})` : ''}
+        </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'data' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('data'); }}
+        >
+          ▥ Data {calculatedCount ? `(${calculatedCount}ƒ)` : ''}
+        </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'details' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('details'); }}
+        >
+          ▦ Details {marked.size ? `(${marked.size.toLocaleString()})` : ''}
+        </button>
+        <button className="tbtn" onClick={resetFilters}>⟲ Reset filters</button>
+        {marked.size > 0 && (
+          <button className="marking-chip" onClick={() => setMarked(new Set())} title="Clear marking">
+            {marked.size.toLocaleString()} marked ✕
+          </button>
+        )}
+        <span className="tb-sep" />
+        <div className="bm-wrap">
+          <button className={`tbtn ${bookmarkOpen ? 'on' : ''}`} onClick={() => setBookmarkOpen((v) => !v)} title="Capture and apply analysis bookmarks">
+            ◈ Bookmarks {bookmarks.length ? `(${bookmarks.length})` : ''}
+          </button>
+          {bookmarkOpen && (
+            <div className="bm-pop">
+              <div className="bm-pop-head">
+                <span>Bookmarks</span>
+                <button className="icon-btn" onClick={() => setBookmarkOpen(false)} title="Close bookmarks">✕</button>
+              </div>
+              <div className="bm-add">
+                <input
+                  value={bookmarkName}
+                  onChange={(e) => setBookmarkName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && addBookmark()}
+                  placeholder="Bookmark name"
+                />
+                <button className="tbtn primary" onClick={addBookmark}>Add</button>
+              </div>
+              {bookmarks.length === 0 ? (
+                <p className="bm-empty">Capture the current filters, marking and page layout, then return to it later.</p>
+              ) : (
+                <ul className="bm-list">
+                  {bookmarks.map((bm) => (
+                    <li key={bm.id}>
+                      <button className="bm-apply" onClick={() => applyBookmark(bm)}>
+                        <span className="bm-name">{bm.name}</span>
+                        <span className="bm-meta">
+                          {bm.marked.length.toLocaleString()} marked · {new Date(bm.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      </button>
+                      <button className="icon-btn" onClick={() => removeBookmark(bm.id)} title="Delete bookmark">✕</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+        <span className="spacer" />
+        {mapLayer && <span className="ds-pill" title="Custom basemap layer">Layer: {mapLayer.name}</span>}
+        <span className="ds-pill" title="Active dataset">{dataset.name}</span>
+        <span className="ds-meta">{dataset.rows.length.toLocaleString()} rows · {dataset.columns.length} columns</span>
+      </div>
+
+      <div className="workspace">
+        <nav className="rail" aria-label="Authoring bar">
+          <button className="rail-btn" title="Files and data" onClick={() => setDialog({ kind: 'data' })} disabled={!editing}>▤</button>
+          <button className="rail-btn" title="Add visualization" onClick={() => setDialog({ kind: 'viz' })} disabled={!editing}>＋</button>
+          <span className="rail-sep" />
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'filters' ? 'on' : ''}`}
+            title="Filter panel"
+            onClick={() => { setShowFilters(true); setSideTab('filters'); }}
+          >
+            ⛃
+          </button>
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'data' ? 'on' : ''}`}
+            title="Data in analysis"
+            onClick={() => { setShowFilters(true); setSideTab('data'); }}
+          >
+            ▥
+          </button>
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'details' ? 'on' : ''}`}
+            title="Details-on-demand"
+            onClick={() => { setShowFilters(true); setSideTab('details'); }}
+          >
+            ▦
+          </button>
+          <span className="rail-sep" />
+          <button className="rail-btn" title="Bookmarks" onClick={() => setBookmarkOpen((v) => !v)}>◈</button>
+        </nav>
+
+        <main className="canvas">
+          {showText && activePage && (
+            <TextAreaCard
+              text={activePage.text}
+              editing={editing}
+              onChange={(v) => patchPage(activePage.id, { text: v }, `text:${activePage.id}`)}
+            />
+          )}
+          {activePage?.vizzes.map((v) => (
+            <VizFrame
+              key={v.id}
+              spec={v}
+              rows={filtered}
+              columns={dataset.columns}
+              mapLayer={mapLayer}
+              marked={marked}
+              editing={editing}
+              onMark={mark}
+              onEdit={() => setDialog({ kind: 'viz', viz: v })}
+              onRemove={() => removeViz(v.id)}
+            />
+          ))}
+          {activePage && activePage.vizzes.length === 0 && (
+            <div className="empty-page">
+              <p>This page has no visualizations yet.</p>
+              {editing && <button className="tbtn primary" onClick={() => setDialog({ kind: 'viz' })}>＋ Add visualization</button>}
+            </div>
+          )}
+        </main>
+
+        {showFilters && (sideTab === 'filters' ? (
+          <FilterPanel
+            key={dataset.name + dataset.rows.length}
+            dataset={dataset}
+            filters={filters}
+            onChange={changeFilter}
+            onReset={resetFilters}
+            onClose={() => setShowFilters(false)}
+            onTab={setSideTab}
+            detailCount={marked.size}
+          />
+        ) : sideTab === 'data' ? (
+          <DataPanel
+            dataset={dataset}
+            editing={editing}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+            onAddColumn={() => setDialog({ kind: 'calc' })}
+            onRemoveColumn={removeCalculatedColumn}
+          />
+        ) : (
+          <DetailsPanel
+            rows={filtered}
+            columns={dataset.columns}
+            marked={marked}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+          />
+        ))}
+      </div>
+
+      <div className="tabs">
+        {pages.map((p) =>
+          renaming?.id === p.id ? (
+            <input
+              key={p.id}
+              className="tab-rename"
+              autoFocus
+              value={renaming.value}
+              onChange={(e) => setRenaming({ id: p.id, value: e.target.value })}
+              onBlur={commitRename}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitRename();
+                if (e.key === 'Escape') setRenaming(null);
+              }}
+            />
+          ) : (
+            <button
+              key={p.id}
+              className={`tab ${p.id === activePage?.id ? 'active' : ''}`}
+              onClick={() => setActivePageId(p.id)}
+              onDoubleClick={() => editing && setRenaming({ id: p.id, value: p.title })}
+              title="Double-click to rename"
+            >
+              {p.title}
+              {editing && pages.length > 1 && (
+                <span
+                  className="tab-close"
+                  title="Close page"
+                  onClick={(e) => { e.stopPropagation(); closePage(p.id); }}
+                >
+                  ✕
+                </span>
+              )}
+            </button>
+          )
+        )}
+        {editing && <button className="tab-add" onClick={addPage} title="Add page">＋</button>}
+      </div>
+
+      <div className="statusbar">
+        <span>{filtered.length.toLocaleString()} of {dataset.rows.length.toLocaleString()} rows</span>
+        <span>{marked.size.toLocaleString()} marked</span>
+        <span>{dataset.columns.length} columns{calculatedCount ? ` · ${calculatedCount} calculated` : ''}</span>
+        <span>{dataset.name}</span>
+        <span className="spacer" />
+        <span>{filterCount ? `${filterCount} filter${filterCount === 1 ? '' : 's'} applied` : 'no filters applied'}</span>
+        <span>{bookmarks.length ? `${bookmarks.length} bookmark${bookmarks.length === 1 ? '' : 's'}` : 'no bookmarks'}</span>
+        <span title={notice || undefined}>{notice || (canUndo ? 'Undo available' : 'Local analysis engine')}</span>
+      </div>
+
+      {findOpen && (
+        <FindDialog
+          pages={pages}
+          columns={dataset.columns}
+          actions={findActions}
+          onNavigatePage={setActivePageId}
+          onNavigateViz={navigateToViz}
+          onNavigateColumn={navigateToColumn}
+          onClose={() => setFindOpen(false)}
+        />
+      )}
+      {dialog?.kind === 'data' && <DataSourceDialog onLoad={loadDataset} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'viz' && (
+        <VizDialog columns={dataset.columns} initial={dialog.viz} onSave={saveViz} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'calc' && (
+        <CalculatedColumnDialog
+          columns={dataset.columns}
+          rows={dataset.rows}
+          onSave={addCalculatedColumn}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
+
+      <input
+        ref={analysisInput}
+        type="file"
+        accept=".dxp,.dxp.json,.json,application/json"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) openAnalysisFile(f);
+          e.currentTarget.value = '';
+        }}
+      />
+      <input
+        ref={layerInput}
+        type="file"
+        accept=".geojson,.json,application/geo+json"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) openLayerFile(f);
+          e.currentTarget.value = '';
+        }}
+      />
+    </div>
+  );
+}

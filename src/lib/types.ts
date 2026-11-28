@@ -1,0 +1,101 @@
+import type { MapLayer } from './geo';
+
+export type Row = Record<string, any>;
+
+export type ColType = 'number' | 'string' | 'date';
+
+export type Column = { name: string; type: ColType; calculated?: boolean; formula?: string };
+
+export type Dataset = { name: string; columns: Column[]; rows: Row[] };
+
+export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct';
+
+export type VizType =
+  | 'scatter'
+  | 'scatter3d'
+  | 'bubble'
+  | 'bar'
+  | 'combo'
+  | 'line'
+  | 'area'
+  | 'pie'
+  | 'treemap'
+  | 'heatmap'
+  | 'crosstable'
+  | 'table'
+  | 'box'
+  | 'waterfall'
+  | 'parallel'
+  | 'network'
+  | 'bullet'
+  | 'trellis'
+  | 'bar3d'
+  | 'pie3d'
+  | 'graphicaltable'
+  | 'summarytable'
+  | 'map'
+  | 'kpi'
+  | 'gauge';
+
+export type ReferenceLine = {
+  id: string;
+  axis: 'x' | 'y';
+  value: number;
+  label?: string;
+  color?: string;
+};
+
+export type VizSpec = {
+  id: string;
+  type: VizType;
+  title: string;
+  x?: string;
+  y?: string;
+  colorBy?: string;
+  sizeBy?: string;
+  panelBy?: string;
+  refLines?: ReferenceLine[];
+  agg?: Agg;
+  stacked?: boolean;
+  horizontal?: boolean;
+  logX?: boolean;
+  logY?: boolean;
+  trend?: boolean;
+  bins?: number;
+  showLabels?: boolean;
+  mapMode?: 'markers' | 'heat';
+  width?: number; // grid columns out of 12
+  height?: number; // px
+};
+
+export type Page = { id: string; title: string; text: string; vizzes: VizSpec[] };
+
+export type Filter =
+  | { kind: 'range'; min: number; max: number }
+  | { kind: 'values'; values: string[] }
+  | { kind: 'date'; from: string; to: string };
+
+export type FilterMap = Record<string, Filter>;
+
+export type SideTab = 'filters' | 'data' | 'details';
+
+export type Bookmark = {
+  id: string;
+  name: string;
+  createdAt: string;
+  pageId: string;
+  pages: Page[];
+  filters: FilterMap;
+  marked: number[];
+};
+
+export type ChartProps = {
+  rows: Row[];
+  columns: Column[];
+  spec: VizSpec;
+  mapLayer?: MapLayer | null;
+  marked: Set<number>;
+  onMark: (ids: number[], additive: boolean) => void;
+  width: number;
+  height: number;
+};

@@ -1,0 +1,442 @@
+import { useMemo, useState } from 'react';
+import type { Column, Dataset, ReferenceLine, VizSpec, VizType, Agg } from '../lib/types';
+import { VIZ_CATALOG } from '../charts/registry';
+import { SAMPLES, buildDataset } from '../lib/data';
+import { parseCSV, parseJSONRecords } from '../lib/csv';
+
+/* ------------------------------------------------------------------ */
+/* data source                                                         */
+/* ------------------------------------------------------------------ */
+
+export function DataSourceDialog({ onLoad, onClose }: { onLoad: (ds: Dataset) => void; onClose: () => void }) {
+  const [tab, setTab] = useState<'sample' | 'file' | 'paste' | 'url'>('sample');
+  const [paste, setPaste] = useState('');
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadText = (text: string, name: string) => {
+    try {
+      const trimmed = text.trim();
+      const ds = trimmed.startsWith('[') || trimmed.startsWith('{') ? parseJSONRecords(trimmed, name) : parseCSV(text, name);
+      onLoad(ds);
+    } catch (e: any) {
+      setError(e?.message ?? 'Could not parse the data.');
+    }
+  };
+
+  const fetchUrl = async () => {
+    if (!url.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(url.trim());
+      if (!res.ok) throw new Error(`The endpoint returned HTTP ${res.status}.`);
+      const text = await res.text();
+      let label = url.trim();
+      try {
+        label = new URL(url.trim()).hostname;
+      } catch {
+        /* keep raw url */
+      }
+      loadText(text, label);
+    } catch (e: any) {
+      setError(`${e?.message ?? 'Request failed'}. If the endpoint is on another origin, it must send CORS headers or be proxied.`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-head">
+          <span>Data source</span>
+          <button className="icon-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="dialog-tabs">
+          {(['sample', 'file', 'paste', 'url'] as const).map((t) => (
+            <button key={t} className={`dtab ${tab === t ? 'active' : ''}`} onClick={() => { setTab(t); setError(''); }}>
+              {t === 'sample' ? 'Sample analyses' : t === 'file' ? 'CSV / JSON file' : t === 'paste' ? 'Paste data' : 'Endpoint URL'}
+            </button>
+          ))}
+        </div>
+        <div className="modal-body">
+          {tab === 'sample' && (
+            <div className="sample-grid">
+              {SAMPLES.map((s) => (
+                <button key={s.key} className="sample-card" onClick={() => onLoad(buildDataset(s.key))}>
+                  <span className="sample-name">{s.name}</span>
+                  <span className="sample-desc">{s.description}</span>
+                  <span className="sample-open">Open analysis →</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {tab === 'file' && (
+            <div className="drop">
+              <p>Choose a <strong>.csv</strong>, <strong>.tsv</strong> or <strong>.json</strong> file. The first row is used as column headers; types are inferred.</p>
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt,.json,text/csv,application/json"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setError('');
+                  const reader = new FileReader();
+                  reader.onload = () => loadText(String(reader.result ?? ''), file.name.replace(/\.[^.]+$/, ''));
+                  reader.onerror = () => setError('The file could not be read.');
+                  reader.readAsText(file);
+                }}
+              />
+              <p className="muted">Files are parsed locally on this device; nothing is uploaded.</p>
+            </div>
+          )}
+
+          {tab === 'paste' && (
+            <div className="paste">
+              <textarea value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false}
+                placeholder={'Region,Month,Sales,Profit\nEast,2026-01,184000,32100\nWest,2026-01,152300,28900'} />
+              <button className="tbtn primary" disabled={!paste.trim()} onClick={() => loadText(paste, 'Pasted data')}>Load pasted data</button>
+            </div>
+          )}
+
+          {tab === 'url' && (
+            <div className="url-load">
+              <p>Fetch a CSV or a JSON array of objects from an HTTP endpoint. The request is sent directly from this app, so the endpoint must allow CORS.</p>
+              <div className="url-row">
+                <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://api.example.com/v1/orders.csv"
+                  onKeyDown={(e) => e.key === 'Enter' && fetchUrl()} />
+                <button className="tbtn primary" onClick={fetchUrl} disabled={busy || !url.trim()}>{busy ? 'Fetching…' : 'Fetch'}</button>
+              </div>
+              <pre className="muted small">{`GET ${url || 'https://…'}
+Accept: text/csv, application/json`}</pre>
+            </div>
+          )}
+
+          {error && <div className="dialog-error">{error}</div>}
+        </div>
+        <div className="modal-foot">
+          <span className="muted">Local data engine · no server round trip</span>
+          <button className="tbtn" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* visualization properties                                            */
+/* ------------------------------------------------------------------ */
+
+const AGGS: Agg[] = ['sum', 'avg', 'count', 'min', 'max', 'median', 'distinct'];
+
+let newVizSeq = 0;
+
+function suggest(type: VizType, columns: Column[], prev: Partial<VizSpec>): Partial<VizSpec> {
+  const num = columns.filter((c) => c.type === 'number').map((c) => c.name);
+  const dim = columns.filter((c) => c.type !== 'number').map((c) => c.name);
+  const date = columns.filter((c) => c.type === 'date').map((c) => c.name);
+  const lat = num.find((n) => /lat/i.test(n));
+  const lon = num.find((n) => /lon|long/i.test(n));
+  const base = { ...prev, type };
+  switch (type) {
+    case 'map':
+      return { ...base, x: lat ?? num[0], y: lon ?? num[1], colorBy: dim[0], sizeBy: num[0], agg: 'sum' };
+    case 'kpi':
+    case 'gauge':
+      return { ...base, x: undefined, colorBy: undefined, sizeBy: undefined, y: num[0], agg: type === 'kpi' ? 'sum' : 'avg' };
+    case 'parallel':
+      return { ...base, x: undefined, y: undefined, sizeBy: undefined, colorBy: dim[0] };
+    case 'scatter':
+    case 'bubble':
+      return { ...base, x: num[1] ?? num[0], y: num[0], colorBy: dim[0], sizeBy: type === 'bubble' ? num[2] ?? num[0] : undefined, agg: 'sum' };
+    case 'line':
+    case 'area':
+      return { ...base, x: date[0] ?? dim[0] ?? num[0], y: num[0], colorBy: date[0] || !dim[0] ? undefined : dim[0], agg: 'sum' };
+    case 'heatmap':
+      return { ...base, x: dim[0], y: num[0], colorBy: dim[1], sizeBy: undefined, agg: 'avg' };
+    case 'treemap':
+      return { ...base, x: dim[0] ?? num[0], y: num[0], colorBy: dim[1], agg: 'sum' };
+    case 'combo':
+      return { ...base, x: dim[0] ?? num[0], y: num[0], sizeBy: num[1], colorBy: undefined, agg: 'sum' };
+    case 'scatter3d':
+      return { ...base, x: num[1] ?? num[0], y: num[0], sizeBy: num[2] ?? num[0], colorBy: dim[0], agg: 'sum' };
+    case 'network':
+      return { ...base, x: dim[0] ?? num[0], y: dim[1] ?? num[1], sizeBy: undefined, colorBy: undefined, agg: 'sum' };
+    case 'bullet':
+      return { ...base, x: dim[0] ?? num[0], y: num[0], sizeBy: num[1], colorBy: undefined, agg: 'sum' };
+    case 'trellis': {
+      const panel = dim.find((c) => /region|segment|channel|sales team|branch|plate/i.test(c)) ?? dim[1] ?? dim[0];
+      const x = dim.find((c) => c !== panel && /categor|segment|channel|branch|type|product|state|city/i.test(c)) ?? dim.find((c) => c !== panel && !/id|date/i.test(c)) ?? dim[0];
+      return { ...base, x, y: num[0], panelBy: panel, colorBy: undefined, sizeBy: undefined, agg: 'sum' };
+    }
+    case 'bar3d':
+    case 'pie3d':
+    case 'graphicaltable':
+    case 'summarytable':
+      return { ...base, x: dim[0] ?? num[0], y: num[0], colorBy: undefined, sizeBy: undefined, agg: 'sum' };
+    case 'table':
+      return { ...base, x: undefined, y: undefined, colorBy: undefined, sizeBy: undefined, agg: 'sum' };
+    default:
+      return { ...base, x: dim[0] ?? num[0], y: num[0], colorBy: dim[1], sizeBy: undefined, agg: 'sum' };
+  }
+}
+
+export function VizDialog({
+  columns,
+  initial,
+  onSave,
+  onClose,
+}: {
+  columns: Column[];
+  initial?: VizSpec;
+  onSave: (spec: VizSpec) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState<VizSpec>(
+    initial ?? ({
+      id: `viz-new-${++newVizSeq}`,
+      type: 'bar',
+      title: 'Bar / column',
+      width: 6,
+      height: 300,
+      agg: 'sum',
+      ...suggest('bar', columns, {}),
+    } as VizSpec)
+  );
+
+  const catalog = VIZ_CATALOG.find((c) => c.type === draft.type);
+  const numCols = columns.filter((c) => c.type === 'number').map((c) => c.name);
+  const allCols = columns.map((c) => c.name);
+  const colType = (n?: string) => columns.find((c) => c.name === n)?.type;
+  const needsX = !['parallel', 'kpi', 'gauge', 'table'].includes(draft.type);
+  const needsY = !['parallel', 'table'].includes(draft.type);
+  const xNumericRequired = ['scatter', 'scatter3d', 'bubble', 'map'].includes(draft.type);
+
+  const errors = useMemo(() => {
+    const out: string[] = [];
+    if (needsX && !draft.x) out.push('Choose an X column.');
+    if (needsY && !draft.y && draft.agg !== 'count') out.push('Choose a measure for Y, or set the aggregation to count.');
+    if (xNumericRequired && draft.x && colType(draft.x) !== 'number') out.push('X must be a numeric column for this chart type.');
+    if (needsY && draft.y && colType(draft.y) !== 'number' && draft.agg !== 'count' && draft.type !== 'network') out.push('Y must be a numeric column.');
+    if (draft.type === 'map' && (!draft.x || !draft.y)) out.push('Map needs numeric latitude and longitude columns.');
+    if (draft.type === 'combo' && !draft.sizeBy) out.push('Combination charts need a line measure (Size by).');
+    if (draft.type === 'scatter3d' && (!draft.sizeBy || colType(draft.sizeBy) !== 'number')) out.push('3D scatter needs a numeric Z measure.');
+    return out;
+  }, [draft, needsX, needsY, xNumericRequired]);
+
+  const set = (patch: Partial<VizSpec>) => setDraft((d) => ({ ...d, ...patch }));
+  const supportsReference = ['scatter', 'bubble', 'line', 'area'].includes(draft.type);
+  const refAxes: ('x' | 'y')[] = ['scatter', 'bubble'].includes(draft.type) ? ['x', 'y'] : ['y'];
+  const setRef = (id: string, patch: Partial<ReferenceLine>) =>
+    set({ refLines: (draft.refLines ?? []).map((line) => (line.id === id ? { ...line, ...patch } : line)) });
+  const addRef = () =>
+    set({
+      refLines: [
+        ...(draft.refLines ?? []),
+        {
+          id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          axis: refAxes[0],
+          value: 0,
+          label: '',
+          color: '#b03a2e',
+        },
+      ],
+    });
+
+  const pickType = (type: VizType) => {
+    const meta = VIZ_CATALOG.find((c) => c.type === type)!;
+    const allowX = ['scatter', 'bubble'].includes(type);
+    setDraft((d) => ({
+      ...d,
+      ...suggest(type, columns, {}),
+      title: meta.label,
+      refLines: (d.refLines ?? []).filter((line) => line.axis === 'y' || allowX),
+    }));
+  };
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-head">
+          <span>{initial ? 'Visualization properties' : 'Add visualization'}</span>
+          <button className="icon-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <div className="type-grid">
+            {VIZ_CATALOG.map((c) => (
+              <button key={c.type} className={`type-btn ${draft.type === c.type ? 'active' : ''}`} onClick={() => pickType(c.type)}>
+                <span className="type-name">{c.label}</span>
+                <span className="type-group">{c.group}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="field-grid">
+            <label className="field">
+              <span>Title</span>
+              <input value={draft.title} onChange={(e) => set({ title: e.target.value })} />
+            </label>
+            <label className="field">
+              <span>Aggregation</span>
+              <select value={draft.agg} onChange={(e) => set({ agg: e.target.value as Agg })}>
+                {AGGS.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </label>
+
+            {needsX && (
+              <label className="field">
+                <span>X axis{draft.type === 'map' ? ' (latitude)' : ''}</span>
+                <select value={draft.x ?? ''} onChange={(e) => set({ x: e.target.value || undefined })}>
+                  <option value="">— none —</option>
+                  {(xNumericRequired ? numCols : allCols).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+
+            {needsY && (
+              <label className="field">
+                <span>{draft.type === 'map' ? 'Y axis (longitude)' : draft.type === 'network' ? 'Y axis (target node)' : 'Y axis / measure'}</span>
+                <select value={draft.y ?? ''} onChange={(e) => set({ y: e.target.value || undefined })}>
+                  <option value="">Count of rows</option>
+                  {(draft.type === 'network' ? allCols : numCols).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+
+            {catalog?.roles.includes('colorBy') && (
+              <label className="field">
+                <span>Color by</span>
+                <select value={draft.colorBy ?? ''} onChange={(e) => set({ colorBy: e.target.value || undefined })}>
+                  <option value="">— single color —</option>
+                  {allCols.filter((c) => c !== draft.x && c !== draft.y).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+
+            {draft.type === 'trellis' && (
+              <label className="field">
+                <span>Panel by</span>
+                <select value={draft.panelBy ?? ''} onChange={(e) => set({ panelBy: e.target.value || undefined })}>
+                  <option value="">— single panel —</option>
+                  {allCols.filter((c) => c !== draft.x && c !== draft.y && c !== draft.colorBy).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+
+            {catalog?.roles.includes('sizeBy') && (
+              <label className="field">
+                <span>
+                  {draft.type === 'scatter3d' ? 'Z axis (size by)' : draft.type === 'combo' ? 'Line measure (size by)' : draft.type === 'bullet' ? 'Target measure (size by)' : draft.type === 'map' ? 'Bubble size (size by)' : draft.type === 'network' ? 'Link weight (size by)' : 'Size by'}
+                </span>
+                <select value={draft.sizeBy ?? ''} onChange={(e) => set({ sizeBy: e.target.value || undefined })}>
+                  <option value="">— none —</option>
+                  {numCols.filter((c) => c !== draft.y).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            )}
+
+            <label className="field">
+              <span>Width (grid columns)</span>
+              <select value={draft.width ?? 6} onChange={(e) => set({ width: Number(e.target.value) })}>
+                {[3, 4, 5, 6, 7, 8, 9, 12].map((w) => <option key={w} value={w}>{w} / 12</option>)}
+              </select>
+            </label>
+            <label className="field">
+              <span>Height (px)</span>
+              <input type="number" min={140} max={900} step={20} value={draft.height ?? 300} onChange={(e) => set({ height: Number(e.target.value) })} />
+            </label>
+          </div>
+
+          <div className="options-row">
+            {draft.type === 'bar' && (
+              <>
+                <label><input type="checkbox" checked={!!draft.stacked} onChange={(e) => set({ stacked: e.target.checked })} /> Stacked</label>
+                <label><input type="checkbox" checked={!!draft.horizontal} onChange={(e) => set({ horizontal: e.target.checked })} /> Horizontal</label>
+                {colType(draft.x ?? '') === 'number' && (
+                  <label><input type="checkbox" checked={!!draft.bins} onChange={(e) => set({ bins: e.target.checked ? 12 : undefined })} /> Bin numeric X</label>
+                )}
+                <label><input type="checkbox" checked={!!draft.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> Value labels</label>
+              </>
+            )}
+            {draft.type === 'map' && (
+              <>
+                <label><input type="checkbox" checked={draft.mapMode === 'heat'} onChange={(e) => set({ mapMode: e.target.checked ? 'heat' : 'markers' })} /> Heat / density layer</label>
+                <span className="muted small">Numeric color columns render a continuous scale.</span>
+              </>
+            )}
+            {['scatter', 'bubble', 'line', 'area'].includes(draft.type) && colType(draft.colorBy ?? '') === 'number' && (
+              <span className="muted small">Numeric color column: continuous scale.</span>
+            )}
+            {['scatter', 'bubble'].includes(draft.type) && (
+              <>
+                <label><input type="checkbox" checked={!!draft.logX} onChange={(e) => set({ logX: e.target.checked })} /> Log X</label>
+                <label><input type="checkbox" checked={!!draft.logY} onChange={(e) => set({ logY: e.target.checked })} /> Log Y</label>
+                <label><input type="checkbox" checked={!!draft.trend} onChange={(e) => set({ trend: e.target.checked })} /> Trend line</label>
+              </>
+            )}
+          </div>
+
+          {supportsReference && (
+            <div className="ref-editor">
+              <div className="ref-head">
+                <span>Reference lines</span>
+                <button type="button" className="tbtn" onClick={addRef}>＋ Add line</button>
+              </div>
+              {!draft.refLines?.length && <div className="ref-empty">Thresholds render across the numeric axes.</div>}
+              {draft.refLines?.map((line) => (
+                <div className="ref-row" key={line.id}>
+                  <select value={line.axis} onChange={(e) => setRef(line.id, { axis: e.target.value as 'x' | 'y' })} disabled={refAxes.length === 1}>
+                    {refAxes.map((axis) => <option key={axis} value={axis}>{axis === 'x' ? `X · ${draft.x ?? 'axis'}` : `Y · ${draft.y ?? 'measure'}`}</option>)}
+                  </select>
+                  <input type="number" step="any" value={line.value} onChange={(e) => setRef(line.id, { value: Number(e.target.value) })} />
+                  <input className="ref-label" value={line.label ?? ''} placeholder="Label (optional)" onChange={(e) => setRef(line.id, { label: e.target.value })} />
+                  <input type="color" value={line.color ?? '#b03a2e'} onChange={(e) => setRef(line.id, { color: e.target.value })} title="Line color" />
+                  <button type="button" className="icon-btn" onClick={() => set({ refLines: (draft.refLines ?? []).filter((row) => row.id !== line.id) })} title="Remove reference line">✕</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!!errors.length && <div className="dialog-warn">{errors.map((e) => <div key={e}>{e}</div>)}</div>}
+        </div>
+        <div className="modal-foot">
+          <span className="muted">{draft.type === 'parallel' ? 'Uses every numeric column (up to 7).' : 'Columns update live as filters change.'}</span>
+          <button className="tbtn" onClick={onClose}>Cancel</button>
+          <button className="tbtn primary" disabled={!!errors.length} onClick={() => onSave({ ...draft, title: draft.title.trim() || catalog?.label || 'Visualization' })}>
+            {initial ? 'Apply' : 'Add visualization'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* about                                                               */
+/* ------------------------------------------------------------------ */
+
+export function AboutDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal about">
+        <div className="modal-head">
+          <span>About this build</span>
+          <button className="icon-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <h3>Spotfire Studio</h3>
+          <p>An independent reimplementation of the Spotfire visual-analysis model: pages with text areas, a global filter panel, cross-visual marking, a raw data table, a data-in-analysis panel with calculated columns, details-on-demand, bookmarks, document undo/redo, a Find surface, Editing/Viewing modes, and twenty-five chart types driven by a shared in-memory aggregation engine.</p>
+          <p>Data can be loaded from CSV/TSV files, pasted text, JSON/CSV endpoints, or one of the four bundled domain datasets (retail, private banking, plate assay, brand share). Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.dxp</code> file. Windows registers only the <code>.dxp</code> suffix for double-click, so ordinary <code>.json</code> files are never hijacked; legacy <code>.dxp.json</code> analyses open through File → Open, and saving one writes a normal <code>.dxp</code> file.</p>
+          <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from the local <code>/geo</code> assets — no tile server or API key. A custom GeoJSON basemap layer can be loaded, and the map zooms with the wheel and pans by dragging.</p>
+          <p className="muted">Not affiliated with Cloud Software Group. Spotfire is a trademark of its owner; no Spotfire code or assets are included.</p>
+        </div>
+        <div className="modal-foot">
+          <button className="tbtn primary" onClick={onClose}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}

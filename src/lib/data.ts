@@ -1,0 +1,643 @@
+import type { Column, Dataset, FilterMap, Page, Row, VizSpec } from './types';
+import { extent } from './scale';
+
+/* ------------------------------------------------------------------ */
+/* deterministic pseudo-random helpers                                 */
+/* ------------------------------------------------------------------ */
+
+function mulberry32(seed: number) {
+  let a = seed;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const pick = <T,>(rnd: () => number, arr: T[]): T => arr[Math.floor(rnd() * arr.length)];
+const between = (rnd: () => number, lo: number, hi: number) => lo + rnd() * (hi - lo);
+const logBetween = (rnd: () => number, lo: number, hi: number) => Math.exp(between(rnd, Math.log(lo), Math.log(hi)));
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/* ------------------------------------------------------------------ */
+/* retail                                                              */
+/* ------------------------------------------------------------------ */
+
+type City = { city: string; state: string; region: string; lat: number; lon: number };
+
+const CITIES: City[] = [
+  { city: 'New York', state: 'NY', region: 'East', lat: 40.71, lon: -74.01 },
+  { city: 'Boston', state: 'MA', region: 'East', lat: 42.36, lon: -71.06 },
+  { city: 'Philadelphia', state: 'PA', region: 'East', lat: 39.95, lon: -75.17 },
+  { city: 'Atlanta', state: 'GA', region: 'East', lat: 33.75, lon: -84.39 },
+  { city: 'Miami', state: 'FL', region: 'East', lat: 25.76, lon: -80.19 },
+  { city: 'Chicago', state: 'IL', region: 'Central', lat: 41.88, lon: -87.63 },
+  { city: 'Dallas', state: 'TX', region: 'Central', lat: 32.78, lon: -96.8 },
+  { city: 'Houston', state: 'TX', region: 'Central', lat: 29.76, lon: -95.37 },
+  { city: 'Minneapolis', state: 'MN', region: 'Central', lat: 44.98, lon: -93.27 },
+  { city: 'Denver', state: 'CO', region: 'West', lat: 39.74, lon: -104.99 },
+  { city: 'Phoenix', state: 'AZ', region: 'West', lat: 33.45, lon: -112.07 },
+  { city: 'Los Angeles', state: 'CA', region: 'West', lat: 34.05, lon: -118.24 },
+  { city: 'San Francisco', state: 'CA', region: 'West', lat: 37.77, lon: -122.42 },
+  { city: 'Seattle', state: 'WA', region: 'West', lat: 47.61, lon: -122.33 },
+];
+
+type Product = { category: string; sub: string; name: string; lo: number; hi: number; margin: number };
+
+const PRODUCTS: Product[] = [
+  { category: 'Technology', sub: 'Laptops', name: 'Aero Laptop 14"', lo: 780, hi: 1420, margin: 0.17 },
+  { category: 'Technology', sub: 'Laptops', name: 'Vertex Laptop 16"', lo: 1180, hi: 2260, margin: 0.15 },
+  { category: 'Technology', sub: 'Phones', name: 'Lumen X', lo: 540, hi: 960, margin: 0.19 },
+  { category: 'Technology', sub: 'Phones', name: 'Lumen Mini', lo: 320, hi: 620, margin: 0.21 },
+  { category: 'Technology', sub: 'Accessories', name: 'Dock Pro 180', lo: 96, hi: 210, margin: 0.33 },
+  { category: 'Technology', sub: 'Accessories', name: 'Hub 7-in-1', lo: 38, hi: 88, margin: 0.36 },
+  { category: 'Furniture', sub: 'Chairs', name: 'Nimbus Task Chair', lo: 180, hi: 420, margin: 0.08 },
+  { category: 'Furniture', sub: 'Chairs', name: 'Nimbus Executive', lo: 480, hi: 980, margin: 0.06 },
+  { category: 'Furniture', sub: 'Tables', name: 'Trestle Table 48"', lo: 320, hi: 720, margin: 0.05 },
+  { category: 'Furniture', sub: 'Tables', name: 'Trestle Table 60"', lo: 460, hi: 940, margin: 0.04 },
+  { category: 'Furniture', sub: 'Storage', name: 'Tower Cabinet', lo: 240, hi: 560, margin: 0.07 },
+  { category: 'Office Supplies', sub: 'Paper', name: 'MultiUse A4', lo: 6, hi: 16, margin: 0.28 },
+  { category: 'Office Supplies', sub: 'Paper', name: 'Premium 32lb', lo: 11, hi: 26, margin: 0.26 },
+  { category: 'Office Supplies', sub: 'Binders', name: 'D-Ring 2"', lo: 4, hi: 12, margin: 0.31 },
+  { category: 'Office Supplies', sub: 'Labels', name: 'Address Labels 500', lo: 8, hi: 22, margin: 0.38 },
+  { category: 'Office Supplies', sub: 'Labels', name: 'Shipping Labels 200', lo: 12, hi: 30, margin: 0.34 },
+];
+
+function retail(): Dataset {
+  const rnd = mulberry32(20241126);
+  const rows: Row[] = [];
+  const start = Date.UTC(2024, 0, 1);
+  const end = Date.UTC(2026, 8, 30);
+  const segments = ['Consumer', 'Corporate', 'Home Office'];
+  const channels = ['Web', 'Retail', 'Partner'];
+
+  for (let i = 0; i < 950; i++) {
+    const p = pick(rnd, PRODUCTS);
+    const c = pick(rnd, CITIES);
+    const segment = pick(rnd, segments);
+    const channel = pick(rnd, channels);
+    const qty = p.category === 'Office Supplies' ? Math.round(between(rnd, 2, 40)) : Math.round(between(rnd, 1, 9));
+    const price = r2(between(rnd, p.lo, p.hi));
+    const discount = r2(clamp(p.category === 'Furniture' ? between(rnd, 0, 0.32) : between(rnd, 0, 0.2), 0, 0.45));
+    const sales = r2(price * qty * (1 - discount));
+    const shipping = r2(sales * (p.category === 'Furniture' ? 0.055 : 0.012) + (channel === 'Partner' ? 12 : 0));
+    const profit = r2(sales * (p.margin + between(rnd, -0.05, 0.06)) - shipping * 0.6);
+    const date = new Date(start + Math.floor(rnd() * (end - start)));
+    rows.push({
+      __id: i,
+      'Order ID': `ORD-${100000 + i}`,
+      'Order Date': iso(date),
+      Region: c.region,
+      State: c.state,
+      City: c.city,
+      Category: p.category,
+      'Sub-Category': p.sub,
+      Product: p.name,
+      Segment: segment,
+      Channel: channel,
+      Quantity: qty,
+      'Unit Price': price,
+      Discount: discount,
+      'List Value': r2(price * qty),
+      Sales: sales,
+      Profit: profit,
+      'Shipping Cost': shipping,
+      Latitude: c.lat,
+      Longitude: c.lon,
+    });
+  }
+
+  const columns: Column[] = [
+    { name: 'Order ID', type: 'string' },
+    { name: 'Order Date', type: 'date' },
+    { name: 'Region', type: 'string' },
+    { name: 'State', type: 'string' },
+    { name: 'City', type: 'string' },
+    { name: 'Category', type: 'string' },
+    { name: 'Sub-Category', type: 'string' },
+    { name: 'Product', type: 'string' },
+    { name: 'Segment', type: 'string' },
+    { name: 'Channel', type: 'string' },
+    { name: 'Quantity', type: 'number' },
+    { name: 'Unit Price', type: 'number' },
+    { name: 'Discount', type: 'number' },
+    { name: 'List Value', type: 'number' },
+    { name: 'Sales', type: 'number' },
+    { name: 'Profit', type: 'number' },
+    { name: 'Shipping Cost', type: 'number' },
+    { name: 'Latitude', type: 'number' },
+    { name: 'Longitude', type: 'number' },
+  ];
+  return { name: 'Retail Sales', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
+/* private banking                                                     */
+/* ------------------------------------------------------------------ */
+
+function banking(): Dataset {
+  const rnd = mulberry32(77021);
+  const segments = [
+    { name: 'Extreme Trader', lo: 8000, hi: 900000, trades: [60, 620], risk: [7, 10] },
+    { name: 'High Value Active Trader', lo: 120000, hi: 2200000, trades: [18, 240], risk: [5, 9] },
+    { name: 'Savers', lo: 25000, hi: 2400000, trades: [1, 22], risk: [1, 4] },
+    { name: 'Speculator', lo: 6000, hi: 420000, trades: [8, 120], risk: [6, 10] },
+    { name: 'Ultra High Net Worth', lo: 1400000, hi: 48000000, trades: [1, 48], risk: [3, 8] },
+    { name: 'Wealth Builder', lo: 60000, hi: 3600000, trades: [2, 36], risk: [2, 6] },
+  ];
+  const branches = ['Boston', 'Chicago', 'Dallas', 'Miami', 'New York', 'San Francisco'];
+  const rows: Row[] = [];
+
+  for (let i = 0; i < 820; i++) {
+    const seg = pick(rnd, segments);
+    const total = Math.round(logBetween(rnd, seg.lo, seg.hi));
+    const trades = Math.round(logBetween(rnd, seg.trades[0], seg.trades[1]));
+    const risk = Math.round(between(rnd, seg.risk[0], seg.risk[1]));
+    const cash = Math.round(total * between(rnd, 0.05, 0.42));
+    const portfolio = Math.round(total * between(rnd, 0.4, 0.82));
+    const open = new Date(Date.UTC(1994, 0, 1) + Math.floor(rnd() * (Date.UTC(2025, 6, 1) - Date.UTC(1994, 0, 1))));
+    const age = Math.round(between(rnd, 24, 84));
+    rows.push({
+      __id: i,
+      'Customer ID': 9200000 + Math.floor(rnd() * 800000),
+      'Sales Team': seg.name,
+      Branch: pick(rnd, branches),
+      'Open Date': iso(open),
+      Trades: trades,
+      'Total Value': total,
+      'Cash Account Value': cash,
+      'Portfolio Value': portfolio,
+      'Account Transactions': Math.round(trades * between(rnd, 0.4, 4.2)) + 1,
+      Age: age,
+      'Risk Score': risk,
+      'Relationship Years': Math.max(0, 2026 - open.getUTCFullYear()),
+    });
+  }
+
+  const columns: Column[] = [
+    { name: 'Customer ID', type: 'number' },
+    { name: 'Sales Team', type: 'string' },
+    { name: 'Branch', type: 'string' },
+    { name: 'Open Date', type: 'date' },
+    { name: 'Trades', type: 'number' },
+    { name: 'Total Value', type: 'number' },
+    { name: 'Cash Account Value', type: 'number' },
+    { name: 'Portfolio Value', type: 'number' },
+    { name: 'Account Transactions', type: 'number' },
+    { name: 'Age', type: 'number' },
+    { name: 'Risk Score', type: 'number' },
+    { name: 'Relationship Years', type: 'number' },
+  ];
+  return { name: 'Private Banking Clients', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
+/* life sciences plate assay                                           */
+/* ------------------------------------------------------------------ */
+
+function assay(): Dataset {
+  const rnd = mulberry32(3117);
+  const compounds = [
+    { name: 'CPD-1024', emax: 92, ec50: 2.4 },
+    { name: 'CPD-1188', emax: 84, ec50: 0.9 },
+    { name: 'CPD-2043', emax: 71, ec50: 6.2 },
+    { name: 'CPD-2251', emax: 55, ec50: 1.7 },
+    { name: 'CPD-3307', emax: 96, ec50: 11.5 },
+    { name: 'CPD-3412', emax: 38, ec50: 4.1 },
+    { name: 'CPD-4099', emax: 63, ec50: 0.35 },
+    { name: 'Vehicle (DMSO)', emax: 4, ec50: 50 },
+  ];
+  const doses = [0.03, 0.1, 0.3, 1, 3, 10, 30, 100];
+  const rows: Row[] = [];
+  let id = 0;
+  const letters = 'ABCDEFGH'.split('');
+
+  for (let plate = 1; plate <= 4; plate++) {
+    for (let ri = 0; ri < 8; ri++) {
+      for (let ci = 0; ci < 12; ci++) {
+        const compound = ci < 8 ? compounds[ci] : compounds[7];
+        const dose = doses[(ri + plate) % doses.length];
+        const resp = compound.emax / (1 + Math.pow(compound.ec50 / dose, 1.15));
+        const inhibition = clamp(resp + between(rnd, -6, 6), 0, 100);
+        const cells = Math.round(between(rnd, 4200, 21500) * (1 - inhibition / 220));
+        const well = `${letters[ri]}${String(ci + 1).padStart(2, '0')}`;
+        rows.push({
+          __id: id++,
+          Plate: `P-00${plate}`,
+          Well: well,
+          Row: letters[ri],
+          Column: ci + 1,
+          Compound: ci < 8 ? compound.name : 'Reference',
+          Concentration: dose,
+          'Cell Count': cells,
+          Signal: Math.round(12000 + between(rnd, -900, 900) - inhibition * 82),
+          'Inhibition %': r2(inhibition),
+          'Viability %': r2(clamp(100 - inhibition * between(rnd, 0.75, 1.05), 0, 100)),
+          'Z Score': r2(between(rnd, -1.8, 2.6)),
+        });
+      }
+    }
+  }
+
+  const columns: Column[] = [
+    { name: 'Plate', type: 'string' },
+    { name: 'Well', type: 'string' },
+    { name: 'Row', type: 'string' },
+    { name: 'Column', type: 'number' },
+    { name: 'Compound', type: 'string' },
+    { name: 'Concentration', type: 'number' },
+    { name: 'Cell Count', type: 'number' },
+    { name: 'Signal', type: 'number' },
+    { name: 'Inhibition %', type: 'number' },
+    { name: 'Viability %', type: 'number' },
+    { name: 'Z Score', type: 'number' },
+  ];
+  return { name: 'Plate Assay Run', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
+/* brand share (CPG)                                                   */
+/* ------------------------------------------------------------------ */
+
+function marketing(): Dataset {
+  const rnd = mulberry32(55991);
+  const stores = [
+    { name: 'Marion Fricker', type: 'Large Retailer', state: 'VA', city: 'Richmond', lat: 37.54, lon: -77.44 },
+    { name: 'Agnes Rossellini', type: 'Grocery', state: 'CA', city: 'Fresno', lat: 36.74, lon: -119.79 },
+    { name: 'Otto Bondarchuk', type: 'Grocery', state: 'IL', city: 'Peoria', lat: 40.69, lon: -89.59 },
+    { name: 'Lee Trintignant', type: 'Other', state: 'MA', city: 'Worcester', lat: 42.26, lon: -71.8 },
+    { name: 'Claudia Murray', type: 'Other', state: 'CA', city: 'San Jose', lat: 37.34, lon: -121.89 },
+    { name: 'Stephen Hyam', type: 'Grocery', state: 'SC', city: 'Columbia', lat: 34.0, lon: -81.03 },
+    { name: 'Gunnar Gwynne', type: 'Large Retailer', state: 'KY', city: 'Louisville', lat: 38.25, lon: -85.76 },
+    { name: 'Richard Metzler', type: 'Grocery', state: 'FL', city: 'Orlando', lat: 28.54, lon: -81.38 },
+    { name: 'John Schepisi', type: 'Other', state: 'OH', city: 'Columbus', lat: 39.96, lon: -83.0 },
+    { name: 'Jane Smith', type: 'Grocery', state: 'NJ', city: 'Newark', lat: 40.74, lon: -74.17 },
+    { name: 'Rue Swazye', type: 'Large Retailer', state: 'CA', city: 'Sacramento', lat: 38.58, lon: -121.49 },
+    { name: 'Taylor Ford', type: 'Grocery', state: 'IL', city: 'Chicago', lat: 41.88, lon: -87.63 },
+  ];
+  const brands = [
+    { name: 'Dogs', base: -11, growth: -12, price: 42 },
+    { name: 'Stars', base: 7, growth: 26, price: 68 },
+    { name: 'Question Marks', base: 19, growth: 41, price: 55 },
+    { name: 'Cash Cows', base: -2, growth: 6, price: 91 },
+  ];
+  const months: string[] = [];
+  for (let y = 2025; y <= 2026; y++) for (let m = 0; m < 12; m++) months.push(`${y}-${String(m + 1).padStart(2, '0')}-01`);
+  const rows: Row[] = [];
+
+  for (let i = 0; i < 720; i++) {
+    const s = pick(rnd, stores);
+    const b = pick(rnd, brands);
+    const month = pick(rnd, months);
+    const promotions = Math.round(between(rnd, 1, 22));
+    const promoEffect = (promotions - 11) * 0.35;
+    const shareChange = r2(b.base + promoEffect + between(rnd, -14, 14));
+    const units = Math.round(between(rnd, 220, 5200));
+    rows.push({
+      __id: i,
+      Store: s.name,
+      'Store Type': s.type,
+      State: s.state,
+      City: s.city,
+      Brand: b.name,
+      Month: month,
+      Promotions: promotions,
+      'Market Growth': r2(clamp(b.growth + between(rnd, -28, 28), -70, 80)),
+      'Share Change': shareChange,
+      Units: units,
+      Revenue: r2(units * b.price * between(rnd, 0.82, 1.18)),
+      'Revenue Goal': r2(units * b.price * 1.15),
+      Latitude: s.lat,
+      Longitude: s.lon,
+    });
+  }
+
+  const columns: Column[] = [
+    { name: 'Store', type: 'string' },
+    { name: 'Store Type', type: 'string' },
+    { name: 'State', type: 'string' },
+    { name: 'City', type: 'string' },
+    { name: 'Brand', type: 'string' },
+    { name: 'Month', type: 'date' },
+    { name: 'Promotions', type: 'number' },
+    { name: 'Market Growth', type: 'number' },
+    { name: 'Share Change', type: 'number' },
+    { name: 'Units', type: 'number' },
+    { name: 'Revenue', type: 'number' },
+    { name: 'Revenue Goal', type: 'number' },
+    { name: 'Latitude', type: 'number' },
+    { name: 'Longitude', type: 'number' },
+  ];
+  return { name: 'Brand Share Tracker', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
+/* samples + analysis definitions                                      */
+/* ------------------------------------------------------------------ */
+
+export const SAMPLES: { key: string; name: string; description: string; build: () => Dataset }[] = [
+  { key: 'retail', name: 'Retail Sales', description: '950 orders, 3 regions, 6 sub-categories, geo coordinates', build: retail },
+  { key: 'banking', name: 'Private Banking Clients', description: '820 clients, 6 sales segments, portfolio and trade activity', build: banking },
+  { key: 'assay', name: 'Plate Assay Run', description: '384 wells, 8 compounds, dose–response and inhibition', build: assay },
+  { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
+];
+
+export function buildDataset(key: string): Dataset {
+  const s = SAMPLES.find((x) => x.key === key) ?? SAMPLES[0];
+  return s.build();
+}
+
+let vseq = 0;
+let pseq = 0;
+function viz(spec: Partial<VizSpec> & { type: VizSpec['type']; title: string }): VizSpec {
+  return { id: `viz-${++vseq}`, agg: 'sum', width: 6, height: 300, ...spec } as VizSpec;
+}
+function page(title: string, text: string, vizzes: VizSpec[]): Page {
+  return { id: `page-${++pseq}`, title, text, vizzes };
+}
+
+function retailAnalysis(): Page[] {
+  return [
+    page(
+      'Sales Overview',
+      'Retail performance · FY2024 – FY2026\n\nWhich categories still carry margin after discounting? Filter Region to West, then read the profit waterfall on the Profitability page.\n\nThreshold: flag any sub-category below 8% margin.',
+      [
+        viz({ type: 'kpi', title: 'Total sales', y: 'Sales', agg: 'sum', width: 3, height: 104 }),
+        viz({ type: 'kpi', title: 'Total profit', y: 'Profit', agg: 'sum', width: 3, height: 104 }),
+        viz({ type: 'kpi', title: 'Orders', y: 'Order ID', agg: 'distinct', width: 3, height: 104 }),
+        viz({ type: 'kpi', title: 'Units sold', y: 'Quantity', agg: 'sum', width: 3, height: 104 }),
+        viz({ type: 'bar', title: 'Sales by category and segment', x: 'Category', y: 'Sales', colorBy: 'Segment', agg: 'sum', stacked: true, width: 7, height: 290 }),
+        viz({ type: 'line', title: 'Monthly sales by region', x: 'Order Date', y: 'Sales', colorBy: 'Region', agg: 'sum', width: 5, height: 290 }),
+        viz({ type: 'pie', title: 'Sales by channel', x: 'Channel', y: 'Sales', agg: 'sum', width: 4, height: 280 }),
+        viz({ type: 'treemap', title: 'Sub-category revenue', x: 'Sub-Category', y: 'Sales', colorBy: 'Category', agg: 'sum', width: 8, height: 280 }),
+        viz({ type: 'crosstable', title: 'Sub-category × segment', x: 'Sub-Category', y: 'Sales', colorBy: 'Segment', agg: 'sum', width: 7, height: 300 }),
+        viz({ type: 'map', title: 'Revenue by city', x: 'Latitude', y: 'Longitude', colorBy: 'Region', sizeBy: 'Sales', width: 5, height: 300 }),
+      ]
+    ),
+    page(
+      'Profitability',
+      'Every order plotted profit against revenue. Select the Furniture points with a drag rectangle: the box plot and waterfall below respond.\n\nWatch discounted tables: high revenue, negative margin.',
+      [
+        viz({ type: 'scatter', title: 'Profit vs sales, by category', x: 'Sales', y: 'Profit', colorBy: 'Category', logX: true, trend: true, width: 6, height: 320 }),
+        viz({ type: 'heatmap', title: 'Profit by region and category', x: 'Region', colorBy: 'Category', y: 'Profit', agg: 'sum', width: 6, height: 320 }),
+        viz({ type: 'box', title: 'Order profit distribution', x: 'Category', y: 'Profit', width: 6, height: 300 }),
+        viz({ type: 'waterfall', title: 'Profit contribution by sub-category', x: 'Sub-Category', y: 'Profit', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'parallel', title: 'Numeric profile of orders', colorBy: 'Category', width: 12, height: 230 }),
+      ]
+    ),
+    page(
+      'Channel detail',
+      'Channel economics and shipping cost. The average discount gauge shows how much revenue is given away per order.',
+      [
+        viz({ type: 'bar', title: 'Units by channel', x: 'Channel', y: 'Quantity', agg: 'sum', horizontal: true, width: 6, height: 260 }),
+        viz({ type: 'gauge', title: 'Average order discount', y: 'Discount', agg: 'avg', width: 3, height: 260 }),
+        viz({ type: 'kpi', title: 'Shipping cost', y: 'Shipping Cost', agg: 'sum', colorBy: 'Channel', width: 3, height: 260 }),
+        viz({ type: 'crosstable', title: 'City revenue by category', x: 'City', y: 'Sales', colorBy: 'Category', agg: 'sum', width: 12, height: 300 }),
+      ]
+    ),
+    page(
+      'Relationships',
+      'Three dimensions in one view, category-to-channel flow, sales against list value, and small multiples by region. Drag the 3D view to rotate it.',
+      [
+        viz({ type: 'scatter3d', title: 'Sales, profit and quantity', x: 'Sales', y: 'Profit', sizeBy: 'Quantity', colorBy: 'Category', width: 6, height: 340 }),
+        viz({ type: 'network', title: 'Category to channel flow', x: 'Category', y: 'Channel', width: 6, height: 340 }),
+        viz({ type: 'bullet', title: 'Sales vs list value by category', x: 'Category', y: 'Sales', sizeBy: 'List Value', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'trellis', title: 'City sales by region', x: 'City', y: 'Sales', colorBy: 'Region', agg: 'sum', width: 6, height: 300 }),
+      ]
+    ),
+    page(
+      'Tables & 3D',
+      'A raw order table, two summary renderers and two extruded views of the same retail data. Negative minimum profits hang below the zero baseline. Every cell and bar still marks across pages.',
+      [
+        viz({ type: 'bar3d', title: 'Lowest order profit by sub-category', x: 'Sub-Category', y: 'Profit', agg: 'min', width: 6, height: 320 }),
+        viz({ type: 'pie3d', title: 'Sales by channel', x: 'Channel', y: 'Sales', agg: 'sum', width: 6, height: 320 }),
+        viz({ type: 'table', title: 'Order detail', width: 12, height: 300 }),
+        viz({ type: 'graphicaltable', title: 'Sub-category sales with share', x: 'Sub-Category', y: 'Sales', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'summarytable', title: 'Profit statistics by region', x: 'Region', y: 'Profit', width: 6, height: 300 }),
+      ]
+    ),
+  ];
+}
+
+function bankingAnalysis(): Page[] {
+  return [
+    page(
+      'Segment',
+      'What should the thresholds be in order to properly balance the segments?\n\nDrag a rectangle on the scatter to mark clients, then compare their share of assets and trades in the pies.\n\nTrade threshold: 6 · Total value threshold: $50,000',
+      [
+        viz({ type: 'kpi', title: 'Portfolio assets', y: 'Portfolio Value', agg: 'sum', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Accounts', y: 'Customer ID', agg: 'distinct', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Trades', y: 'Trades', agg: 'sum', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Average risk score', y: 'Risk Score', agg: 'avg', width: 3, height: 108 }),
+        viz({ type: 'scatter', title: 'Trades by total value', x: 'Total Value', y: 'Trades', colorBy: 'Sales Team', logX: true, logY: true, width: 7, height: 420 }),
+        viz({ type: 'pie', title: 'Portfolio assets by segment', x: 'Sales Team', y: 'Portfolio Value', agg: 'sum', width: 5, height: 420 }),
+        viz({ type: 'crosstable', title: 'Segment × branch assets', x: 'Sales Team', y: 'Portfolio Value', colorBy: 'Branch', agg: 'sum', width: 7, height: 260 }),
+        viz({ type: 'pie', title: 'Trades by segment', x: 'Sales Team', y: 'Trades', agg: 'sum', width: 5, height: 260 }),
+      ]
+    ),
+    page(
+      'Risk & tenure',
+      'Risk score rises with trade frequency. Mark the ultra-high-net-worth cluster to see how branch exposure shifts.',
+      [
+        viz({ type: 'bar', title: 'Average risk score by branch', x: 'Branch', y: 'Risk Score', colorBy: 'Sales Team', agg: 'avg', width: 6, height: 300 }),
+        viz({ type: 'box', title: 'Total value spread by segment', x: 'Sales Team', y: 'Total Value', width: 6, height: 300 }),
+        viz({ type: 'heatmap', title: 'Assets by branch and segment', x: 'Branch', colorBy: 'Sales Team', y: 'Portfolio Value', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'scatter', title: 'Age vs account transactions', x: 'Age', y: 'Account Transactions', colorBy: 'Sales Team', width: 6, height: 300 }),
+        viz({ type: 'parallel', title: 'Client profile', colorBy: 'Sales Team', width: 12, height: 220 }),
+      ]
+    ),
+    page(
+      'Branches',
+      'Branch-level rollup: assets, client counts and average relationship length.',
+      [
+        viz({ type: 'crosstable', title: 'Assets by branch and segment', x: 'Branch', y: 'Portfolio Value', colorBy: 'Sales Team', agg: 'sum', width: 7, height: 300 }),
+        viz({ type: 'bar', title: 'Client count by branch', x: 'Branch', y: 'Customer ID', agg: 'distinct', horizontal: true, width: 5, height: 300 }),
+        viz({ type: 'treemap', title: 'Assets by segment and branch', x: 'Sales Team', y: 'Portfolio Value', colorBy: 'Branch', agg: 'sum', width: 7, height: 300 }),
+        viz({ type: 'gauge', title: 'Average relationship years', y: 'Relationship Years', agg: 'avg', width: 5, height: 300 }),
+      ]
+    ),
+  ];
+}
+
+function assayAnalysis(): Page[] {
+  return [
+    page(
+      'Plate QC',
+      'Run summary across four 96-well plates. The treemap shows every well; a lit well is inhibition above 50%.\n\nSelect a compound in the bar chart to isolate its dose–response.',
+      [
+        viz({ type: 'kpi', title: 'Mean inhibition', y: 'Inhibition %', agg: 'avg', width: 3, height: 110 }),
+        viz({ type: 'kpi', title: 'Mean signal', y: 'Signal', agg: 'avg', width: 3, height: 110 }),
+        viz({ type: 'kpi', title: 'Cells counted', y: 'Cell Count', agg: 'sum', width: 3, height: 110 }),
+        viz({ type: 'kpi', title: 'Mean viability', y: 'Viability %', agg: 'avg', width: 3, height: 110 }),
+        viz({ type: 'treemap', title: 'Inhibition by well', x: 'Well', y: 'Inhibition %', colorBy: 'Compound', agg: 'avg', width: 7, height: 340 }),
+        viz({ type: 'bar', title: 'Inhibition by compound', x: 'Compound', y: 'Inhibition %', agg: 'avg', horizontal: true, width: 5, height: 340 }),
+        viz({ type: 'scatter', title: 'Dose–response', x: 'Concentration', y: 'Inhibition %', colorBy: 'Compound', logX: true, width: 7, height: 320 }),
+        viz({ type: 'box', title: 'Inhibition distribution', x: 'Compound', y: 'Inhibition %', width: 5, height: 320 }),
+        viz({ type: 'heatmap', title: 'Plate × compound inhibition', x: 'Plate', colorBy: 'Compound', y: 'Inhibition %', agg: 'avg', width: 12, height: 220 }),
+      ]
+    ),
+    page(
+      'Dose response',
+      'Signal collapses as concentration rises. The gauge reads mean inhibition across the marked wells.',
+      [
+        viz({ type: 'line', title: 'Mean signal by concentration', x: 'Concentration', y: 'Signal', colorBy: 'Compound', agg: 'avg', width: 8, height: 300 }),
+        viz({ type: 'gauge', title: 'Mean inhibition', y: 'Inhibition %', agg: 'avg', width: 4, height: 300 }),
+        viz({ type: 'scatter3d', title: 'Cells, viability and inhibition', x: 'Cell Count', y: 'Viability %', sizeBy: 'Inhibition %', colorBy: 'Compound', width: 6, height: 320 }),
+        viz({ type: 'crosstable', title: 'Wells by plate and compound', x: 'Plate', y: 'Inhibition %', colorBy: 'Compound', agg: 'avg', width: 6, height: 300 }),
+      ]
+    ),
+  ];
+}
+
+function marketingAnalysis(): Page[] {
+  return [
+    page(
+      'Brand Share',
+      'Brand share change per promotion level. The BCG-style labels come from the source data; promotion 11 is the neutral baseline.\n\nMark the declining brands to isolate their stores on the map.',
+      [
+        viz({ type: 'kpi', title: 'Revenue', y: 'Revenue', agg: 'sum', width: 3, height: 106 }),
+        viz({ type: 'kpi', title: 'Units', y: 'Units', agg: 'sum', width: 3, height: 106 }),
+        viz({ type: 'kpi', title: 'Stores', y: 'Store', agg: 'distinct', width: 3, height: 106 }),
+        viz({ type: 'kpi', title: 'Average share change', y: 'Share Change', agg: 'avg', width: 3, height: 106 }),
+        viz({ type: 'bar', title: 'Share change by promotion level', x: 'Promotions', y: 'Share Change', colorBy: 'Brand', agg: 'avg', width: 7, height: 300 }),
+        viz({ type: 'line', title: 'Share change over time', x: 'Month', y: 'Share Change', colorBy: 'Brand', agg: 'avg', width: 5, height: 300 }),
+        viz({ type: 'map', title: 'Store revenue', x: 'Latitude', y: 'Longitude', colorBy: 'Brand', sizeBy: 'Revenue', width: 7, height: 300 }),
+        viz({ type: 'scatter', title: 'Market growth vs share change', x: 'Market Growth', y: 'Share Change', colorBy: 'Brand', width: 5, height: 300 }),
+        viz({ type: 'crosstable', title: 'Revenue by brand and store type', x: 'Brand', y: 'Revenue', colorBy: 'Store Type', agg: 'sum', width: 6, height: 260 }),
+        viz({ type: 'heatmap', title: 'Units by store type and brand', x: 'Store Type', colorBy: 'Brand', y: 'Units', agg: 'sum', width: 6, height: 260 }),
+      ]
+    ),
+    page(
+      'Promotion efficiency',
+      'Revenue per promotion unit by brand; store-level detail in the cross table.',
+      [
+        viz({ type: 'combo', title: 'Revenue with market growth overlay', x: 'Store Type', y: 'Revenue', sizeBy: 'Market Growth', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'box', title: 'Share change by brand', x: 'Brand', y: 'Share Change', width: 6, height: 300 }),
+        viz({ type: 'treemap', title: 'Units by store and brand', x: 'Store', y: 'Units', colorBy: 'Brand', agg: 'sum', width: 7, height: 300 }),
+        viz({ type: 'parallel', title: 'Store performance profile', colorBy: 'Brand', width: 5, height: 300 }),
+        viz({ type: 'bullet', title: 'Revenue vs goal by store type', x: 'Store Type', y: 'Revenue', sizeBy: 'Revenue Goal', agg: 'sum', width: 6, height: 280 }),
+        viz({ type: 'trellis', title: 'Units by store, split by brand', x: 'Store', y: 'Units', colorBy: 'Brand', agg: 'sum', width: 6, height: 280 }),
+        viz({ type: 'crosstable', title: 'Store revenue by brand', x: 'Store', y: 'Revenue', colorBy: 'Brand', agg: 'sum', width: 12, height: 300 }),
+      ]
+    ),
+  ];
+}
+
+function genericAnalysis(ds: Dataset): Page[] {
+  const nums = ds.columns.filter((c) => c.type === 'number').map((c) => c.name);
+  const dims = ds.columns.filter((c) => c.type !== 'number').map((c) => c.name);
+  const dates = ds.columns.filter((c) => c.type === 'date').map((c) => c.name);
+  const vizzes: VizSpec[] = [];
+
+  nums.slice(0, 4).forEach((n) => vizzes.push(viz({ type: 'kpi', title: `Total ${n}`, y: n, agg: 'sum', width: 3, height: 104 })));
+  if (dims[0] && nums[0]) vizzes.push(viz({ type: 'bar', title: `${nums[0]} by ${dims[0]}`, x: dims[0], y: nums[0], colorBy: dims[1], agg: 'sum', width: 7, height: 290 }));
+  if (dates[0] && nums[0]) vizzes.push(viz({ type: 'line', title: `${nums[0]} over ${dates[0]}`, x: dates[0], y: nums[0], agg: 'sum', width: 5, height: 290 }));
+  else if (nums[1]) vizzes.push(viz({ type: 'pie', title: `${nums[1]} by ${dims[0] ?? 'group'}`, x: dims[0], y: nums[1], agg: 'sum', width: 5, height: 290 }));
+  if (dims[0] && nums[0]) vizzes.push(viz({ type: 'treemap', title: `${nums[0]} by ${dims[0]}`, x: dims[0], y: nums[0], colorBy: dims[1], agg: 'sum', width: 8, height: 280 }));
+  if (dims[0] && nums[1]) vizzes.push(viz({ type: 'pie', title: `${nums[1]} share`, x: dims[0], y: nums[1], agg: 'sum', width: 4, height: 280 }));
+  if (nums[0] && nums[1]) vizzes.push(viz({ type: 'scatter', title: `${nums[1]} vs ${nums[0]}`, x: nums[0], y: nums[1], colorBy: dims[0], logX: true, width: 6, height: 300 }));
+  if (dims[0] && nums[0]) vizzes.push(viz({ type: 'box', title: `${nums[0]} distribution`, x: dims[0], y: nums[0], width: 6, height: 300 }));
+  vizzes.push(viz({ type: 'crosstable', title: 'Cross table', x: dims[0], y: nums[0], colorBy: dims[1], agg: 'sum', width: 12, height: 300 }));
+
+  return [page('Overview', 'Auto-generated analysis for the imported data. Use Add visualization to build your own pages.', vizzes)];
+}
+
+export function analysisFor(ds: Dataset): Page[] {
+  switch (ds.name) {
+    case 'Retail Sales':
+      return retailAnalysis();
+    case 'Private Banking Clients':
+      return bankingAnalysis();
+    case 'Plate Assay Run':
+      return assayAnalysis();
+    case 'Brand Share Tracker':
+      return marketingAnalysis();
+    default:
+      return genericAnalysis(ds);
+  }
+}
+
+export function defaultFilters(ds: Dataset): FilterMap {
+  const filters: FilterMap = {};
+  for (const col of ds.columns) {
+    if (col.type === 'number') {
+      const [lo, hi] = extent(ds.rows.map((r) => Number(r[col.name])).filter((v) => Number.isFinite(v)));
+      filters[col.name] = { kind: 'range', min: lo, max: hi };
+    } else if (col.type === 'date') {
+      const vals = ds.rows.map((r) => String(r[col.name] ?? '').slice(0, 10)).filter(Boolean).sort();
+      filters[col.name] = { kind: 'date', from: vals[0] ?? '', to: vals[vals.length - 1] ?? '' };
+    } else {
+      const set = new Set<string>();
+      for (const r of ds.rows) set.add(String(r[col.name] ?? ''));
+      if (set.size <= 200) filters[col.name] = { kind: 'values', values: Array.from(set).sort() };
+    }
+  }
+  return filters;
+}
+
+export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
+  const entries = Object.entries(filters);
+  if (!entries.length) return rows;
+  return rows.filter((row) =>
+    entries.every(([col, f]) => {
+      if (f.kind === 'range') {
+        const v = Number(row[col]);
+        return Number.isFinite(v) && v >= f.min && v <= f.max;
+      }
+      if (f.kind === 'values') return f.values.includes(String(row[col] ?? ''));
+      const s = String(row[col] ?? '').slice(0, 10);
+      return (!f.from || s >= f.from) && (!f.to || s <= f.to);
+    })
+  );
+}
+
+export function reconcileFilters(ds: Dataset, prev: FilterMap): FilterMap {
+  const defaults = defaultFilters(ds);
+  const next: FilterMap = {};
+  for (const col of ds.columns) {
+    const def = defaults[col.name];
+    const old = prev[col.name];
+    if (!def) continue;
+    if (!old || def.kind !== old.kind) {
+      next[col.name] = def;
+      continue;
+    }
+    if (def.kind === 'range' && old.kind === 'range') {
+      next[col.name] = {
+        kind: 'range',
+        min: Math.max(def.min, Math.min(old.min, def.max)),
+        max: Math.min(def.max, Math.max(old.max, def.min)),
+      };
+    } else if (def.kind === 'values' && old.kind === 'values') {
+      const present = new Set(ds.rows.map((r) => String(r[col.name] ?? '')));
+      const values = old.values.filter((value) => present.has(value));
+      next[col.name] = { kind: 'values', values: values.length ? values : def.values };
+    } else {
+      next[col.name] = old;
+    }
+  }
+  return next;
+}
+
+export function activeFilterCount(filters: FilterMap, ds: Dataset): number {
+  let n = 0;
+  for (const [name, f] of Object.entries(filters)) {
+    const col = ds.columns.find((c) => c.name === name);
+    if (!col) continue;
+    if (f.kind === 'values') {
+      const distinct = new Set(ds.rows.map((r) => String(r[name] ?? ''))).size;
+      if (f.values.length < distinct) n++;
+    } else if (f.kind === 'range') {
+      const [lo, hi] = extent(ds.rows.map((r) => Number(r[name])).filter((v) => Number.isFinite(v)));
+      if (Math.abs(f.min - lo) > 1e-9 || Math.abs(f.max - hi) > 1e-9) n++;
+    } else if (f.kind === 'date') {
+      const vals = ds.rows.map((r) => String(r[name] ?? '').slice(0, 10)).filter(Boolean).sort();
+      if (f.from !== vals[0] || f.to !== vals[vals.length - 1]) n++;
+    }
+  }
+  return n;
+}
