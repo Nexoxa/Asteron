@@ -1,0 +1,1860 @@
+{
+  "project": "Asteron",
+  "version": 1,
+  "description": "Capability inventory for the Asteron analytical platform. Each subsection becomes a tracked GitHub issue; each section becomes an epic.",
+  "sections": [
+    {
+      "number": 1,
+      "title": "Complete product architecture",
+      "area": "platform",
+      "milestone": "Core analytics",
+      "intro": "Asteron is delivered as a set of composable capabilities rather than one frozen application. This section tracks the product packages, capability tiers and deployment shapes that define the platform.",
+      "subsections": [
+        {
+          "id": "1.1",
+          "title": "Platform components and editions",
+          "priority": "P0",
+          "features": [
+            "Visual analytics workspace for data exploration, dashboards and preparation",
+            "Data science workspace for statistics, machine learning and domain workflows",
+            "Enterprise layer for administration, sharing, security and deployment",
+            "Advanced data services for virtualization and distributed access",
+            "Data streams for real-time and event-driven analytics",
+            "AI copilot for assisted analytical workflows",
+            "Mods and extension packages for custom visual components",
+            "Public APIs and SDKs for integration and application development",
+            "Advanced statistical modelling and model management",
+            "Clear core, advanced and edition-dependent capability tiers",
+            "Documented packaging so deployments expose only licensed capabilities"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Data connectivity and data acquisition",
+      "area": "data",
+      "milestone": "Core analytics",
+      "intro": "Asteron must bring heterogeneous data into one analytical environment without forcing a single storage strategy. Connectors are opt-in, credentials stay server-side, and every source records enough metadata to refresh and audit it.",
+      "subsections": [
+        {
+          "id": "2.1",
+          "title": "File-based data sources",
+          "priority": "P0",
+          "features": [
+            "Microsoft Excel workbooks (XLS and XLSX)",
+            "CSV files with configurable delimiters and encodings",
+            "TSV and other delimited text files",
+            "Plain text and fixed-width files",
+            "JSON documents and NDJSON record streams",
+            "XML documents through mapping workflows",
+            "Spotfire Binary Data Format (SBDF) interchange",
+            "Spotfire Text Data Format (STDF) interchange",
+            "SAS datasets",
+            "Microsoft Access databases",
+            "ESRI Shapefiles and GeoJSON",
+            "Clipboard data",
+            "Custom file-based connectors"
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Relational database connections",
+          "priority": "P1",
+          "features": [
+            "Microsoft SQL Server",
+            "Oracle Database",
+            "PostgreSQL",
+            "MySQL",
+            "MariaDB",
+            "IBM Db2",
+            "SAP HANA",
+            "Teradata",
+            "Snowflake",
+            "Amazon Redshift",
+            "Generic ODBC-compatible databases",
+            "Generic JDBC-compatible databases"
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Cloud and big-data sources",
+          "priority": "P1",
+          "features": [
+            "Cloud data warehouses",
+            "Cloud relational databases",
+            "Data lakes",
+            "Distributed data platforms",
+            "Hadoop environments",
+            "Apache Spark environments",
+            "Cloud object storage",
+            "Enterprise data platforms"
+          ]
+        },
+        {
+          "id": "2.4",
+          "title": "Enterprise and application connectivity",
+          "priority": "P2",
+          "features": [
+            "Web services",
+            "REST APIs",
+            "OData services",
+            "Enterprise application data",
+            "ERP systems",
+            "CRM systems",
+            "Manufacturing and industrial systems",
+            "External analytical systems",
+            "Custom connectors"
+          ]
+        },
+        {
+          "id": "2.5",
+          "title": "Data access modes",
+          "priority": "P1",
+          "features": [
+            "In-memory data for responsive interactive analysis",
+            "In-database or external data access",
+            "Hybrid access combining imported and external data",
+            "Live and streaming data for monitoring",
+            "Per-table access mode selection",
+            "Clear performance and freshness trade-offs in the interface"
+          ]
+        },
+        {
+          "id": "2.6",
+          "title": "Data refresh and acquisition management",
+          "priority": "P1",
+          "features": [
+            "Reload data from the original source",
+            "Refresh externally accessed data",
+            "Scheduled data updates",
+            "Manage data source connections",
+            "Configure data access credentials",
+            "Manage multiple data tables in one analysis",
+            "Combine multiple data sources",
+            "Track data loading and transformation history",
+            "Reuse data connections across analyses",
+            "Manage data-source dependencies"
+          ]
+        },
+        {
+          "id": "2.7",
+          "title": "Data virtualization",
+          "priority": "P2",
+          "features": [
+            "Combine distributed data sources",
+            "Create virtual data views",
+            "Query multiple underlying systems",
+            "Avoid unnecessary physical replication",
+            "Logical data access layer",
+            "Centralized data access policies",
+            "Query optimization and caching",
+            "Present distributed data as one analytical source"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Data preparation, cleansing and transformation",
+      "area": "prep",
+      "milestone": "Core analytics",
+      "intro": "Preparation should be visual, inspectable and reproducible. Every transformation carries its parameters and lineage so an analysis can explain how each table was produced.",
+      "subsections": [
+        {
+          "id": "3.1",
+          "title": "Data profiling and inspection",
+          "priority": "P0",
+          "features": [
+            "Inspect data tables",
+            "View column names and data types",
+            "Examine value distributions",
+            "Identify missing values",
+            "Examine unique values",
+            "Identify duplicate records",
+            "Inspect outliers",
+            "Inspect minimum and maximum values",
+            "Understand column relationships",
+            "Examine metadata",
+            "Inspect data quality",
+            "Track changes to the preparation process"
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Data cleansing",
+          "priority": "P0",
+          "features": [
+            "Remove duplicate records",
+            "Handle missing values",
+            "Filter invalid records",
+            "Correct data types",
+            "Standardize values",
+            "Replace values",
+            "Remove unwanted columns",
+            "Remove unwanted rows",
+            "Harmonize inconsistent categorical values",
+            "Clean text fields",
+            "Transform date and time fields",
+            "Detect and investigate outliers"
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Data transformation",
+          "priority": "P0",
+          "features": [
+            "Add calculated columns",
+            "Create calculated measures",
+            "Rename columns",
+            "Change column data types",
+            "Split columns",
+            "Combine columns",
+            "Create conditional columns",
+            "Apply mathematical transformations",
+            "Apply string transformations",
+            "Perform date and time transformations",
+            "Aggregate data",
+            "Group data",
+            "Sort data",
+            "Filter data",
+            "Pivot data",
+            "Unpivot data",
+            "Reshape tables",
+            "Merge datasets",
+            "Join datasets",
+            "Append datasets",
+            "Create derived tables"
+          ]
+        },
+        {
+          "id": "3.4",
+          "title": "Data joining and relationships",
+          "priority": "P1",
+          "features": [
+            "Inner joins",
+            "Left joins",
+            "Right joins",
+            "Full outer joins",
+            "Match datasets through common keys",
+            "Relate multiple data tables",
+            "Handle different levels of granularity",
+            "Combine transactional and reference data",
+            "Work with hierarchical relationships"
+          ]
+        },
+        {
+          "id": "3.5",
+          "title": "Visual preparation workflow",
+          "priority": "P1",
+          "features": [
+            "Visual representation of data tables",
+            "Inspect transformation steps",
+            "Inspect data source connections",
+            "Inspect data relationships",
+            "Inspect data flow",
+            "Reorder or modify preparation steps",
+            "Preview the effect of transformations",
+            "Persist the preparation graph in the analysis"
+          ]
+        },
+        {
+          "id": "3.6",
+          "title": "Data aggregation",
+          "priority": "P0",
+          "features": [
+            "Sum",
+            "Average",
+            "Minimum",
+            "Maximum",
+            "Count",
+            "Distinct count",
+            "Median",
+            "Standard deviation",
+            "Variance",
+            "Other supported aggregation functions",
+            "Group-level calculations",
+            "Window and over-expression calculations"
+          ]
+        },
+        {
+          "id": "3.7",
+          "title": "Data lineage and history",
+          "priority": "P1",
+          "features": [
+            "Trace the original data source",
+            "Inspect transformation history",
+            "Understand how a table was produced",
+            "Identify how data was modified",
+            "Reproduce preparation steps through the analysis"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Interactive visual analytics",
+      "area": "viz",
+      "milestone": "Core analytics",
+      "intro": "Visualization is the primary analysis surface. Asteron combines built-in chart types with a registry that supports extensions, shared interaction semantics and exportable visual specifications.",
+      "subsections": [
+        {
+          "id": "4.1",
+          "title": "Core visualization types",
+          "priority": "P0",
+          "features": [
+            "Bar and column charts",
+            "Line charts",
+            "Scatter plots",
+            "Map charts",
+            "KPI charts",
+            "Waterfall charts",
+            "Pareto charts with cumulative contribution",
+            "Beeswarm plots",
+            "Gantt charts",
+            "Donut charts"
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Additional visualization and analytical displays",
+          "priority": "P1",
+          "features": [
+            "Pie charts",
+            "Combination charts",
+            "Cross tables",
+            "Summary tables",
+            "Details-on-demand tables",
+            "Graphical tables",
+            "Box plots",
+            "Treemaps",
+            "Heat maps",
+            "Parallel coordinate plots",
+            "3D scatter plots",
+            "3D spatial visualizations",
+            "Histogram-style distributions",
+            "Text areas with interactive controls",
+            "Streaming visualizations"
+          ]
+        },
+        {
+          "id": "4.3",
+          "title": "Visualization customization",
+          "priority": "P0",
+          "features": [
+            "Configure X and Y axes",
+            "Configure secondary axes",
+            "Configure logarithmic scales",
+            "Configure linear scales",
+            "Customize axis ranges",
+            "Customize axis labels",
+            "Customize legends",
+            "Configure color schemes",
+            "Categorical and continuous color scales",
+            "Customize marker shapes",
+            "Customize marker sizes",
+            "Change line styles",
+            "Customize fonts",
+            "Customize backgrounds",
+            "Configure grid lines",
+            "Configure reference lines",
+            "Configure reference markers",
+            "Configure reference bands",
+            "Add annotations",
+            "Configure tooltips",
+            "Control data labels",
+            "Customize titles and descriptions",
+            "Configure trellising",
+            "Configure small multiples",
+            "Apply visualization themes",
+            "Control visual ordering",
+            "Apply conditional formatting"
+          ]
+        },
+        {
+          "id": "4.4",
+          "title": "Advanced visualization interaction",
+          "priority": "P0",
+          "features": [
+            "Zoom in and out",
+            "Pan across visualizations",
+            "Select individual data points",
+            "Select multiple data points",
+            "Mark data points",
+            "Highlight selected records",
+            "Cross-filter multiple visualizations",
+            "Drill down into categories",
+            "Drill through to detailed information",
+            "Change displayed dimensions",
+            "Change measures dynamically",
+            "Compare data subsets",
+            "Synchronize selections",
+            "Selection-based calculations",
+            "Interact with visualizations through dashboards",
+            "Display details-on-demand"
+          ]
+        },
+        {
+          "id": "4.5",
+          "title": "Custom visualization framework",
+          "priority": "P1",
+          "features": [
+            "Build custom charts",
+            "Create interactive components",
+            "Integrate JavaScript chart libraries",
+            "Package reusable visualizations",
+            "Develop custom user interactions",
+            "Add specialized analytical visualizations",
+            "Extend the existing workspace interface",
+            "Distribute reusable extensions",
+            "Support D3.js and Highcharts-based components",
+            "Maintain compatibility with older extension mechanisms"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "Interactive analytics and exploratory analysis",
+      "area": "interaction",
+      "milestone": "Core analytics",
+      "intro": "Analysis is a conversation with data: filter, mark, compare, drill and test scenarios without rebuilding the dashboard. Interactions must stay consistent across every visual and every client.",
+      "subsections": [
+        {
+          "id": "5.1",
+          "title": "Filtering",
+          "priority": "P0",
+          "features": [
+            "Filter by numerical values",
+            "Filter by categories",
+            "Filter by dates",
+            "Filter by ranges",
+            "Filter by hierarchical categories",
+            "Filter by expressions",
+            "Filter using lists",
+            "Apply multiple filters simultaneously",
+            "Combine filter conditions",
+            "Apply filtering across multiple visualizations",
+            "Configure filtering schemes",
+            "Save and reuse filter configurations"
+          ]
+        },
+        {
+          "id": "5.2",
+          "title": "Marking and selection",
+          "priority": "P0",
+          "features": [
+            "Select individual records",
+            "Select groups of records",
+            "Mark data points in visualizations",
+            "Highlight matching observations",
+            "Compare selected and unselected records",
+            "Use selections as inputs to other visualizations",
+            "Apply calculations to marked data",
+            "Use marking to explore relationships"
+          ]
+        },
+        {
+          "id": "5.3",
+          "title": "Drill-down and drill-through",
+          "priority": "P1",
+          "features": [
+            "Drill into hierarchical data",
+            "Explore detailed records",
+            "Navigate between analytical levels",
+            "Use hierarchical dimensions",
+            "Drill from summary charts into tables",
+            "Create guided navigation workflows",
+            "Configure actions based on selected records"
+          ]
+        },
+        {
+          "id": "5.4",
+          "title": "Trellising and multidimensional analysis",
+          "priority": "P0",
+          "features": [
+            "Split visualizations by category",
+            "Compare multiple segments",
+            "Compare products, departments or locations side by side",
+            "Create multiple panels from one visualization",
+            "Perform multivariate comparisons",
+            "Investigate relationships between variables"
+          ]
+        },
+        {
+          "id": "5.5",
+          "title": "What-if analysis",
+          "priority": "P1",
+          "features": [
+            "Modify input parameters",
+            "Change thresholds",
+            "Compare scenarios",
+            "Use calculated expressions",
+            "Evaluate the effect of changing variables",
+            "Integrate simulation or predictive models",
+            "Present scenario results interactively"
+          ]
+        },
+        {
+          "id": "5.6",
+          "title": "AI-assisted exploration recommendations",
+          "priority": "P2",
+          "features": [
+            "Recommend suitable visualizations",
+            "Suggest ways to explore data",
+            "Assist in identifying patterns",
+            "Discover potential relationships",
+            "Surface interesting data characteristics",
+            "Guide users toward additional analytical exploration"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "title": "Statistical analysis and advanced mathematics",
+      "area": "stats",
+      "milestone": "Advanced analytics",
+      "intro": "Statistical work must be reproducible and explainable. Asteron exposes descriptive statistics, inference, modelling and quality engineering with formulas, assumptions and exportable results.",
+      "subsections": [
+        {
+          "id": "6.1",
+          "title": "Descriptive statistics",
+          "priority": "P1",
+          "features": [
+            "Mean",
+            "Median",
+            "Mode through supported statistical workflows",
+            "Minimum",
+            "Maximum",
+            "Range",
+            "Variance",
+            "Standard deviation",
+            "Standard error",
+            "Quartiles",
+            "Percentiles",
+            "Interquartile range",
+            "Skewness",
+            "Kurtosis",
+            "Frequency distributions",
+            "Cumulative distributions",
+            "Distribution summaries",
+            "Correlation coefficients"
+          ]
+        },
+        {
+          "id": "6.2",
+          "title": "Inferential statistics",
+          "priority": "P1",
+          "features": [
+            "Hypothesis testing",
+            "Null and alternative hypothesis testing",
+            "Confidence intervals",
+            "Significance testing",
+            "P-value analysis",
+            "Parametric tests",
+            "Non-parametric tests",
+            "Sampling analysis",
+            "Statistical comparisons between populations"
+          ]
+        },
+        {
+          "id": "6.3",
+          "title": "Statistical tests",
+          "priority": "P1",
+          "features": [
+            "Independent samples t-test",
+            "Paired samples t-test",
+            "One-sample t-test",
+            "One-way ANOVA",
+            "Two-way ANOVA",
+            "Multivariate ANOVA (MANOVA)",
+            "Chi-square tests",
+            "Goodness-of-fit tests",
+            "Tests of independence",
+            "Mann-Whitney U test",
+            "Wilcoxon signed-rank test",
+            "Kruskal-Wallis test",
+            "Friedman test",
+            "Normality tests",
+            "Variance homogeneity tests"
+          ]
+        },
+        {
+          "id": "6.4",
+          "title": "Regression analysis",
+          "priority": "P1",
+          "features": [
+            "Simple linear regression",
+            "Multiple linear regression",
+            "Polynomial regression",
+            "Nonlinear regression",
+            "Logistic regression",
+            "Regression diagnostics",
+            "Residual analysis",
+            "Goodness-of-fit measurements",
+            "Coefficient estimation",
+            "Regression line fitting",
+            "Curve fitting",
+            "Prediction using regression models"
+          ]
+        },
+        {
+          "id": "6.5",
+          "title": "Correlation and relationship analysis",
+          "priority": "P1",
+          "features": [
+            "Pearson correlation",
+            "Spearman rank correlation",
+            "Correlation matrices",
+            "Pairwise variable analysis",
+            "Relationship discovery",
+            "Multivariate correlation",
+            "Similarity analysis",
+            "Dependency analysis"
+          ]
+        },
+        {
+          "id": "6.6",
+          "title": "Multivariate analysis",
+          "priority": "P2",
+          "features": [
+            "Principal Component Analysis (PCA)",
+            "Factor analysis",
+            "Cluster analysis",
+            "Discriminant analysis",
+            "Multivariate regression",
+            "Dimensionality reduction",
+            "Multivariate visualization",
+            "Variable relationship analysis"
+          ]
+        },
+        {
+          "id": "6.7",
+          "title": "Statistical process control",
+          "priority": "P1",
+          "features": [
+            "Control charts",
+            "Statistical process monitoring",
+            "Process variation analysis",
+            "Process capability analysis",
+            "Defect analysis",
+            "Quality measurements",
+            "Process stability analysis",
+            "Statistical monitoring of production variables",
+            "Identification of unusual process behaviour"
+          ]
+        },
+        {
+          "id": "6.8",
+          "title": "Distribution and probability analysis",
+          "priority": "P2",
+          "features": [
+            "Probability distributions",
+            "Normal distribution analysis",
+            "Binomial distribution",
+            "Poisson distribution",
+            "Exponential distribution",
+            "Weibull distribution",
+            "Distribution fitting",
+            "Probability plots",
+            "Density estimation",
+            "Distribution comparisons"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Predictive analytics and machine learning",
+      "area": "ml",
+      "milestone": "Advanced analytics",
+      "intro": "The data science layer extends Asteron beyond descriptive analytics with supervised and unsupervised learning, model evaluation and operational scoring. Reproducibility and data governance are first-class requirements.",
+      "subsections": [
+        {
+          "id": "7.1",
+          "title": "Supervised machine learning",
+          "priority": "P1",
+          "features": [
+            "Linear regression",
+            "Logistic regression",
+            "Decision trees",
+            "Classification algorithms",
+            "Regression algorithms",
+            "Random forest models",
+            "Gradient boosting",
+            "Support vector machines",
+            "Neural network modelling",
+            "Model training",
+            "Model evaluation",
+            "Model comparison",
+            "Model prediction",
+            "Feature selection"
+          ]
+        },
+        {
+          "id": "7.2",
+          "title": "Unsupervised machine learning",
+          "priority": "P1",
+          "features": [
+            "K-means clustering",
+            "Hierarchical clustering",
+            "Density-based clustering",
+            "Cluster visualization",
+            "Cluster comparison",
+            "Anomaly detection",
+            "Outlier identification",
+            "Pattern discovery",
+            "Similarity analysis",
+            "Dimensionality reduction"
+          ]
+        },
+        {
+          "id": "7.3",
+          "title": "Predictive modelling",
+          "priority": "P1",
+          "features": [
+            "Predict future outcomes",
+            "Predict equipment failure",
+            "Predict demand",
+            "Predict product quality",
+            "Predict operational performance",
+            "Predict customer behaviour",
+            "Predict production defects",
+            "Estimate future measurements",
+            "Compare actual versus predicted values",
+            "Analyse model errors"
+          ]
+        },
+        {
+          "id": "7.4",
+          "title": "Model development and evaluation",
+          "priority": "P1",
+          "features": [
+            "Prepare data for modelling",
+            "Feature engineering",
+            "Feature selection",
+            "Training and test datasets",
+            "Model training",
+            "Model validation",
+            "Cross-validation",
+            "Prediction accuracy evaluation",
+            "Confusion matrices",
+            "Classification performance",
+            "Regression performance",
+            "Model comparison",
+            "Model deployment through supported services",
+            "Model scoring",
+            "Reusable analytical workflows"
+          ]
+        },
+        {
+          "id": "7.5",
+          "title": "Time-series analytics",
+          "priority": "P1",
+          "features": [
+            "Time-series exploration",
+            "Trend analysis",
+            "Seasonality analysis",
+            "Forecasting",
+            "Historical pattern analysis",
+            "Time-based comparisons",
+            "Moving averages",
+            "Trend estimation",
+            "Anomaly detection",
+            "Predictive time-series modelling",
+            "Forecast comparison",
+            "Monitoring time-dependent measurements"
+          ]
+        },
+        {
+          "id": "7.6",
+          "title": "AI and statistical programming integrations",
+          "priority": "P1",
+          "features": [
+            "Python integration",
+            "R integration",
+            "TIBCO Enterprise Runtime for R (TERR) compatibility",
+            "Statistical scripts",
+            "Custom analytical functions",
+            "External machine learning libraries",
+            "Reusable data functions",
+            "Model execution through analytical services"
+          ]
+        },
+        {
+          "id": "7.7",
+          "title": "Advanced statistical modelling and model operations",
+          "priority": "P2",
+          "features": [
+            "Comprehensive statistical analysis",
+            "Automated data preparation",
+            "Advanced statistical modelling",
+            "Predictive modelling",
+            "Neural network modelling",
+            "Data mining",
+            "Machine learning workflows",
+            "Rules builder",
+            "Metadata management",
+            "Analytical job scheduling",
+            "Model management",
+            "Versioning and approval workflows",
+            "Monitoring and alerting",
+            "Live scoring through additional services"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "title": "Geospatial and location intelligence",
+      "area": "geo",
+      "milestone": "AI, geospatial and industry",
+      "intro": "Location is a first-class analytical dimension. Asteron should render spatial data without requiring an external tile server, while supporting standard formats, layers and industrial spatial workflows.",
+      "subsections": [
+        {
+          "id": "8.1",
+          "title": "Geographic visualization",
+          "priority": "P1",
+          "features": [
+            "Geographic maps",
+            "Point maps",
+            "Marker maps",
+            "Location-based visualizations",
+            "Geographic heat maps",
+            "Geographic data distributions",
+            "Geographic comparisons",
+            "Latitude and longitude plotting",
+            "Coordinate-based visualization",
+            "Geographic aggregations"
+          ]
+        },
+        {
+          "id": "8.2",
+          "title": "Geographic data formats",
+          "priority": "P1",
+          "features": [
+            "ESRI Shapefiles",
+            "GeoJSON",
+            "Geographic coordinates",
+            "Spatial reference data",
+            "Map images",
+            "Web Map Service (WMS) layers",
+            "Supported map services"
+          ]
+        },
+        {
+          "id": "8.3",
+          "title": "Map layers",
+          "priority": "P1",
+          "features": [
+            "Marker layers",
+            "Feature layers",
+            "Map reference layers",
+            "Image layers",
+            "WMS layers",
+            "Multiple data layers",
+            "Layer-based geographic visualization",
+            "Layer visibility control",
+            "Layer customization"
+          ]
+        },
+        {
+          "id": "8.4",
+          "title": "Spatial analytics",
+          "priority": "P2",
+          "features": [
+            "Location-based filtering",
+            "Geographic grouping",
+            "Spatial distribution analysis",
+            "Spatial comparisons",
+            "Geographic clustering",
+            "Point-based analysis",
+            "Spatial pattern detection",
+            "Geographical drill-down",
+            "Multilayer spatial analysis",
+            "Specialized spatial analysis in industry packages"
+          ]
+        },
+        {
+          "id": "8.5",
+          "title": "Industrial spatial analytics",
+          "priority": "P2",
+          "features": [
+            "Oil and gas well locations",
+            "Reservoir mapping",
+            "Drilling locations",
+            "Pipeline networks",
+            "Manufacturing facility locations",
+            "Distribution centre locations",
+            "Supply chain geography",
+            "Geographical asset monitoring"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "title": "Industrial analytics and engineering",
+      "area": "industry",
+      "milestone": "AI, geospatial and industry",
+      "intro": "Process industries need analytics that understand machines, batches, wells and time. These capabilities package statistical quality control and predictive maintenance into repeatable domain workflows.",
+      "subsections": [
+        {
+          "id": "9.1",
+          "title": "Manufacturing analytics",
+          "priority": "P1",
+          "features": [
+            "Production performance analysis",
+            "Production yield analysis",
+            "Manufacturing process monitoring",
+            "Quality analysis",
+            "Defect identification",
+            "Production efficiency analysis",
+            "Machine performance monitoring",
+            "Equipment performance analysis",
+            "Process optimization",
+            "Root-cause investigation",
+            "Production variability analysis",
+            "Manufacturing KPI monitoring"
+          ]
+        },
+        {
+          "id": "9.2",
+          "title": "Predictive maintenance",
+          "priority": "P1",
+          "features": [
+            "Equipment health monitoring",
+            "Equipment failure prediction",
+            "Condition monitoring",
+            "Machine degradation analysis",
+            "Maintenance trend analysis",
+            "Abnormal equipment behaviour detection",
+            "Predictive failure modelling",
+            "Maintenance prioritization through analytical workflows"
+          ]
+        },
+        {
+          "id": "9.3",
+          "title": "Reliability engineering",
+          "priority": "P1",
+          "features": [
+            "Reliability analysis",
+            "Failure-rate analysis",
+            "Failure distribution modelling",
+            "Weibull analysis",
+            "Time-to-failure analysis",
+            "Survival analysis through supported statistical functionality",
+            "Equipment lifetime analysis",
+            "Reliability prediction",
+            "Failure pattern identification",
+            "Risk-based maintenance analysis"
+          ]
+        },
+        {
+          "id": "9.4",
+          "title": "Process engineering",
+          "priority": "P1",
+          "features": [
+            "Process parameter analysis",
+            "Process optimization",
+            "Process stability monitoring",
+            "Process capability analysis",
+            "Statistical process control",
+            "Production parameter comparisons",
+            "Temperature analysis",
+            "Pressure analysis",
+            "Flow-rate analysis",
+            "Machine operating-condition analysis",
+            "Process deviation detection"
+          ]
+        },
+        {
+          "id": "9.5",
+          "title": "Energy analytics",
+          "priority": "P1",
+          "features": [
+            "Oil and gas data analysis",
+            "Well performance analytics",
+            "Reservoir data visualization",
+            "Drilling data analysis",
+            "Production optimization",
+            "Energy consumption monitoring",
+            "Equipment performance",
+            "Time-series analysis",
+            "Industrial sensor analysis",
+            "Spatial well analysis"
+          ]
+        },
+        {
+          "id": "9.6",
+          "title": "Missing-data and operational analytics",
+          "priority": "P2",
+          "features": [
+            "Missing-data identification",
+            "Missing-data analysis",
+            "Missing-data handling through supported workflows",
+            "Irregular time-series analysis",
+            "Operational anomaly detection",
+            "Equipment condition analysis",
+            "Data quality monitoring"
+          ]
+        },
+        {
+          "id": "9.7",
+          "title": "Industrial data visualization",
+          "priority": "P2",
+          "features": [
+            "Specialized time-series visualizations",
+            "Industrial process visualizations",
+            "Well and reservoir visualizations",
+            "3D well-spacing analysis",
+            "Spatial engineering visualization",
+            "Manufacturing-specific visual analytics"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "title": "Real-time analytics and streaming data",
+      "area": "streaming",
+      "milestone": "Platform and operations",
+      "intro": "Streaming analytics turns dashboards into operational instruments. Asteron should support event ingestion, live visuals and threshold detection with clear freshness and backpressure semantics.",
+      "subsections": [
+        {
+          "id": "10.1",
+          "title": "Real-time data ingestion",
+          "priority": "P2",
+          "features": [
+            "Ingest streaming data",
+            "Connect to live data sources",
+            "Process continuously arriving events",
+            "Incorporate industrial sensor data",
+            "Analyse operational event streams",
+            "Process time-dependent data"
+          ]
+        },
+        {
+          "id": "10.2",
+          "title": "Real-time visualization",
+          "priority": "P2",
+          "features": [
+            "Live charts",
+            "Streaming line charts",
+            "Live KPI monitoring",
+            "Real-time trend visualization",
+            "Time-based monitoring",
+            "Streaming dashboards",
+            "Live operational dashboards"
+          ]
+        },
+        {
+          "id": "10.3",
+          "title": "Real-time analytics",
+          "priority": "P2",
+          "features": [
+            "Monitor incoming measurements",
+            "Identify changing conditions",
+            "Detect abnormal behaviour",
+            "Monitor operational thresholds",
+            "Identify potential anomalies",
+            "Analyse event patterns",
+            "Apply analytical algorithms to streaming data",
+            "Support automated decision workflows through integrated systems"
+          ]
+        },
+        {
+          "id": "10.4",
+          "title": "Industrial stream use cases",
+          "priority": "P2",
+          "features": [
+            "Monitor manufacturing machinery",
+            "Track production line performance",
+            "Monitor industrial sensors",
+            "Detect abnormal temperatures",
+            "Monitor pressure changes",
+            "Monitor supply chains",
+            "Track inventory movements",
+            "Monitor financial market movements",
+            "Identify operational problems as they happen"
+          ]
+        },
+        {
+          "id": "10.5",
+          "title": "Real-time operational integration",
+          "priority": "P2",
+          "features": [
+            "Connect streaming analytics with applications",
+            "Integrate event-driven workflows",
+            "Connect analytics with operational systems",
+            "Use real-time analytical outputs in downstream processes"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "title": "Dashboards, reports and information applications",
+      "area": "dashboard",
+      "milestone": "Core analytics",
+      "intro": "Dashboards are products, not screenshots. Asteron supports multi-page analytical applications with authored narrative, reusable components and reporting outputs that preserve interaction.",
+      "subsections": [
+        {
+          "id": "11.1",
+          "title": "Dashboard creation",
+          "priority": "P0",
+          "features": [
+            "Create multiple dashboard pages",
+            "Place multiple visualizations on a page",
+            "Create interactive layouts",
+            "Build analytical dashboards",
+            "Build operational dashboards",
+            "Build KPI dashboards",
+            "Create department-specific dashboards",
+            "Create executive dashboards",
+            "Create multi-page analytical applications",
+            "Design guided analytical experiences"
+          ]
+        },
+        {
+          "id": "11.2",
+          "title": "Dashboard components",
+          "priority": "P0",
+          "features": [
+            "Charts",
+            "Tables",
+            "KPI displays",
+            "Text areas",
+            "Images",
+            "Hyperlinks",
+            "Buttons",
+            "Interactive controls",
+            "Filter panels",
+            "Navigation elements",
+            "Embedded visualizations",
+            "Custom Mods"
+          ]
+        },
+        {
+          "id": "11.3",
+          "title": "Dashboard interactivity",
+          "priority": "P0",
+          "features": [
+            "Global filtering",
+            "Cross-filtering",
+            "Interactive selections",
+            "Drill-down",
+            "Drill-through",
+            "Dynamic visualization updates",
+            "Parameter-based interaction",
+            "User-driven analytical navigation",
+            "Context-sensitive content",
+            "Action buttons"
+          ]
+        },
+        {
+          "id": "11.4",
+          "title": "Reporting and exports",
+          "priority": "P1",
+          "features": [
+            "Export analysis to PDF",
+            "Export visualizations",
+            "Export data to supported formats",
+            "Export to Excel",
+            "Export images",
+            "Export selected visualization content",
+            "Generate reports through automation workflows",
+            "Distribute analytical outputs",
+            "Export visualizations into Microsoft PowerPoint templates"
+          ]
+        },
+        {
+          "id": "11.5",
+          "title": "Guided analytical applications",
+          "priority": "P1",
+          "features": [
+            "Create step-by-step analytical experiences",
+            "Add explanations to dashboards",
+            "Create control panels",
+            "Add interactive buttons",
+            "Provide navigation between analysis pages",
+            "Create user-friendly interfaces for non-technical users",
+            "Build reusable analytical applications",
+            "Embed analytical components into other applications"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "title": "Automation, scripting and extensibility",
+      "area": "automation",
+      "milestone": "Platform and operations",
+      "intro": "Automation should make analyses repeatable without hiding what changed. Asteron connects scheduled refreshes, report generation, data functions and event-driven actions to the same governed analysis model.",
+      "subsections": [
+        {
+          "id": "12.1",
+          "title": "Data automation",
+          "priority": "P1",
+          "features": [
+            "Schedule data refreshes",
+            "Automate analysis updates",
+            "Refresh data on a schedule",
+            "Execute data preparation workflows",
+            "Automate analytical processing",
+            "Run scheduled analytical jobs"
+          ]
+        },
+        {
+          "id": "12.2",
+          "title": "Report automation",
+          "priority": "P1",
+          "features": [
+            "Generate reports automatically",
+            "Export analysis results",
+            "Distribute analytical reports",
+            "Execute automated reporting tasks",
+            "Schedule report generation",
+            "Send outputs to downstream destinations through supported integrations"
+          ]
+        },
+        {
+          "id": "12.3",
+          "title": "Analytical automation",
+          "priority": "P1",
+          "features": [
+            "Execute data functions",
+            "Run Python scripts",
+            "Run R scripts",
+            "Execute TERR scripts",
+            "Trigger analytical calculations",
+            "Run automated model workflows",
+            "Execute reusable analysis procedures"
+          ]
+        },
+        {
+          "id": "12.4",
+          "title": "Event-driven automation",
+          "priority": "P2",
+          "features": [
+            "Trigger workflows through integrated systems",
+            "Connect analytical results to external applications",
+            "Integrate with event-processing systems",
+            "Support automated operational actions through APIs and connected services"
+          ]
+        },
+        {
+          "id": "12.5",
+          "title": "Automation service compatibility",
+          "priority": "P2",
+          "features": [
+            "Open analyses as automated tasks",
+            "Refresh data during automation",
+            "Save analyses during automation",
+            "Export reports during automation",
+            "Execute configured task sequences",
+            "Run scheduled operations",
+            "Modernized service architecture with migration guidance"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 13,
+      "title": "AI-assisted analytics and natural language",
+      "area": "ai",
+      "milestone": "AI, geospatial and industry",
+      "intro": "Asteron treats assistance as a spectrum: deterministic recommendations, natural-language copilots, external model integration and industrial AI. Each tier has different privacy, latency and trust requirements.",
+      "subsections": [
+        {
+          "id": "13.1",
+          "title": "AI-assisted recommendations",
+          "priority": "P2",
+          "features": [
+            "Suggest suitable visualizations",
+            "Recommend ways to explore data",
+            "Identify potential relationships",
+            "Surface interesting patterns",
+            "Help discover unusual data characteristics",
+            "Suggest analytical directions"
+          ]
+        },
+        {
+          "id": "13.2",
+          "title": "Natural-language analytical copilot",
+          "priority": "P2",
+          "features": [
+            "Ask questions about analytical data using natural language",
+            "Assist with data exploration",
+            "Guide users through analytical tasks",
+            "Help generate insights",
+            "Assist with analytical workflows",
+            "Accelerate common tasks",
+            "Interact with data without manually constructing every operation"
+          ]
+        },
+        {
+          "id": "13.3",
+          "title": "AI and machine learning integration",
+          "priority": "P2",
+          "features": [
+            "Integrate external AI models",
+            "Execute Python-based AI workflows",
+            "Execute R-based analytical workflows",
+            "Integrate machine learning algorithms",
+            "Use predictive models in analytical applications",
+            "Visualize model results",
+            "Analyse model predictions",
+            "Integrate external analytical services"
+          ]
+        },
+        {
+          "id": "13.4",
+          "title": "AI in industrial analytics",
+          "priority": "P2",
+          "features": [
+            "Predict operational failures",
+            "Identify unusual patterns",
+            "Detect changes in process behaviour",
+            "Analyse equipment conditions",
+            "Support predictive maintenance",
+            "Identify potential quality issues",
+            "Assist operational decision-making"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 14,
+      "title": "Collaboration, sharing and governance",
+      "area": "collab",
+      "milestone": "Platform and operations",
+      "intro": "Collaboration requires a shared source of truth. Asteron Library provides centralized, permissioned analytical content that teams can reuse, review and embed without losing provenance.",
+      "subsections": [
+        {
+          "id": "14.1",
+          "title": "Analysis sharing",
+          "priority": "P1",
+          "features": [
+            "Save analyses",
+            "Publish analyses to the Library",
+            "Share dashboards",
+            "Share analytical applications",
+            "Share reusable analysis templates",
+            "Share visualization configurations",
+            "Distribute analyses to other users",
+            "Control access to published content"
+          ]
+        },
+        {
+          "id": "14.2",
+          "title": "Collaborative analytics",
+          "priority": "P1",
+          "features": [
+            "Share findings",
+            "Provide analytical context through text areas",
+            "Distribute common dashboards",
+            "Reuse analytical applications",
+            "Maintain shared analytical resources",
+            "Enable different departments to work with common datasets",
+            "Share governed analytical applications"
+          ]
+        },
+        {
+          "id": "14.3",
+          "title": "Enterprise content management",
+          "priority": "P1",
+          "features": [
+            "Centralized analytical Library",
+            "Folder organization",
+            "Content permissions",
+            "Access-controlled content",
+            "Reusable data connections",
+            "Shared analytical assets",
+            "Centralized management of published analyses"
+          ]
+        },
+        {
+          "id": "14.4",
+          "title": "Embedding and distribution",
+          "priority": "P2",
+          "features": [
+            "Embed visualizations in websites",
+            "Embed analytical applications in external applications",
+            "Integrate dashboards into portals",
+            "Share analytics through browser-based clients",
+            "Distribute analytics to mobile and desktop users through supported clients"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "title": "Security, permissions and governance",
+      "area": "security",
+      "milestone": "Platform and operations",
+      "intro": "Enterprise analytics is only useful if access is trustworthy. Asteron separates identity, authorization, data policy and audit so that sharing an insight never silently widens access to its source data.",
+      "subsections": [
+        {
+          "id": "15.1",
+          "title": "User management",
+          "priority": "P1",
+          "features": [
+            "Create users",
+            "Manage user accounts",
+            "Manage user groups",
+            "Assign licenses",
+            "Manage user preferences",
+            "Control access to analytical applications",
+            "Manage user permissions"
+          ]
+        },
+        {
+          "id": "15.2",
+          "title": "Authentication",
+          "priority": "P1",
+          "features": [
+            "Enterprise authentication",
+            "LDAP integration",
+            "Active Directory integration",
+            "OpenID Connect (OIDC)",
+            "OAuth 2.0",
+            "Single Sign-On (SSO) through supported identity configurations"
+          ]
+        },
+        {
+          "id": "15.3",
+          "title": "Authorization and access control",
+          "priority": "P1",
+          "features": [
+            "Role-based access control",
+            "Group-based access",
+            "Library permissions",
+            "Content-level access control",
+            "Data access permissions",
+            "Administrative permissions",
+            "User-specific capabilities",
+            "License-based feature access"
+          ]
+        },
+        {
+          "id": "15.4",
+          "title": "Data governance",
+          "priority": "P1",
+          "features": [
+            "Govern access to data",
+            "Centralize analytical content",
+            "Manage data-source connections",
+            "Control access to distributed data",
+            "Apply enterprise data policies",
+            "Maintain data-access boundaries",
+            "Manage reusable analytical assets"
+          ]
+        },
+        {
+          "id": "15.5",
+          "title": "Auditing and compliance",
+          "priority": "P2",
+          "features": [
+            "Audit trails",
+            "Administrative monitoring",
+            "Security-related logging",
+            "User and permission management history",
+            "Compliance-oriented deployment",
+            "Support for regulated analytical workflows",
+            "Configurable governance mechanisms"
+          ]
+        },
+        {
+          "id": "15.6",
+          "title": "Security infrastructure",
+          "priority": "P1",
+          "features": [
+            "Encrypted communication",
+            "Secure enterprise authentication",
+            "Controlled application access",
+            "Managed credentials and connections",
+            "Server-side access control",
+            "Enterprise deployment security"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "title": "APIs, developer tools and integrations",
+      "area": "api",
+      "milestone": "Platform and operations",
+      "intro": "Asteron is a platform, not a sealed application. Stable APIs, a typed SDK and a documented Mods contract let teams automate analyses, embed components and build domain applications.",
+      "subsections": [
+        {
+          "id": "16.1",
+          "title": "Platform APIs",
+          "priority": "P1",
+          "features": [
+            "REST APIs",
+            "Low-level language APIs",
+            "Administrative APIs",
+            "Library management APIs",
+            "Analysis-related APIs",
+            "Automation interfaces",
+            "Integration with external applications",
+            "Programmatic interaction with analytical services"
+          ]
+        },
+        {
+          "id": "16.2",
+          "title": "Extension SDK",
+          "priority": "P2",
+          "features": [
+            "Develop extensions",
+            "Create custom functionality",
+            "Extend existing analytical components",
+            "Integrate external systems",
+            "Develop specialized analytical applications",
+            "Create custom interactions",
+            "Build reusable software components"
+          ]
+        },
+        {
+          "id": "16.3",
+          "title": "Mods SDK",
+          "priority": "P1",
+          "features": [
+            "Build custom visualizations",
+            "Build custom analytical components",
+            "Create reusable Mods",
+            "Use JavaScript",
+            "Integrate D3.js",
+            "Integrate Highcharts",
+            "Build interactive visualization experiences",
+            "Distribute extensions"
+          ]
+        },
+        {
+          "id": "16.4",
+          "title": "Scripting and expressions",
+          "priority": "P1",
+          "features": [
+            "Python scripts",
+            "R scripts",
+            "TERR scripts",
+            "IronPython scripting in supported environments",
+            "JavaScript integration in supported text-area and extension workflows",
+            "Custom expressions",
+            "Automated calculations",
+            "Data functions"
+          ]
+        },
+        {
+          "id": "16.5",
+          "title": "Data functions",
+          "priority": "P1",
+          "features": [
+            "Run statistical calculations",
+            "Execute machine learning models",
+            "Perform complex mathematical calculations",
+            "Process external data",
+            "Generate predicted values",
+            "Create calculated output tables",
+            "Reuse analytical functions",
+            "Connect Python and R workflows to visualizations"
+          ]
+        },
+        {
+          "id": "16.6",
+          "title": "Embedded analytics",
+          "priority": "P2",
+          "features": [
+            "Embed visualizations in web applications",
+            "Embed dashboards in portals",
+            "Integrate with custom applications",
+            "Use JavaScript APIs",
+            "Create custom analytical interfaces",
+            "Connect external applications with Asteron",
+            "Create domain-specific analytical applications"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 17,
+      "title": "Enterprise deployment and administration",
+      "area": "deploy",
+      "milestone": "Platform and operations",
+      "intro": "Asteron Enterprise is designed for centralized operation: identity, policy, services and content are configured once and observed continuously. Every deployment mode should share the same security and upgrade model.",
+      "subsections": [
+        {
+          "id": "17.1",
+          "title": "Deployment options",
+          "priority": "P1",
+          "features": [
+            "On-premises deployment",
+            "Cloud deployment",
+            "Private cloud deployment",
+            "Enterprise data-centre deployment",
+            "Deployment on supported Linux environments",
+            "Deployment on supported Windows environments",
+            "Containerized deployments",
+            "Kubernetes deployments"
+          ]
+        },
+        {
+          "id": "17.2",
+          "title": "Infrastructure architecture",
+          "priority": "P1",
+          "features": [
+            "Application server",
+            "Metadata database",
+            "Web player and web-client services",
+            "Automation services",
+            "Python analytical services",
+            "R analytical services",
+            "TERR analytical services",
+            "Identity management integration",
+            "Load balancing",
+            "Logging infrastructure",
+            "Metrics infrastructure"
+          ]
+        },
+        {
+          "id": "17.3",
+          "title": "Scalability",
+          "priority": "P2",
+          "features": [
+            "Multiple server instances",
+            "Load balancing",
+            "Resource pools",
+            "Routing rules",
+            "Service grouping",
+            "Distributed deployment",
+            "Auto-scaling in supported deployments",
+            "Management of concurrent users",
+            "Centralized administration"
+          ]
+        },
+        {
+          "id": "17.4",
+          "title": "System administration",
+          "priority": "P2",
+          "features": [
+            "Manage server configurations",
+            "Manage user accounts",
+            "Manage groups",
+            "Manage licenses",
+            "Manage system preferences",
+            "Monitor server services",
+            "Manage resource allocation",
+            "Configure service routing",
+            "Manage scheduled tasks",
+            "Monitor system performance",
+            "Manage deployment environments"
+          ]
+        },
+        {
+          "id": "17.5",
+          "title": "Monitoring and observability",
+          "priority": "P2",
+          "features": [
+            "System logs",
+            "Metrics databases",
+            "Log databases",
+            "Service monitoring",
+            "Server health monitoring",
+            "Resource monitoring",
+            "Performance monitoring",
+            "Administrative diagnostics"
+          ]
+        },
+        {
+          "id": "17.6",
+          "title": "Enterprise infrastructure integrations",
+          "priority": "P2",
+          "features": [
+            "AWS",
+            "Microsoft Azure",
+            "Google Cloud",
+            "LDAP",
+            "Active Directory",
+            "OIDC",
+            "OAuth 2.0",
+            "Relational databases",
+            "Data warehouses",
+            "Data lakes",
+            "Object storage",
+            "External enterprise applications"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 18,
+      "title": "Desktop, web and user interface",
+      "area": "client",
+      "milestone": "Core analytics",
+      "intro": "The same analysis should feel coherent on desktop and in the browser. Asteron shares the data and visualization model across clients, with authoring and presentation modes sized to each surface.",
+      "subsections": [
+        {
+          "id": "18.1",
+          "title": "Desktop application",
+          "priority": "P0",
+          "features": [
+            "Windows desktop analyst experience",
+            "Advanced analytical authoring",
+            "Data preparation",
+            "Visualization creation",
+            "Statistical analysis",
+            "Scripting and data functions",
+            "Analysis configuration",
+            "Extension support according to the installed version"
+          ]
+        },
+        {
+          "id": "18.2",
+          "title": "Browser-based analytics",
+          "priority": "P1",
+          "features": [
+            "Open analyses in a browser",
+            "View dashboards",
+            "Interact with visualizations",
+            "Apply filters",
+            "Explore data",
+            "Use browser-based analytical applications",
+            "Access shared content",
+            "Use supported authoring capabilities"
+          ]
+        },
+        {
+          "id": "18.3",
+          "title": "Mobile and tablet",
+          "priority": "P2",
+          "features": [
+            "View analytical dashboards",
+            "Interact with visualizations",
+            "Monitor KPIs",
+            "Access shared analytical content",
+            "Use mobile-compatible dashboards",
+            "Explore analytical information"
+          ]
+        },
+        {
+          "id": "18.4",
+          "title": "User-interface customization",
+          "priority": "P1",
+          "features": [
+            "Custom dashboard layouts",
+            "Custom text areas",
+            "Custom control panels",
+            "Interactive buttons",
+            "Custom themes",
+            "Custom color schemes",
+            "Navigation controls",
+            "Custom visual components",
+            "Embedded content",
+            "Guided analytical interfaces"
+          ]
+        }
+      ]
+    },
+    {
+      "number": 19,
+      "title": "Additional and specialized capabilities",
+      "area": "platform",
+      "milestone": "Advanced analytics",
+      "intro": "These capabilities are easy to overlook in a feature comparison but determine whether an analysis is expressive, trustworthy and reusable day to day.",
+      "subsections": [
+        {
+          "id": "19.1",
+          "title": "Calculated expressions",
+          "priority": "P0",
+          "features": [
+            "Custom expressions",
+            "Conditional calculations",
+            "Mathematical expressions",
+            "String expressions",
+            "Date and time expressions",
+            "Aggregation expressions",
+            "Window calculations",
+            "Over expressions",
+            "Ranking calculations",
+            "Cumulative calculations",
+            "Calculated columns",
+            "Dynamic expressions",
+            "Expression-based filtering",
+            "Expression-based coloring"
+          ]
+        },
+        {
+          "id": "19.2",
+          "title": "Advanced analytical elements",
+          "priority": "P1",
+          "features": [
+            "Fitted lines",
+            "Fitted curves",
+            "Regression curves",
+            "Reference lines",
+            "Reference bands",
+            "Reference markers",
+            "Statistical annotations",
+            "Confidence intervals",
+            "Error bars",
+            "Distribution overlays",
+            "Statistical summaries",
+            "Trend lines",
+            "Multivariate analytical elements"
+          ]
+        },
+        {
+          "id": "19.3",
+          "title": "Alerts and notifications",
+          "priority": "P2",
+          "features": [
+            "Actionable notifications through supported capabilities",
+            "Analytical condition monitoring",
+            "Threshold-based monitoring through configured workflows",
+            "Operational alerts through integrations",
+            "Automated notifications through connected systems",
+            "Monitoring and alerting in applicable statistical services"
+          ]
+        },
+        {
+          "id": "19.4",
+          "title": "Reusability",
+          "priority": "P1",
+          "features": [
+            "Reusable data connections",
+            "Reusable data functions",
+            "Reusable visualizations",
+            "Reusable Mods",
+            "Reusable dashboard templates",
+            "Shared analytical applications",
+            "Reusable scripts",
+            "Reusable statistical models",
+            "Centralized analytical content"
+          ]
+        },
+        {
+          "id": "19.5",
+          "title": "Industry-specific solutions",
+          "priority": "P2",
+          "features": [
+            "Manufacturing",
+            "Oil and gas",
+            "Energy",
+            "Chemicals",
+            "Pharmaceuticals",
+            "Life sciences",
+            "Healthcare",
+            "Logistics",
+            "Transportation",
+            "Supply chain management",
+            "Financial services",
+            "Retail",
+            "Research and development"
+          ]
+        }
+      ]
+    }
+  ]
+}

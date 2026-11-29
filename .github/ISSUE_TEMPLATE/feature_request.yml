@@ -1,0 +1,90 @@
+name: Feature request
+description: Propose a capability or an improvement to an existing one.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The full capability backlog is in [`docs/feature-inventory.md`](https://github.com/Nexoxa/Asteron/blob/main/docs/feature-inventory.md). If your request matches an inventory issue, please comment there instead of opening a duplicate.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What analytical or operational problem are you trying to solve?
+      placeholder: I need to compare two datasets on a shared key without exporting them to another tool.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the user-visible behavior. If you have a design, include a sketch or workflow.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Capability area
+      options:
+        - Product architecture and editions
+        - Data connectivity and acquisition
+        - Data preparation and transformation
+        - Interactive visual analytics
+        - Exploratory interaction
+        - Statistical analysis
+        - Predictive analytics and machine learning
+        - Geospatial analytics
+        - Industrial and engineering analytics
+        - Real-time and streaming
+        - Dashboards and reporting
+        - Automation and extensibility
+        - AI-assisted analytics
+        - Collaboration and governance
+        - Security and permissions
+        - APIs and developer tools
+        - Deployment and administration
+        - Desktop, web and user interface
+        - Specialized capabilities
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing workarounds, competing tools, or a smaller version of the request.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you able to contribute?
+      options:
+        - I can open a pull request
+        - I can help with design or testing
+        - I am requesting only
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, references, synthetic examples. Do not include confidential data.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched the inventory and existing issues.
+          required: true
+        - label: This request contains no secrets or customer data.
+          required: true

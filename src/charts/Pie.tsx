@@ -37,7 +37,8 @@ export default function Pie({ rows, spec, marked, onMark, width, height }: Chart
   const cx = 12 + size / 2;
   const cy = 12 + size / 2;
   const r = size / 2;
-  const inner = r * 0.52;
+  const donut = spec.type === 'donut';
+  const inner = r * (donut ? 0.64 : 0.52);
 
   let angle = -Math.PI / 2;
 
@@ -75,6 +76,16 @@ export default function Pie({ rows, spec, marked, onMark, width, height }: Chart
           );
         })}
         {!model.length && <text x={width / 2} y={height / 2} textAnchor="middle" fontSize={11} fill="#7a838f">No rows match the filters</text>}
+        {donut && !!model.length && (
+          <g pointerEvents="none">
+            <text x={cx} y={cy - 2} textAnchor="middle" fontSize={Math.max(15, size * 0.09)} fontWeight={600} fill="#20252c">
+              {fmt(total, { compact: true })}
+            </text>
+            <text x={cx} y={cy + 14} textAnchor="middle" fontSize={10} fill="#7a838f">
+              total
+            </text>
+          </g>
+        )}
         <text x={width - 12} y={height - 8} textAnchor="end" fontSize={10} fill="#7a838f">
           {fmt(total, { compact: true })} total
         </text>

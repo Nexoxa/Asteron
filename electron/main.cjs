@@ -9,21 +9,22 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5273';
 const SMOKE = process.argv.includes('--smoke');
 const FORCE_DIST = process.argv.includes('--dist');
 const SMOKE_EXPECT = (process.argv.find((arg) => arg.startsWith('--smoke-expect=')) || '').slice('--smoke-expect='.length);
-const SMOKE_SAVE_PATH = SMOKE && process.env.SPOTFIRE_SMOKE_SAVE_PATH
-  ? path.resolve(process.env.SPOTFIRE_SMOKE_SAVE_PATH)
+const SMOKE_SAVE_PATH = SMOKE && process.env.ASTERON_SMOKE_SAVE_PATH
+  ? path.resolve(process.env.ASTERON_SMOKE_SAVE_PATH)
   : '';
-const SMOKE_OPEN_PATH = SMOKE && process.env.SPOTFIRE_SMOKE_OPEN_PATH
-  ? path.resolve(process.env.SPOTFIRE_SMOKE_OPEN_PATH)
+const SMOKE_OPEN_PATH = SMOKE && process.env.ASTERON_SMOKE_OPEN_PATH
+  ? path.resolve(process.env.ASTERON_SMOKE_OPEN_PATH)
   : '';
 const isMac = process.platform === 'darwin';
-const ANALYSIS_FILTER = [{ name: 'Spotfire Analysis', extensions: ['dxp'] }];
+const ANALYSIS_FILTER = [{ name: 'Asteron Analysis', extensions: ['asteron'] }];
 const OPEN_ANALYSIS_FILTERS = [
-  { name: 'Spotfire Analysis', extensions: ['dxp'] },
-  { name: 'JSON (including legacy .dxp.json)', extensions: ['json'] },
+  { name: 'Asteron Analysis', extensions: ['asteron'] },
+  { name: 'Earlier analyses', extensions: ['dxp'] },
+  { name: 'JSON', extensions: ['json'] },
 ];
 
-app.setName('Spotfire Studio');
-app.setAppUserModelId('com.spotfire.studio');
+app.setName('Asteron');
+app.setAppUserModelId('com.nexoxa.asteron');
 
 let mainWindow = null;
 let pendingOpenPath = analysisArgument(process.argv);
@@ -32,7 +33,7 @@ function analysisArgument(argv) {
   const candidates = argv.slice(1).filter((arg) => arg && !arg.startsWith('-'));
   for (const candidate of candidates) {
     const clean = candidate.replace(/^"|"$/g, '');
-    if (/\.(dxp|dxp\.json)$/i.test(clean)) return path.resolve(clean);
+    if (/\.(asteron|dxp|dxp\.json)$/i.test(clean)) return path.resolve(clean);
   }
   return null;
 }
@@ -59,7 +60,6 @@ function safeName(name, fallback) {
 
 function ensureExtension(filePath, extension) {
   const lower = filePath.toLowerCase();
-  if (extension === '.dxp' && lower.endsWith('.dxp.json')) return `${filePath.slice(0, -'.json'.length)}.dxp`;
   if (lower.endsWith(extension)) return filePath;
   return `${filePath}${extension}`;
 }
@@ -158,7 +158,7 @@ function registerIpc() {
   ipcMain.handle('desktop:open-analysis', async () => {
     if (SMOKE_OPEN_PATH) return readAnalysis(SMOKE_OPEN_PATH);
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Open Spotfire Analysis',
+      title: 'Open Asteron Analysis',
       properties: ['openFile'],
       filters: OPEN_ANALYSIS_FILTERS,
     });
@@ -171,12 +171,12 @@ function registerIpc() {
     let filePath = SMOKE_SAVE_PATH;
     if (!filePath) {
       const result = await dialog.showSaveDialog(mainWindow, {
-        title: 'Save Spotfire Analysis',
-        defaultPath: path.join(app.getPath('documents'), safeName(suggestedName, 'analysis.dxp')),
+        title: 'Save Asteron Analysis',
+        defaultPath: path.join(app.getPath('documents'), safeName(suggestedName, 'analysis.asteron')),
         filters: ANALYSIS_FILTER,
       });
       if (result.canceled || !result.filePath) return { canceled: true };
-      filePath = ensureExtension(result.filePath, '.dxp');
+      filePath = ensureExtension(result.filePath, '.asteron');
     }
     await fs.writeFile(filePath, content, 'utf8');
     return { canceled: false, filePath };
@@ -217,7 +217,7 @@ async function createWindow() {
     minWidth: 1080,
     minHeight: 680,
     show: false,
-    title: 'Spotfire Studio',
+    title: 'Asteron',
     backgroundColor: '#eef1f4',
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
@@ -312,7 +312,7 @@ async function runSmokeTest(win) {
     const expectedDataset = SMOKE_EXPECT || 'Retail Sales';
     const ok =
       typeof report.title === 'string' &&
-      report.title.includes('Spotfire') &&
+      report.title.includes('Asteron') &&
       report.desktop === true &&
       report.dataset === expectedDataset &&
       report.tabs >= 1 &&

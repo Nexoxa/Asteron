@@ -43,7 +43,7 @@
     {
       "id": "page-1",
       "title": "Overview",
-      "text": "Legacy .dxp.json fixture.",
+      "text": "Legacy analysis fixture; opens and saves as .asteron.",
       "vizzes": [
         {
           "id": "viz-1",

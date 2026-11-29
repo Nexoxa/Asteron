@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Nexoxa/Asteron/security/advisories/new
+    about: Report vulnerabilities privately. Never open a public issue for a security defect.
+  - name: Capability inventory
+    url: https://github.com/Nexoxa/Asteron/blob/main/docs/feature-inventory.md
+    about: Find the existing issue for a capability before opening a new request.
+  - name: Contribution guide
+    url: https://github.com/Nexoxa/Asteron/blob/main/CONTRIBUTING.md
+    about: Setup, issue workflow, branch conventions and the review bar.

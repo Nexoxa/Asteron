@@ -21,7 +21,7 @@ release/
 !.env.example
 .dev.vars
 
-# Development screenshots (README uses artifacts/)
+# Local development screenshots
 screenshot-*.png
 
 # OS files

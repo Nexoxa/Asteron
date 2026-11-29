@@ -1,7 +1,7 @@
 {
-  "app": "spotfire-studio",
+  "app": "asteron",
   "version": 4,
-  "savedAt": "2026-11-28T06:20:11.268Z",
+  "savedAt": "2026-11-29T06:42:43.024Z",
   "dataset": {
     "name": "Marcellus Production",
     "columns": [

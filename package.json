@@ -1,27 +1,32 @@
 {
-  "name": "spotfire-studio",
-  "productName": "Spotfire Studio",
-  "version": "1.1.0",
+  "name": "asteron",
+  "productName": "Asteron",
+  "version": "2.0.0",
   "private": true,
-  "description": "Independent, local-first visual analytics studio for the desktop.",
-  "author": "Yasharka Bhattacharyya",
+  "description": "Open-source, local-first visual analytics and data science workspace.",
+  "author": "Nexoxa and Asteron contributors",
+  "engines": {
+    "node": ">=20"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yasharkamaster/spotfire-studio.git"
+    "url": "git+https://github.com/Nexoxa/Asteron.git"
   },
-  "homepage": "https://github.com/yasharkamaster/spotfire-studio#readme",
+  "homepage": "https://github.com/Nexoxa/Asteron#readme",
   "bugs": {
-    "url": "https://github.com/yasharkamaster/spotfire-studio/issues"
+    "url": "https://github.com/Nexoxa/Asteron/issues"
   },
   "keywords": [
     "analytics",
     "visualization",
-    "spotfire",
+    "data-science",
+    "business-intelligence",
+    "dashboards",
     "electron",
     "react",
-    "data-analysis",
-    "desktop"
+    "local-first",
+    "open-source"
   ],
   "type": "module",
   "main": "electron/main.cjs",
@@ -32,7 +37,9 @@
     "desktop": "npm run build && electron . --dist",
     "desktop:dev": "concurrently -k -s command-DESKTOP -n VITE,DESKTOP -c cyan,green \"npm run dev\" \"wait-on http://127.0.0.1:5273 && electron .\"",
     "desktop:smoke": "npm run build && electron . --dist --smoke",
-    "package:win": "npm run build && electron-builder --win nsis"
+    "package:win": "npm run build && electron-builder --win nsis",
+    "issues:render": "node scripts/sync-issues.mjs --render",
+    "issues:sync": "node scripts/sync-issues.mjs --apply"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -50,8 +57,8 @@
     "wait-on": "^9.5.1"
   },
   "build": {
-    "appId": "com.spotfire.studio",
-    "productName": "Spotfire Studio",
+    "appId": "com.nexoxa.asteron",
+    "productName": "Asteron",
     "asar": true,
     "npmRebuild": false,
     "compression": "normal",
@@ -66,9 +73,9 @@
     ],
     "fileAssociations": [
       {
-        "ext": "dxp",
-        "name": "Spotfire Analysis",
-        "description": "Spotfire Studio analysis"
+        "ext": "asteron",
+        "name": "Asteron Analysis",
+        "description": "Asteron analysis"
       }
     ],
     "win": {
@@ -87,10 +94,10 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Spotfire Studio",
+      "shortcutName": "Asteron",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico"
     },
-    "artifactName": "Spotfire-Studio-Setup-${version}.${ext}"
+    "artifactName": "Asteron-Setup-${version}.${ext}"
   }
 }

@@ -427,11 +427,11 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Spotfire Studio</h3>
-          <p>An independent reimplementation of the Spotfire visual-analysis model: pages with text areas, a global filter panel, cross-visual marking, a raw data table, a data-in-analysis panel with calculated columns, details-on-demand, bookmarks, document undo/redo, a Find surface, Editing/Viewing modes, and twenty-five chart types driven by a shared in-memory aggregation engine.</p>
-          <p>Data can be loaded from CSV/TSV files, pasted text, JSON/CSV endpoints, or one of the four bundled domain datasets (retail, private banking, plate assay, brand share). Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.dxp</code> file. Windows registers only the <code>.dxp</code> suffix for double-click, so ordinary <code>.json</code> files are never hijacked; legacy <code>.dxp.json</code> analyses open through File → Open, and saving one writes a normal <code>.dxp</code> file.</p>
-          <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from the local <code>/geo</code> assets — no tile server or API key. A custom GeoJSON basemap layer can be loaded, and the map zooms with the wheel and pans by dragging.</p>
-          <p className="muted">Not affiliated with Cloud Software Group. Spotfire is a trademark of its owner; no Spotfire code or assets are included.</p>
+          <h3>Asteron 2.0</h3>
+          <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, a raw data table, calculated columns, details-on-demand, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-seven chart types driven by a shared in-memory aggregation engine.</p>
+          <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
+          <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Custom GeoJSON basemap layers can be loaded, and maps zoom with the wheel and pan by dragging.</p>
+          <p className="muted">Asteron is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by TIBCO Software Inc. or Cloud Software Group. Spotfire is a trademark of its owner; no Spotfire code or assets are included.</p>
         </div>
         <div className="modal-foot">
           <button className="tbtn primary" onClick={onClose}>Close</button>

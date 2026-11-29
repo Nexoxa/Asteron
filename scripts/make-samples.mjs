@@ -1,5 +1,5 @@
 /**
- * Builds the two sample .dxp analyses used to demonstrate the dashboard patterns
+ * Builds the two sample .asteron analyses used to demonstrate the dashboard patterns
  * from the reference screenshots. Data is synthetic and deterministic.
  *
  *   node scripts/make-samples.mjs
@@ -387,7 +387,7 @@ function victoriaPages() {
 
 function payload(dataset, pages, mapLayer = null) {
   return {
-    app: 'spotfire-studio',
+    app: 'asteron',
     version: 4,
     savedAt: new Date().toISOString(),
     dataset,
@@ -401,8 +401,8 @@ function payload(dataset, pages, mapLayer = null) {
 const marcellusData = marcellus();
 const victoriaData = victoria();
 
-writeFileSync(join(outDir, 'marcellus-production.dxp'), JSON.stringify(payload(marcellusData, marcellusPages()), null, 2));
-writeFileSync(join(outDir, 'victoria-housing.dxp'), JSON.stringify(payload(victoriaData, victoriaPages(), regionLayer(victoriaData)), null, 2));
+writeFileSync(join(outDir, 'marcellus-production.asteron'), JSON.stringify(payload(marcellusData, marcellusPages()), null, 2));
+writeFileSync(join(outDir, 'victoria-housing.asteron'), JSON.stringify(payload(victoriaData, victoriaPages(), regionLayer(victoriaData)), null, 2));
 
-console.log(`samples/marcellus-production.dxp  ${marcellusData.rows.length} rows`);
-console.log(`samples/victoria-housing.dxp      ${victoriaData.rows.length} rows`);
+console.log(`samples/marcellus-production.asteron  ${marcellusData.rows.length} rows`);
+console.log(`samples/victoria-housing.asteron      ${victoriaData.rows.length} rows`);

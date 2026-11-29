@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-labelledby="title desc">
+  <title id="title">Asteron</title>
+  <desc id="desc">Asteron visual analytics platform banner</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1120"/>
+      <stop offset="0.55" stop-color="#10202c"/>
+      <stop offset="1" stop-color="#12303a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.15" cy="0.2" r="1">
+      <stop offset="0" stop-color="#2ba3ae" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#2ba3ae" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5bd6dd"/>
+      <stop offset="1" stop-color="#2ba3ae"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#9ddbe0" stroke-opacity="0.055"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="260" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="260" rx="18" fill="url(#glow)"/>
+  <rect width="1200" height="260" rx="18" fill="url(#grid)"/>
+  <g transform="translate(88 130)">
+    <g stroke="url(#mark)" stroke-width="7" stroke-linecap="round">
+      <path d="M0 -62V62"/>
+      <path d="M-62 0H62"/>
+      <path d="M-44 -44L44 44"/>
+      <path d="M44 -44L-44 44"/>
+    </g>
+    <circle r="13" fill="#e2c31b"/>
+    <circle r="66" fill="none" stroke="#5bd6dd" stroke-opacity="0.2"/>
+    <circle r="98" fill="none" stroke="#5bd6dd" stroke-opacity="0.08"/>
+  </g>
+  <text x="214" y="126" fill="#eef7f8" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="76" font-weight="700" letter-spacing="10">ASTERON</text>
+  <text x="218" y="170" fill="#8fb9bf" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="21" letter-spacing="1.2">Visual analytics, without the black box.</text>
+  <g font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" letter-spacing="2.4" fill="#5bd6dd">
+    <text x="866" y="96">LOCAL-FIRST</text>
+    <text x="866" y="124">OPEN SOURCE</text>
+    <text x="866" y="152">EXTENSIBLE</text>
+  </g>
+  <rect x="866" y="172" width="216" height="1" fill="#5bd6dd" fill-opacity="0.35"/>
+  <text x="866" y="201" fill="#87a6ac" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13">github.com/Nexoxa/Asteron</text>
+</svg>

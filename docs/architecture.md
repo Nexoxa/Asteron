@@ -1,0 +1,155 @@
+# Asteron architecture
+
+Asteron is a local-first analytical workspace. The browser and Electron builds share one React application; the desktop shell adds native file access and OS integration without moving analytical logic into the main process.
+
+## Design constraints
+
+1. **The document is the product.** An `.asteron` file must contain everything needed to reopen an analysis, without a server or hidden database.
+2. **Data does not leave the machine by default.** Network access happens only after an explicit user action, such as fetching a URL.
+3. **Visualizations are replaceable.** Every chart implements the same props contract and is registered in one catalog.
+4. **Every interaction composes.** Filtering, marking and page layout operate on shared state, not chart-local state.
+5. **No proprietary assets or formats are required.** Bundled map geometry is public domain, samples are synthetic, and the document schema is plain JSON.
+
+## Runtime layers
+
+```
+┌───────────────────────────────────────────────────────────────┐
+│ Electron main process                                          │
+│  menus · native open/save · single instance · window security  │
+├───────────────────────────────────────────────────────────────┤
+│ Preload bridge (contextBridge, typed calls only)               │
+├───────────────────────────────────────────────────────────────┤
+│ React renderer                                                 │
+│                                                                │
+│  App state ── pages ── visual specs ── filters ── marking      │
+│      │                                                         │
+│      ├── selectors: applyFilters, aggregation, formulas        │
+│      ├── chart registry: 27 renderers + shared primitives       │
+│      ├── panels: filters / data / details / dialogs            │
+│      └── persistence: .asteron JSON (schema version 5)          │
+└───────────────────────────────────────────────────────────────┘
+```
+
+The renderer is the trust boundary for imported data. Electron runs with `contextIsolation: true`, `nodeIntegration: false` and `sandbox: true`; the preload exposes a small, explicit API (`window.desktop`) rather than Node primitives.
+
+## Data model
+
+```ts
+type Column = { name: string; type: 'number' | 'string' | 'date'; calculated?: boolean; formula?: string };
+type Dataset = { name: string; columns: Column[]; rows: Row[] };
+type Page = { id: string; title: string; text: string; vizzes: VizSpec[] };
+```
+
+- Rows are plain objects keyed by column name.
+- Filtered rows are derived, not mutated. Charts receive the filtered set plus the global marked row-id set.
+- `__id` is assigned to imported rows and used for cross-visual marking and details-on-demand.
+- Filter state is a column-keyed map of range, value-list or date filters.
+- A calculated column stores its formula alongside its values so the analysis explains how it was produced.
+
+Current limitations are intentional and tracked as issues: one active dataset, in-memory only, no joins or pivot steps, and formulas evaluate per row without window frames.
+
+## Import pipeline
+
+```
+File / paste / URL / sample
+        │
+        ▼
+parser (CSV/TSV/JSON)  →  column inference  →  Dataset
+        │
+        ▼
+default filters  →  derived filtered rows  →  visuals
+```
+
+- CSV parsing handles quoted fields, embedded newlines and escaped quotes.
+- JSON import accepts an array of records or an object containing an array.
+- Types are inferred from present values; dates are normalized to `YYYY-MM-DD` where recognized.
+- URL import is an explicit CORS-bound fetch from the renderer.
+- Map layers are GeoJSON parsed into features and bounds; bundled US/world geometry stays local.
+
+Planned connectors will add a server-side boundary and must not ship credentials in the renderer.
+
+## Formula engine
+
+`src/lib/formula.ts` implements a small lexer, recursive-descent parser and evaluator.
+
+- Column references use `[Column Name]` and support spaces.
+- Expressions support arithmetic, comparison, boolean logic, `IF`, `COALESCE`, text, numeric and basic date functions.
+- `computeFormula` validates referenced columns, evaluates every row, infers the result type and returns a structured error with a character position.
+- Calculated columns are appended to the dataset and can be used by filters and visuals like any other column.
+
+Planned expression work includes aggregates, window/`OVER` frames, ranking, cumulative calculations and expression-based filtering.
+
+## Visualization layer
+
+All charts implement `ChartProps`:
+
+```ts
+type ChartProps = {
+  rows: Row[]; columns: Column[]; spec: VizSpec;
+  marked: Set<number>; onMark(ids: number[], additive: boolean): void;
+  width: number; height: number; mapLayer?: MapLayer | null;
+};
+```
+
+`src/charts/registry.tsx` maps each `VizType` to a renderer and declares the roles (`x`, `y`, `colorBy`, `sizeBy`, `panelBy`) shown by the properties dialog. This is the seam for a future public Mods SDK: a packaged visualization should be able to declare metadata, receive the same props and register without modifying the workspace shell.
+
+Interaction conventions:
+
+- Click marks the rows represented by a bar, slice, point or category; marking is intentionally not a filter.
+- Charts dim non-marked marks when a marking exists.
+- Empty results render an explicit empty state, not a broken axis.
+- Numeric color columns use a continuous ramp; categorical columns use the shared palette.
+
+## Persistence
+
+`File → Save` serializes:
+
+```json
+{
+  "app": "asteron",
+  "version": 5,
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "dataset": { "name": "...", "columns": [], "rows": [] },
+  "pages": [],
+  "filters": {},
+  "mapLayer": null,
+  "bookmarks": []
+}
+```
+
+There is no hidden state. Opening a document restores the dataset, pages, filters, map layer and bookmarks; bookmarks additionally capture a point-in-time page/filter/marking snapshot. Earlier `.dxp` documents are accepted on open and saved as `.asteron`.
+
+Schema changes must be additive where possible. When a field is removed or semantics change, increment `version` and add a migration in the open path. Do not silently reinterpret old documents.
+
+## Native desktop boundary
+
+`electron/main.cjs` owns:
+
+- Application menu and accelerators (`Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+E`).
+- Native open/save dialogs and extension enforcement.
+- Single-instance lock, second-instance file opens and macOS `open-file`.
+- Navigation lockdown: external HTTP(S) links open in the system browser; in-app navigation is restricted.
+- Permission denial for renderer permission requests.
+- A smoke-test path used by `npm run desktop:smoke`.
+
+The renderer never receives filesystem paths for writes; it sends validated string content and a suggested name over IPC.
+
+## Security posture
+
+- Imported cell text is rendered through React escaping; there is no `dangerouslySetInnerHTML` for data.
+- Remote URL fetches are explicit and CORS-constrained; no background sync.
+- No telemetry, analytics or account system.
+- Clipboard, file and URL inputs are treated as untrusted.
+- Electron renderer sandbox and navigation allowlist are part of the contract.
+
+See [SECURITY.md](../SECURITY.md) for reporting and threat-model details.
+
+## Extension roadmap
+
+1. **Preparation graph**: editable steps with preview and lineage, replacing one-shot calculated columns.
+2. **Connector boundary**: server-side connection service, credential references and schema discovery.
+3. **Mods SDK**: explicit manifest, sandboxed component loading and a stable theme/interaction API.
+4. **Platform API**: versioned analysis, library and job endpoints with OIDC-based access.
+5. **Data functions**: declared inputs/outputs, isolated execution and model metadata.
+
+Each of these changes needs an ADR under `docs/adr/` before implementation. The architecture will favor boring, inspectable mechanisms over hidden magic.

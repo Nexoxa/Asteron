@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to Asteron are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Planned
+
+- Excel, JSON/NDJSON and delimited-file import hardening
+- Visual joins, aggregation and pivot steps with lineage
+- Statistical analysis workspace and model evaluation
+- Shared Library and role-based access for team deployments
+
+See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
+
+## [2.0.0] — 2026-11-29
+
+### Added
+
+- Pareto chart with ranked contributions and a cumulative percentage line.
+- Donut chart with a center total for part-to-whole analysis.
+- Repository governance: contribution guide, code of conduct, security policy, roadmap, issue templates, PR template and CI build.
+- Structured 19-section capability inventory (`docs/features.json`) with a generated Markdown mirror and idempotent GitHub issue synchronization.
+- `docs/architecture.md` and `docs/issue-workflow.md`.
+
+### Changed
+
+- Renamed the project and application from Spotfire Studio to **Asteron**.
+- New native analysis format: `.asteron`. Earlier `.dxp` documents still open for migration; saving writes `.asteron`.
+- Updated Electron application id, window title, installer name, file association and desktop smoke checks.
+- Replaced the README with project documentation focused on the open-source roadmap and current capability status.
+- Standardized repository, homepage, issue and keyword metadata on `Nexoxa/Asteron`.
+
+### Removed
+
+- Repository screenshots showing the previous product branding.
+
+## [1.1.0] — 2026-11-28
+
+### Added
+
+- 25 visualization types, including maps, 3D charts, trellises and cross tables.
+- Multi-page dashboards, text areas, bookmarks, undo/redo, Find and editing/viewing modes.
+- Calculated columns, global filters, cross-visual marking and details-on-demand.
+- Electron desktop shell with native file dialogs, Windows installer and `.dxp` file association.
+- Bundled offline map geometry and synthetic sample analyses.
+
+[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.0.0
+[1.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v1.1.0

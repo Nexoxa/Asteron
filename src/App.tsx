@@ -58,7 +58,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    document.title = `Spotfire Studio — ${dataset.name}`;
+    document.title = `Asteron — ${dataset.name}`;
   }, [dataset.name]);
 
   const loadDataset = (ds: Dataset) => {
@@ -233,7 +233,7 @@ export default function App() {
     flash(`Column "${name}" · ${column?.type ?? 'column'}${column?.calculated ? ' · calculated' : ''}.`);
   };
 
-  const analysisFileName = () => `${dataset.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'analysis'}.dxp`;
+  const analysisFileName = () => `${dataset.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'analysis'}.asteron`;
 
   const exportCSV = async () => {
     const csv = toCSV(dataset.columns, filtered);
@@ -260,8 +260,8 @@ export default function App() {
     savingRef.current = true;
     try {
       const payloadText = JSON.stringify({
-        app: 'spotfire-studio',
-        version: 4,
+        app: 'asteron',
+        version: 5,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
@@ -303,8 +303,8 @@ export default function App() {
       setDialog(null);
       setMarked(new Set());
       setSideTab('filters');
-      const legacy = !!source && /\.dxp\.json$/i.test(source);
-      flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Legacy .dxp.json: Save writes a .dxp file.' : ''}`);
+      const legacy = !!source && /\.(dxp|dxp\.json)$/i.test(source);
+      flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Earlier .dxp document: saving writes an Asteron .asteron file.' : ''}`);
     } catch (e: any) {
       flash(`Could not open the analysis: ${e?.message ?? 'invalid file'}.`);
     }
@@ -433,8 +433,8 @@ export default function App() {
 
   const fileItems: MenuDef['items'] = [
     ...(editing ? [{ label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' }] : []),
-    { label: 'Open analysis (.dxp)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
-    { label: 'Save analysis (.dxp)', action: saveAnalysis, hint: 'Ctrl+S' },
+    { label: 'Open analysis (.asteron)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
+    { label: 'Save analysis (.asteron)', action: saveAnalysis, hint: 'Ctrl+S' },
     ...(editing ? [{ separator: true }, ...layerItems, { separator: true }] : [{ separator: true }]),
     { label: 'Export filtered rows (CSV)', action: exportCSV, hint: `${filtered.length} rows` },
     { label: 'Reset analysis', action: () => loadDataset(dataset) },
@@ -454,8 +454,8 @@ export default function App() {
     { label: 'Redo', detail: 'Ctrl+Shift+Z', run: redoDoc },
     { label: 'Clear all marking', detail: `${marked.size} marked`, run: () => setMarked(new Set()) },
     { label: 'Reset all filters', detail: `${filterCount} active`, run: resetFilters },
-    { label: 'Save analysis (.dxp)', detail: 'Save the full analysis', run: saveAnalysis },
-    { label: 'Open analysis (.dxp)…', detail: 'Load a saved analysis', run: openAnalysisDialog },
+    { label: 'Save analysis (.asteron)', detail: 'Save the full analysis', run: saveAnalysis },
+    { label: 'Open analysis (.asteron)…', detail: 'Load a saved analysis', run: openAnalysisDialog },
     { label: 'Export filtered rows (CSV)', detail: `${filtered.length} rows`, run: exportCSV },
     { label: editing ? 'Switch to viewing mode' : 'Switch to editing mode', detail: 'Change the authoring surface', run: () => setEditing((v) => !v) },
   ];
@@ -508,8 +508,8 @@ export default function App() {
   return (
     <div className="app">
       <div className="titlebar">
-        <span className="brand-mark">◉</span>
-        <span className="brand">Spotfire Studio</span>
+        <span className="brand-mark">✦</span>
+        <span className="brand">Asteron</span>
         <span className="title-sep">—</span>
         <span className="title-file">Private Analysis</span>
         <span className="title-ds">{dataset.name}</span>
@@ -769,7 +769,7 @@ export default function App() {
       <input
         ref={analysisInput}
         type="file"
-        accept=".dxp,.dxp.json,.json,application/json"
+        accept=".asteron,.dxp,.dxp.json,.json,application/json"
         style={{ display: 'none' }}
         onChange={(e) => {
           const f = e.target.files?.[0];

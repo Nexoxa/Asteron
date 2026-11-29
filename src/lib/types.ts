@@ -15,6 +15,8 @@ export type VizType =
   | 'scatter3d'
   | 'bubble'
   | 'bar'
+  | 'pareto'
+  | 'donut'
   | 'combo'
   | 'line'
   | 'area'
