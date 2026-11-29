@@ -309,7 +309,23 @@ function compare(left: FormulaValue, right: FormulaValue, op: string): boolean {
   return false;
 }
 
-function evaluate(node: Node, row: Row): FormulaValue {
+type EvalEnv = { rows: Row[]; index: number; cache: WeakMap<Node, FormulaValue[]> };
+
+const WINDOW_FUNCTIONS = new Set(['RUNNINGSUM', 'RUNNINGAVG', 'MOVINGAVG', 'RANK', 'PCTOFTOTAL', 'LAG', 'LEAD']);
+
+/** Materializes a window argument across every row, once per formula run. */
+function seriesFor(arg: Node, env: EvalEnv): FormulaValue[] {
+  const cached = env.cache.get(arg);
+  if (cached) return cached;
+  const values = env.rows.map((candidate, index) =>
+    evaluate(arg, candidate, { rows: env.rows, index, cache: env.cache })
+  );
+  env.cache.set(arg, values);
+  return values;
+}
+
+function evaluate(node: Node, row: Row, env?: EvalEnv): FormulaValue {
+  const ev = (target: Node) => evaluate(target, row, env);
   switch (node.kind) {
     case 'num': return node.value;
     case 'str': return node.value;
@@ -317,15 +333,15 @@ function evaluate(node: Node, row: Row): FormulaValue {
     case 'null': return null;
     case 'field': return row[node.name] ?? null;
     case 'unary': {
-      if (node.op === '!') return !asBool(evaluate(node.arg, row));
-      const value = asNumber(evaluate(node.arg, row));
+      if (node.op === '!') return !asBool(ev(node.arg));
+      const value = asNumber(ev(node.arg));
       return Number.isFinite(value) ? (node.op === '-' ? -value : value) : null;
     }
     case 'binary': {
-      if (node.op === '&&') return asBool(evaluate(node.left, row)) && asBool(evaluate(node.right, row));
-      if (node.op === '||') return asBool(evaluate(node.left, row)) || asBool(evaluate(node.right, row));
-      const left = evaluate(node.left, row);
-      const right = evaluate(node.right, row);
+      if (node.op === '&&') return asBool(ev(node.left)) && asBool(ev(node.right));
+      if (node.op === '||') return asBool(ev(node.left)) || asBool(ev(node.right));
+      const left = ev(node.left);
+      const right = ev(node.right);
       if (['==', '!=', '>', '>=', '<', '<='].includes(node.op)) return compare(left, right, node.op);
       if (node.op === '+') {
         if (typeof left === 'string' || typeof right === 'string') return asText(left) + asText(right);
@@ -346,25 +362,59 @@ function evaluate(node: Node, row: Row): FormulaValue {
       if (name === 'IF') {
         const [condition, whenTrue, whenFalse] = node.args;
         if (!condition) return null;
-        return asBool(evaluate(condition, row)) ? (whenTrue ? evaluate(whenTrue, row) : null) : (whenFalse ? evaluate(whenFalse, row) : null);
+        return asBool(ev(condition)) ? (whenTrue ? ev(whenTrue) : null) : (whenFalse ? ev(whenFalse) : null);
       }
       if (name === 'COALESCE') {
         for (const arg of node.args) {
-          const value = evaluate(arg, row);
+          const value = ev(arg);
           if (value !== null && value !== '') return value;
         }
         return null;
       }
-      if (name === 'AND') return node.args.every((arg) => asBool(evaluate(arg, row)));
-      if (name === 'OR') return node.args.some((arg) => asBool(evaluate(arg, row)));
-      if (name === 'NOT') return !asBool(evaluate(node.args[0], row));
+      if (name === 'AND') return node.args.every((arg) => asBool(ev(arg)));
+      if (name === 'OR') return node.args.some((arg) => asBool(ev(arg)));
+      if (name === 'NOT') return !asBool(ev(node.args[0]));
       if (name === 'TODAY') return new Date().toISOString().slice(0, 10);
       if (name === 'DATE') {
-        const [y, m, d] = node.args.map((arg) => asNumber(evaluate(arg, row)));
+        const [y, m, d] = node.args.map((arg) => asNumber(ev(arg)));
         if (![y, m, d].every(Number.isFinite)) return null;
         return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       }
-      const args = node.args.map((arg) => evaluate(arg, row));
+      if (WINDOW_FUNCTIONS.has(name)) {
+        if (!env) throw new FormulaError(`${name}() needs the whole table and is not available in this context`);
+        const target = node.args[0];
+        if (!target) throw new FormulaError(`${name}() needs a value`);
+        const series = seriesFor(target, env);
+        const index = env.index;
+        const numbers = series.map(asNumber);
+        if (name === 'LAG' || name === 'LEAD') {
+          const requested = node.args[1] ? asNumber(ev(node.args[1])) : 1;
+          const offset = Math.max(1, Math.round(Number.isFinite(requested) ? requested : 1));
+          const source = name === 'LAG' ? index - offset : index + offset;
+          return source >= 0 && source < series.length ? series[source] : null;
+        }
+        if (name === 'RANK') {
+          const current = numbers[index];
+          if (!Number.isFinite(current)) return null;
+          let rank = 1;
+          for (const number of numbers) if (Number.isFinite(number) && number < current) rank++;
+          return rank;
+        }
+        if (name === 'PCTOFTOTAL') {
+          const total = numbers.reduce((acc, number) => (Number.isFinite(number) ? acc + number : acc), 0);
+          const current = numbers[index];
+          if (!total || !Number.isFinite(current)) return null;
+          return finite((current / total) * 100);
+        }
+        const widthArg = name === 'MOVINGAVG' && node.args[1] ? asNumber(ev(node.args[1])) : 3;
+        const width = Math.max(1, Math.round(Number.isFinite(widthArg) ? widthArg : 3));
+        const start = name === 'MOVINGAVG' ? Math.max(0, index - width + 1) : 0;
+        const window = numbers.slice(start, index + 1).filter((number) => Number.isFinite(number));
+        if (!window.length) return null;
+        const total = window.reduce((acc, number) => acc + number, 0);
+        return finite(name === 'RUNNINGAVG' || name === 'MOVINGAVG' ? total / window.length : total);
+      }
+      const args = node.args.map((arg) => ev(arg));
       switch (name) {
         case 'ABS': return finite(Math.abs(asNumber(args[0])));
         case 'ROUND': {
@@ -469,9 +519,11 @@ export function computeFormula(
       if (!known.has(field)) throw new FormulaError(`Unknown column [${field}]`);
     }
     const raw: FormulaValue[] = [];
+    const env: EvalEnv = { rows, index: 0, cache: new WeakMap() };
     for (let i = 0; i < rows.length; i++) {
       try {
-        raw.push(evaluate(ast, rows[i]));
+        env.index = i;
+        raw.push(evaluate(ast, rows[i], env));
       } catch (e) {
         throw new FormulaError(`Row ${i + 1}: ${formulaErrorText(e)}`);
       }
@@ -488,4 +540,5 @@ export const FORMULA_FUNCTIONS = [
   'ABS, ROUND, CEIL, FLOOR, SQRT, POWER, EXP, LN, LOG10, MIN, MAX',
   'CONCAT, UPPER, LOWER, TRIM, LEN, LEFT, RIGHT',
   'YEAR, MONTH, DAY, DATE, TODAY',
+  'Window: RUNNINGSUM, RUNNINGAVG, MOVINGAVG, RANK, PCTOFTOTAL, LAG, LEAD',
 ];

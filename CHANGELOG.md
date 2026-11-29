@@ -24,6 +24,9 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Data profiling in the Data panel: dataset quality score, empty cells, duplicate records, and expandable per-column detail with distinct counts, mean/median, quartiles, IQR outliers, strongest linear relationship and a binned distribution.
 - Preparation lineage: an ordered source → calculated-column → filter view derived from the analysis document, so the stored formulas are the reproducible history.
 - `src/lib/profile.ts` and `src/lib/lineage.ts` with their own Vitest suites.
+- Standard deviation and variance aggregations, selectable in the visualization dialog and applied consistently by charts, pivot cross tables, KPI/gauge/bullet cards and maps.
+- Summary tables now include a per-group standard deviation column.
+- Window and over-expression functions in the formula engine: `RUNNINGSUM`, `RUNNINGAVG`, `MOVINGAVG`, `RANK`, `PCTOFTOTAL`, `LAG` and `LEAD`, usable in calculated columns alongside ordinary expressions.
 
 ### Changed
 

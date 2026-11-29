@@ -130,7 +130,19 @@ Accept: text/csv, application/json`}</pre>
 /* visualization properties                                            */
 /* ------------------------------------------------------------------ */
 
-const AGGS: Agg[] = ['sum', 'avg', 'count', 'min', 'max', 'median', 'distinct'];
+const AGGS: Agg[] = ['sum', 'avg', 'count', 'min', 'max', 'median', 'distinct', 'stdev', 'var'];
+
+const AGG_LABELS: Record<Agg, string> = {
+  sum: 'Sum',
+  avg: 'Average',
+  count: 'Count',
+  min: 'Minimum',
+  max: 'Maximum',
+  median: 'Median',
+  distinct: 'Distinct count',
+  stdev: 'Standard deviation',
+  var: 'Variance',
+};
 
 let newVizSeq = 0;
 
@@ -312,7 +324,7 @@ export function VizDialog({
               <label className="field">
                 <span>Aggregation</span>
                 <select value={draft.agg} onChange={(e) => set({ agg: e.target.value as Agg })}>
-                  {AGGS.map((a) => <option key={a} value={a}>{a}</option>)}
+                  {AGGS.map((a) => <option key={a} value={a}>{AGG_LABELS[a]}</option>)}
                 </select>
               </label>
             )}

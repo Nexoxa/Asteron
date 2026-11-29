@@ -50,6 +50,35 @@ describe('formula engine', () => {
     expect(unknownFunction.error).toContain('Unknown function NOPE');
   });
 
+  it('evaluates window and over-expression functions in table order', () => {
+    const windowRows: Row[] = [{ v: 1 }, { v: 2 }, { v: 3 }, { v: null }, { v: 5 }];
+    const windowColumns: Column[] = [{ name: 'v', type: 'number' }];
+    const run = (formula: string) => computeFormula(windowRows, windowColumns, formula).values;
+
+    expect(run('RUNNINGSUM([v])')).toEqual([1, 3, 6, 6, 11]);
+    expect(run('RUNNINGAVG([v])')).toEqual([1, 1.5, 2, 2, 2.75]);
+    expect(run('MOVINGAVG([v], 2)')).toEqual([1, 1.5, 2.5, 3, 5]);
+    expect(run('RANK([v])')).toEqual([1, 2, 3, null, 4]);
+    expect(run('LAG([v])')).toEqual([null, 1, 2, 3, null]);
+    expect(run('LEAD([v], 2)')).toEqual([3, null, 5, null, null]);
+    expect(run('PCTOFTOTAL([v])').map((value: any) => (value === null ? null : Number(value.toFixed(4))))).toEqual([
+      9.0909,
+      18.1818,
+      27.2727,
+      null,
+      45.4545,
+    ]);
+    // Window results compose with ordinary expressions.
+    expect(run('ROUND(MOVINGAVG([v], 2), 1)')).toEqual([1, 1.5, 2.5, 3, 5]);
+    expect(run('RUNNINGSUM([v]) * 2')).toEqual([2, 6, 12, 12, 22]);
+  });
+
+  it('ranks ties equally and leaves gaps like a competition rank', () => {
+    const ties: Row[] = [{ v: 1 }, { v: 1 }, { v: 2 }, { v: 4 }];
+    const result = computeFormula(ties, [{ name: 'v', type: 'number' }], 'RANK([v])');
+    expect(result.values).toEqual([1, 1, 3, 4]);
+  });
+
   it('parses field references and infers result types', () => {
     const parsed = parseFormula('[A] + [B] * 2');
     expect([...parsed.fields].sort()).toEqual(['A', 'B']);

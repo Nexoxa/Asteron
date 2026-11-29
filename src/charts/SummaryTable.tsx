@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { aggValue } from '../lib/agg';
 import { fmt, median } from '../lib/scale';
+import { stdDev } from '../lib/stats';
 import { Hint } from './primitives';
 
-type Stats = { count: number; sum: number; avg: number; min: number; max: number; med: number };
+type Stats = { count: number; sum: number; avg: number; min: number; max: number; med: number; sd: number };
 type SortKey = 'label' | keyof Stats;
 
 function statsFor(rows: ChartProps['rows'], col: string): Stats {
@@ -16,6 +17,7 @@ function statsFor(rows: ChartProps['rows'], col: string): Stats {
     min: nums.length ? Math.min(...nums) : 0,
     max: nums.length ? Math.max(...nums) : 0,
     med: nums.length ? median(nums) : 0,
+    sd: stdDev(nums),
   };
 }
 
@@ -49,6 +51,7 @@ export default function SummaryTable({ rows, spec, marked, onMark, height }: Cha
     { key: 'avg', label: 'Average' },
     { key: 'min', label: 'Min' },
     { key: 'med', label: 'Median' },
+    { key: 'sd', label: 'Std dev' },
     { key: 'max', label: 'Max' },
   ];
   const toggle = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 }));

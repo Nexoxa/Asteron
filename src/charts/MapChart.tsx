@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { colorMap, continuousRamp, heatRamp, CONTINUOUS_COLORS, HEAT_COLORS } from '../lib/colors';
 import { extent, fmt, median } from '../lib/scale';
+import { stdDev, variance } from '../lib/stats';
 import { featureRings, loadBasemap, mercator, type GeoFeature } from '../lib/geo';
 import { ChartWrap, GradientLegend, Hint, Legend } from './primitives';
 
@@ -22,6 +23,10 @@ function aggNumbers(vals: number[], agg: string): number {
       return Math.max(...nums);
     case 'median':
       return median(nums);
+    case 'stdev':
+      return stdDev(nums);
+    case 'var':
+      return variance(nums);
     case 'distinct':
       return new Set(nums).size;
     case 'count':

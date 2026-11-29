@@ -17,7 +17,7 @@ describe('preparation lineage', () => {
     const lineage = buildLineage(dataset);
     expect(lineage.steps).toHaveLength(3);
     expect(lineage.steps[0]).toMatchObject({ id: 'source', kind: 'source', label: 'Orders' });
-    expect(lineage.steps[0].detail).toBe('3 rows · 3 columns read from the source');
+    expect(lineage.steps[0].detail).toBe('3 rows · 1 source column');
     expect(lineage.steps[1]).toMatchObject({ id: 'column:Margin', kind: 'column', label: 'Margin' });
     expect(lineage.steps[1].detail).toBe('number column · Profit / Sales');
     expect(lineage.steps[2].detail).toBe('string column');
@@ -36,5 +36,11 @@ describe('preparation lineage', () => {
     expect(lineage).toMatchObject({ source: 'Orders', rows: 3, columns: 3, calculated: 2, filterCount: 1 });
     expect(lineageSummary(lineage)).toBe('Orders · 3 rows · 2 calculated columns · 1 filter');
     expect(lineageSummary(buildLineage({ name: 'Raw', columns: [], rows: [] }))).toBe('Raw · 0 rows');
+    const plain = buildLineage({
+      name: 'Flat',
+      columns: [{ name: 'a', type: 'number' }, { name: 'b', type: 'string' }],
+      rows: [{ a: 1, b: 'x' }],
+    });
+    expect(plain.steps[0].detail).toBe('1 rows · 2 source columns');
   });
 });

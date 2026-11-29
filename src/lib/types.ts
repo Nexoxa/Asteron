@@ -8,7 +8,7 @@ export type Column = { name: string; type: ColType; calculated?: boolean; formul
 
 export type Dataset = { name: string; columns: Column[]; rows: Row[] };
 
-export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct';
+export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct' | 'stdev' | 'var';
 
 export type VizType =
   | 'scatter'

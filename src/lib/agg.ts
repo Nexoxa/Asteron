@@ -1,5 +1,6 @@
 import type { Agg, Column, Row } from './types';
 import { median } from './scale';
+import { stdDev, variance } from './stats';
 
 export function isNumericColumn(cols: Column[], name?: string): boolean {
   if (!name) return false;
@@ -40,6 +41,10 @@ export function aggValue(rows: Row[], col: string | undefined, agg: Agg = 'sum')
       return Math.max(...nums);
     case 'median':
       return median(nums);
+    case 'stdev':
+      return stdDev(nums);
+    case 'var':
+      return variance(nums);
     default:
       return nums.reduce((a, b) => a + b, 0);
   }

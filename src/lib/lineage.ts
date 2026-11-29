@@ -26,12 +26,13 @@ export type Lineage = {
 };
 
 export function buildLineage(dataset: Dataset, filterCount = 0): Lineage {
+  const sourceColumns = dataset.columns.filter((column) => !column.calculated).length;
   const steps: LineageStep[] = [
     {
       id: 'source',
       kind: 'source',
       label: dataset.name,
-      detail: `${dataset.rows.length.toLocaleString()} rows · ${dataset.columns.length} columns read from the source`,
+      detail: `${dataset.rows.length.toLocaleString()} rows · ${sourceColumns} source column${sourceColumns === 1 ? '' : 's'}`,
     },
   ];
 

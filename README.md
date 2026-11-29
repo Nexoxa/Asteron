@@ -21,7 +21,8 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | --- | --- |
 | **Visuals** | 29 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI, gauge, beeswarm and Gantt |
 | **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, four synthetic datasets, custom GeoJSON map layers |
-| **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional functions), global filters, column profiling with a quality score, IQR outliers and distributions, and preparation lineage |
+| **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), global filters, column profiling with a quality score, IQR outliers and distributions, and preparation lineage |
+| **Aggregation** | Sum, average, count, distinct count, minimum, maximum, median, standard deviation and variance — per group in charts, cross tables, summary tables, KPI cards and maps |
 | **Statistics** | Descriptive statistics on the filtered selection — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships |
 | **Interaction** | Cross-visual marking, details-on-demand, drill panels, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, page navigation and a 12-column layout |

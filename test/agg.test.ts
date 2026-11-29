@@ -19,6 +19,22 @@ describe('aggregation', () => {
     expect(aggValue(rows, 'g', 'distinct')).toBe(2);
   });
 
+  it('computes sample standard deviation and variance', () => {
+    expect(aggValue(rows, 'v', 'stdev')).toBeCloseTo(1, 12);
+    expect(aggValue(rows, 'v', 'var')).toBeCloseTo(1, 12);
+    const spread: Row[] = [{ v: 2 }, { v: 4 }, { v: 4 }, { v: 4 }, { v: 5 }, { v: 5 }, { v: 7 }, { v: 9 }];
+    expect(aggValue(spread, 'v', 'var')).toBeCloseTo(4.5714286, 6);
+    expect(aggValue(spread, 'v', 'stdev')).toBeCloseTo(2.13809, 4);
+    expect(aggValue([{ v: 7 }], 'v', 'stdev')).toBe(0);
+    expect(aggValue([], 'v', 'stdev')).toBe(0);
+  });
+
+  it('counts distinct values rather than rows', () => {
+    const repeated: Row[] = [{ g: 'a' }, { g: 'a' }, { g: 'b' }, { g: '' }];
+    expect(aggValue(repeated, 'g', 'distinct')).toBe(3);
+    expect(aggValue(repeated, 'g', 'count')).toBe(4);
+  });
+
   it('builds a pivot with row, column and grand totals', () => {
     const table = pivot(rows, 'g', 'c', 'v', 'sum');
     expect(table.rowKeys).toEqual(['a', 'b']);
@@ -29,6 +45,14 @@ describe('aggregation', () => {
     expect(table.cells.b.y).toBe(0);
     expect(table.rowTotals).toEqual({ a: 3, b: 3 });
     expect(table.grand).toBe(6);
+  });
+
+  it('carries the new aggregates through pivot groups', () => {
+    const table = pivot(rows, 'g', undefined, 'v', 'stdev');
+    expect(table.rowTotals.a).toBeCloseTo(0.7071068, 6);
+    expect(table.rowTotals.b).toBe(0);
+    expect(table.rowTotals.a).toBeCloseTo(Math.sqrt(0.5), 6);
+    expect(pivot(rows, 'g', undefined, 'v', 'var').rowTotals.a).toBeCloseTo(0.5, 12);
   });
 
   it('supports a single all-rows pivot', () => {
