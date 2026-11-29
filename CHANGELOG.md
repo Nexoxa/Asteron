@@ -13,6 +13,19 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.1.0] — 2026-11-29
+
+### Added
+
+- Beeswarm and Gantt visualizations, completing the ten core visualization types and bringing the catalog to 29 charts.
+- Vitest regression suite covering formulas, CSV/TSV/JSON parsing, aggregation and pivots, filters, bundled analyses, trellis grouping, Gantt scheduling and beeswarm layout.
+- CI now runs the test suite before the production build.
+
+### Changed
+
+- Trellis panel grouping moved into a reusable, tested helper.
+- Updated project documentation to 2.1.0.
+
 ## [2.0.0] — 2026-11-29
 
 ### Added
@@ -45,6 +58,7 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Electron desktop shell with native file dialogs, Windows installer and `.dxp` file association.
 - Bundled offline map geometry and synthetic sample analyses.
 
-[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.0.0
 [1.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v1.1.0

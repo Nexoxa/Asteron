@@ -4,6 +4,7 @@ import { pivot } from '../lib/agg';
 import { extent, fmt, linTicks, niceMax } from '../lib/scale';
 import { ChartWrap, Hint, Legend } from './primitives';
 import { colorMap } from '../lib/colors';
+import { groupPanels } from '../lib/trellis';
 
 export default function Trellis({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
   const xName = spec.x;
@@ -16,23 +17,10 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
   const yNumeric = columns.find((c) => c.name === yName)?.type === 'number';
   const scatterMode = !!xNumeric && !!yNumeric;
 
+  const grouped = useMemo(() => groupPanels(rows, panelField, 12), [rows, panelField]);
   const panels = useMemo(() => {
     if (!xName || !yName) return [];
-    const groups = new Map<string, typeof rows>();
-    if (panelField) {
-      for (const r of rows) {
-        const k = String(r[panelField] ?? '(empty)');
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k)!.push(r);
-      }
-    } else {
-      groups.set('All rows', rows);
-    }
-    const list = Array.from(groups.entries())
-      .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
-      .slice(0, 12);
-
-    return list.map(([key, rs]) => {
+    return grouped.panels.map(({ key, rows: rs }) => {
       if (scatterMode) {
         const pts = rs
           .map((r) => ({
@@ -51,7 +39,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
       });
       return { key, rows: rs, pts: [] as { id: number; x: number; y: number; c: string }[], bars };
     });
-  }, [rows, xName, yName, panelField, colorField, agg, scatterMode]);
+  }, [grouped, xName, yName, colorField, agg, scatterMode]);
 
   const colorKeys = Array.from(
     new Set(
@@ -69,7 +57,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
 
   if (!xName || !yName) return <Hint text="Choose X and Y; Panel by splits the panels and Color by colors the marks." />;
 
-  const totalPanels = new Set(panelField ? rows.map((r) => String(r[panelField] ?? '(empty)')) : ['All rows']).size;
+  const totalPanels = grouped.total;
   const n = Math.max(1, panels.length);
   const cols = n <= 2 ? n : n <= 4 ? 2 : 3;
   const rowsCount = Math.ceil(n / cols);

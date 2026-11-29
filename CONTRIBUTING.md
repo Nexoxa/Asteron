@@ -27,6 +27,7 @@ npm run dev            # http://127.0.0.1:5273
 Useful commands:
 
 ```bash
+npm test                # Vitest suite (formula, parsing, aggregation, chart models)
 npm run build           # TypeScript check + production bundle
 npm run desktop:dev     # Electron against the Vite server
 npm run desktop:smoke   # headless build/launch smoke check
@@ -47,7 +48,7 @@ The project intentionally has a small dependency footprint. Propose a new runtim
 1. **A linked issue** explaining user-facing behavior, not only the implementation.
 2. **The smallest coherent change.** Refactors unrelated to the issue belong in their own PR.
 3. **Verification evidence.** At minimum `npm run build`; for UI changes, describe the viewports and keyboard paths checked. If a check cannot run, say so.
-4. **Tests or a reproducible manual script** for logic that can regress. Existing test fixtures live under `test/fixtures/`; there is no test runner yet, so new pure logic should include a small Node-runnable check or a proposed test setup in the issue first.
+4. **Tests** for logic that can regress. Pure engine and chart-model helpers are tested with Vitest under `test/`; run `npm test`. New pure logic should ship with focused tests, and chart types must be added to the registry integrity test.
 5. **Documentation updates** for user-facing behavior, including `CHANGELOG.md` under `Unreleased`.
 6. **No unrelated formatting churn.** Match the existing style: TypeScript, functional React components, shared CSS classes, no inline design system.
 

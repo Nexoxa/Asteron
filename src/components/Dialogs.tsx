@@ -138,10 +138,23 @@ function suggest(type: VizType, columns: Column[], prev: Partial<VizSpec>): Part
   const num = columns.filter((c) => c.type === 'number').map((c) => c.name);
   const dim = columns.filter((c) => c.type !== 'number').map((c) => c.name);
   const date = columns.filter((c) => c.type === 'date').map((c) => c.name);
+  const labelCols = columns.filter((c) => c.type === 'string').map((c) => c.name);
+  const categorical =
+    labelCols.find((c) => /task|activity|project|phase|name|label/i.test(c)) ??
+    labelCols.find((c) => /categor|segment|region|group|type|class|channel|product|city|state/i.test(c)) ??
+    labelCols.find((c) => !/id|date/i.test(c)) ??
+    labelCols[0] ??
+    dim[0];
   const lat = num.find((n) => /lat/i.test(n));
   const lon = num.find((n) => /lon|long/i.test(n));
   const base = { ...prev, type };
   switch (type) {
+    case 'gantt': {
+      const colorBy = labelCols.find((c) => c !== categorical && !/id/i.test(c)) ?? dim.find((c) => c !== categorical && c !== date[0] && c !== date[1]);
+      return { ...base, x: categorical, start: date[0], end: date[1], colorBy, y: undefined, sizeBy: undefined, agg: 'sum' };
+    }
+    case 'beeswarm':
+      return { ...base, x: categorical, y: num[0], colorBy: dim[1], sizeBy: undefined, agg: 'sum' };
     case 'map':
       return { ...base, x: lat ?? num[0], y: lon ?? num[1], colorBy: dim[0], sizeBy: num[0], agg: 'sum' };
     case 'kpi':
@@ -209,10 +222,11 @@ export function VizDialog({
 
   const catalog = VIZ_CATALOG.find((c) => c.type === draft.type);
   const numCols = columns.filter((c) => c.type === 'number').map((c) => c.name);
+  const dateCols = columns.filter((c) => c.type === 'date').map((c) => c.name);
   const allCols = columns.map((c) => c.name);
   const colType = (n?: string) => columns.find((c) => c.name === n)?.type;
   const needsX = !['parallel', 'kpi', 'gauge', 'table'].includes(draft.type);
-  const needsY = !['parallel', 'table'].includes(draft.type);
+  const needsY = !['parallel', 'table', 'gantt'].includes(draft.type);
   const xNumericRequired = ['scatter', 'scatter3d', 'bubble', 'map'].includes(draft.type);
 
   const errors = useMemo(() => {
@@ -224,6 +238,21 @@ export function VizDialog({
     if (draft.type === 'map' && (!draft.x || !draft.y)) out.push('Map needs numeric latitude and longitude columns.');
     if (draft.type === 'combo' && !draft.sizeBy) out.push('Combination charts need a line measure (Size by).');
     if (draft.type === 'scatter3d' && (!draft.sizeBy || colType(draft.sizeBy) !== 'number')) out.push('3D scatter needs a numeric Z measure.');
+    if (draft.type === 'gantt') {
+      if (!draft.start) out.push('Choose a start date column.');
+      else if (colType(draft.start) !== 'date') out.push('Start must be a date column.');
+      if (!draft.end) out.push('Choose an end date column.');
+      else if (colType(draft.end) !== 'date') out.push('End must be a date column.');
+      if (
+        draft.start &&
+        draft.end &&
+        colType(draft.start) === 'date' &&
+        colType(draft.end) === 'date' &&
+        Date.parse(draft.end) < Date.parse(draft.start)
+      ) {
+        out.push('End date must be on or after the start date.');
+      }
+    }
     return out;
   }, [draft, needsX, needsY, xNumericRequired]);
 
@@ -279,12 +308,14 @@ export function VizDialog({
               <span>Title</span>
               <input value={draft.title} onChange={(e) => set({ title: e.target.value })} />
             </label>
-            <label className="field">
-              <span>Aggregation</span>
-              <select value={draft.agg} onChange={(e) => set({ agg: e.target.value as Agg })}>
-                {AGGS.map((a) => <option key={a} value={a}>{a}</option>)}
-              </select>
-            </label>
+            {draft.type !== 'gantt' && (
+              <label className="field">
+                <span>Aggregation</span>
+                <select value={draft.agg} onChange={(e) => set({ agg: e.target.value as Agg })}>
+                  {AGGS.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>
+            )}
 
             {needsX && (
               <label className="field">
@@ -294,6 +325,25 @@ export function VizDialog({
                   {(xNumericRequired ? numCols : allCols).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
+            )}
+
+            {draft.type === 'gantt' && (
+              <>
+                <label className="field">
+                  <span>Start date</span>
+                  <select value={draft.start ?? ''} onChange={(e) => set({ start: e.target.value || undefined })}>
+                    <option value="">— none —</option>
+                    {dateCols.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>End date</span>
+                  <select value={draft.end ?? ''} onChange={(e) => set({ end: e.target.value || undefined })}>
+                    <option value="">— none —</option>
+                    {dateCols.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </label>
+              </>
             )}
 
             {needsY && (
@@ -311,7 +361,7 @@ export function VizDialog({
                 <span>Color by</span>
                 <select value={draft.colorBy ?? ''} onChange={(e) => set({ colorBy: e.target.value || undefined })}>
                   <option value="">— single color —</option>
-                  {allCols.filter((c) => c !== draft.x && c !== draft.y).map((c) => <option key={c} value={c}>{c}</option>)}
+                  {allCols.filter((c) => c !== draft.x && c !== draft.y && c !== draft.start && c !== draft.end).map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
             )}
@@ -427,8 +477,8 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.0</h3>
-          <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, a raw data table, calculated columns, details-on-demand, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-seven chart types driven by a shared in-memory aggregation engine.</p>
+          <h3>Asteron 2.1</h3>
+          <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, a raw data table, calculated columns, details-on-demand, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-nine chart types driven by a shared in-memory aggregation engine.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
           <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Custom GeoJSON basemap layers can be loaded, and maps zoom with the wheel and pan by dragging.</p>
           <p className="muted">Asteron is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by TIBCO Software Inc. or Cloud Software Group. Spotfire is a trademark of its owner; no Spotfire code or assets are included.</p>

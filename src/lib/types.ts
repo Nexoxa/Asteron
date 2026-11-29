@@ -17,6 +17,8 @@ export type VizType =
   | 'bar'
   | 'pareto'
   | 'donut'
+  | 'beeswarm'
+  | 'gantt'
   | 'combo'
   | 'line'
   | 'area'
@@ -53,6 +55,8 @@ export type VizSpec = {
   title: string;
   x?: string;
   y?: string;
+  start?: string;
+  end?: string;
   colorBy?: string;
   sizeBy?: string;
   panelBy?: string;

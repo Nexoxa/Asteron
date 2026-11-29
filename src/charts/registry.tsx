@@ -4,6 +4,8 @@ import Scatter from './Scatter';
 import Scatter3D from './Scatter3D';
 import Bar from './Bar';
 import Pareto from './Pareto';
+import Beeswarm from './Beeswarm';
+import Gantt from './Gantt';
 import LineChart from './LineChart';
 import Pie from './Pie';
 import Treemap from './Treemap';
@@ -32,6 +34,8 @@ export const CHART_COMPONENTS: Record<VizType, ComponentType<ChartProps>> = {
   bar: Bar,
   pareto: Pareto,
   donut: Pie,
+  beeswarm: Beeswarm,
+  gantt: Gantt,
   combo: Combo,
   line: LineChart,
   area: LineChart,
@@ -58,8 +62,8 @@ export const CHART_COMPONENTS: Record<VizType, ComponentType<ChartProps>> = {
 export type VizMeta = {
   type: VizType;
   label: string;
-  group: 'Comparison' | 'Trend' | 'Distribution' | 'Part-to-whole' | 'Relationship' | 'Table' | 'Geo' | 'Indicator';
-  roles: ('x' | 'y' | 'colorBy' | 'sizeBy' | 'panelBy')[];
+  group: 'Comparison' | 'Trend' | 'Distribution' | 'Part-to-whole' | 'Relationship' | 'Table' | 'Geo' | 'Indicator' | 'Timeline';
+  roles: ('x' | 'y' | 'start' | 'end' | 'colorBy' | 'sizeBy' | 'panelBy')[];
   xKind?: 'number' | 'string' | 'date' | 'any';
   yKind?: 'number' | 'any';
 };
@@ -67,6 +71,7 @@ export type VizMeta = {
 export const VIZ_CATALOG: VizMeta[] = [
   { type: 'bar', label: 'Bar / column', group: 'Comparison', roles: ['x', 'y', 'colorBy'] },
   { type: 'pareto', label: 'Pareto', group: 'Comparison', roles: ['x', 'y'] },
+  { type: 'beeswarm', label: 'Beeswarm', group: 'Distribution', roles: ['x', 'y', 'colorBy'] },
   { type: 'crosstable', label: 'Cross table', group: 'Table', roles: ['x', 'y', 'colorBy'] },
   { type: 'table', label: 'Table', group: 'Table', roles: [] },
   { type: 'line', label: 'Line', group: 'Trend', roles: ['x', 'y', 'colorBy'] },
@@ -80,6 +85,7 @@ export const VIZ_CATALOG: VizMeta[] = [
   { type: 'trellis', label: 'Trellis', group: 'Distribution', roles: ['x', 'y', 'colorBy', 'panelBy'] },
   { type: 'pie', label: 'Pie', group: 'Part-to-whole', roles: ['x', 'y'] },
   { type: 'donut', label: 'Donut', group: 'Part-to-whole', roles: ['x', 'y'] },
+  { type: 'gantt', label: 'Gantt', group: 'Timeline', roles: ['x', 'start', 'end', 'colorBy'] },
   { type: 'pie3d', label: '3D pie', group: 'Part-to-whole', roles: ['x', 'y'] },
   { type: 'bar3d', label: '3D bar', group: 'Comparison', roles: ['x', 'y'] },
   { type: 'graphicaltable', label: 'Graphical table', group: 'Table', roles: ['x', 'y'] },

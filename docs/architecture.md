@@ -24,7 +24,7 @@ Asteron is a local-first analytical workspace. The browser and Electron builds s
 │  App state ── pages ── visual specs ── filters ── marking      │
 │      │                                                         │
 │      ├── selectors: applyFilters, aggregation, formulas        │
-│      ├── chart registry: 27 renderers + shared primitives       │
+│      ├── chart registry: 29 renderers + shared primitives       │
 │      ├── panels: filters / data / details / dialogs            │
 │      └── persistence: .asteron JSON (schema version 5)          │
 └───────────────────────────────────────────────────────────────┘

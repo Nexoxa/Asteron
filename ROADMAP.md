@@ -6,13 +6,13 @@ Asteron is developed issue by issue from the [feature inventory](docs/feature-in
 
 **Foundation — usable local analytics**
 
-- 27 visualization types, multi-page dashboards, text areas and 12-column layouts.
+- 29 visualization types, multi-page dashboards, text areas and 12-column layouts.
 - CSV/TSV/JSON import, paste and HTTP endpoints, GeoJSON map layers.
 - Type inference, calculated columns, formulas, filters, marking, details-on-demand, bookmarks, undo/redo.
 - Portable `.asteron` documents plus Electron desktop packaging and `.dxp` migration.
 - Offline maps with bundled boundaries and synthetic sample analyses.
 
-The 2.0.0 release establishes the open-source project, issue backlog and native identity. The focus now shifts from breadth to depth.
+The 2.1.0 release establishes the open-source project, issue backlog, native identity and a tested core engine. The focus now shifts from breadth to depth.
 
 ## Next: Core analytics
 

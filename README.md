@@ -13,13 +13,13 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.0.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.1.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
 | Area | Available now |
 | --- | --- |
-| **Visuals** | 27 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI and gauge |
+| **Visuals** | 29 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI, gauge, beeswarm and Gantt |
 | **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, four synthetic datasets, custom GeoJSON map layers |
 | **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional functions), global filters and column profiling |
 | **Interaction** | Cross-visual marking, details-on-demand, drill panels, bookmarks, undo/redo, Find, editing/viewing modes |
@@ -73,7 +73,7 @@ Earlier builds used the `.dxp` suffix. Asteron still opens those documents throu
 │ Electron (native menus, file dialogs, file association)     │
 ├─────────────────────────────────────────────────────────────┤
 │ React workspace: pages, filters, marking, bookmarks          │
-│  ├─ src/charts/     27 renderers + registry                  │
+│  ├─ src/charts/     29 renderers + registry                  │
 │  ├─ src/components/ filter, data, details, dialogs           │
 │  └─ src/lib/        data engine, formulas, aggregation, geo  │
 ├─────────────────────────────────────────────────────────────┤
@@ -120,11 +120,12 @@ npm run issues:sync -- --refresh       # update generated bodies on existing iss
 ## Development checks
 
 ```bash
+npm test
 npm run build
 npm run desktop:smoke
 ```
 
-The build runs `tsc --noEmit` followed by a Vite production bundle. CI runs the same build on every push and pull request.
+The test suite runs on Vitest. The build runs `tsc --noEmit` followed by a Vite production bundle. CI runs the tests and build on every push and pull request.
 
 ## Contributing
 
