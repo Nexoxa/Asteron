@@ -9,6 +9,7 @@ import MenuBar, { type MenuDef } from './components/MenuBar';
 import FilterPanel from './components/FilterPanel';
 import DataPanel from './components/DataPanel';
 import DetailsPanel from './components/DetailsPanel';
+import StatisticsPanel from './components/StatisticsPanel';
 import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
@@ -548,6 +549,13 @@ export default function App() {
         >
           ▦ Details {marked.size ? `(${marked.size.toLocaleString()})` : ''}
         </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'stats' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('stats'); }}
+          title="Descriptive statistics and correlation"
+        >
+          ∑ Stats
+        </button>
         <button className="tbtn" onClick={resetFilters}>⟲ Reset filters</button>
         {marked.size > 0 && (
           <button className="marking-chip" onClick={() => setMarked(new Set())} title="Clear marking">
@@ -626,6 +634,13 @@ export default function App() {
           >
             ▦
           </button>
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'stats' ? 'on' : ''}`}
+            title="Statistics"
+            onClick={() => { setShowFilters(true); setSideTab('stats'); }}
+          >
+            ∑
+          </button>
           <span className="rail-sep" />
           <button className="rail-btn" title="Bookmarks" onClick={() => setBookmarkOpen((v) => !v)}>◈</button>
         </nav>
@@ -680,11 +695,18 @@ export default function App() {
             onAddColumn={() => setDialog({ kind: 'calc' })}
             onRemoveColumn={removeCalculatedColumn}
           />
-        ) : (
+        ) : sideTab === 'details' ? (
           <DetailsPanel
             rows={filtered}
             columns={dataset.columns}
             marked={marked}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+          />
+        ) : (
+          <StatisticsPanel
+            rows={filtered}
+            columns={dataset.columns}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />

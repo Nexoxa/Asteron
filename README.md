@@ -7,13 +7,13 @@
 **Open-source, local-first visual analytics and data science workspace.** Explore data, build multi-page analytical applications, and keep every analysis as a portable, inspectable document.
 
 [![CI](https://github.com/Nexoxa/Asteron/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexoxa/Asteron/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ba3ae.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-2ba3ae.svg)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/Nexoxa/Asteron)](https://github.com/Nexoxa/Asteron/issues)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.1.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.2.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -22,13 +22,14 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Visuals** | 29 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI, gauge, beeswarm and Gantt |
 | **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, four synthetic datasets, custom GeoJSON map layers |
 | **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional functions), global filters and column profiling |
+| **Statistics** | Descriptive statistics on the filtered selection — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships |
 | **Interaction** | Cross-visual marking, details-on-demand, drill panels, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, page navigation and a 12-column layout |
 | **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, continuous color, pan/zoom and custom GeoJSON |
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers and bookmarks. Earlier `.dxp` documents open for migration |
 
-Asteron does **not** yet ship database connectors, Excel import, joins/pivots, statistical tests, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
+Asteron does **not** yet ship database connectors, Excel import, joins/pivots, inferential statistical tests, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
 
 ## Quick start
 
@@ -135,6 +136,6 @@ Security reports go through the private process in [SECURITY.md](SECURITY.md), n
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright © 2026 Nexoxa and Asteron contributors.
+Released under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). Copyright © 2026 Nexoxa and Asteron contributors.
 
-Asteron is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by TIBCO Software Inc. or Cloud Software Group. Spotfire is a trademark of its owner; no Spotfire code or assets are included. Mentions of Spotfire in the capability inventory describe the analytical category Asteron competes in, not a compatibility guarantee.
+The AGPL is a strong copyleft license, chosen so the project cannot be taken private. Anyone who distributes Asteron, or runs a modified version as a network service, must publish the complete corresponding source of that version under the same terms. Forks, hosted derivatives and embedded copies therefore stay open instead of becoming closed products. Inbound contributions are accepted under the same license, as described in [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -35,7 +35,7 @@ Exit signal: a user can load two files, join them, reshape, analyze, mark, save 
 - Hypothesis tests and regression diagnostics with assumptions and effect sizes shown.
 - Time-series exploration and forecasting.
 - Model training, validation, comparison and scoring with reproducibility metadata.
-- Python/R/TERR-style data-function boundary with explicit inputs, outputs and sandboxing.
+- Python/R-style data-function boundary with explicit inputs, outputs and sandboxing.
 - Statistical process control, reliability and process-capability workflows.
 
 Exit signal: a quality engineer can run a defensible analysis and export its method, assumptions and results.
@@ -75,7 +75,7 @@ Exit signal: an operator can move from an alert to a reviewed, reproducible anal
 
 ## Non-goals
 
-- Binary compatibility with proprietary Spotfire `.dxp` internals or Spotfire extensions.
+- Binary compatibility with third-party proprietary analysis-file internals or their extension formats.
 - Reproducing vendor-specific licensing, edition enforcement or proprietary algorithms.
 - A hosted data warehouse. Asteron analyzes data; it does not replace the system of record.
 

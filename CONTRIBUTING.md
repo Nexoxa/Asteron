@@ -78,4 +78,4 @@ The sync is idempotent by issue title. New capability issues need an explicit su
 
 ## Licensing
 
-By contributing, you agree that your contribution is licensed under the [MIT License](LICENSE) and that you have the right to submit it. Do not paste code, assets or data from proprietary products, customer systems or sources whose license is incompatible with MIT.
+By contributing, you agree that your contribution is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE) and that you have the right to submit it. Do not paste code, assets or data from proprietary products, customer systems or sources whose license is incompatible with the AGPL.

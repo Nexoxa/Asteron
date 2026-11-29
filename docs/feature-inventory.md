@@ -64,8 +64,8 @@ Asteron must bring heterogeneous data into one analytical environment without fo
 - [ ] Plain text and fixed-width files
 - [ ] JSON documents and NDJSON record streams
 - [ ] XML documents through mapping workflows
-- [ ] Spotfire Binary Data Format (SBDF) interchange
-- [ ] Spotfire Text Data Format (STDF) interchange
+- [ ] Binary columnar data format (SBDF) interchange
+- [ ] Text data format (STDF) interchange
 - [ ] SAS datasets
 - [ ] Microsoft Access databases
 - [ ] ESRI Shapefiles and GeoJSON
@@ -699,7 +699,7 @@ The data science layer extends Asteron beyond descriptive analytics with supervi
 
 - [ ] Python integration
 - [ ] R integration
-- [ ] TIBCO Enterprise Runtime for R (TERR) compatibility
+- [ ] Enterprise R runtime compatibility
 - [ ] Statistical scripts
 - [ ] Custom analytical functions
 - [ ] External machine learning libraries
@@ -1085,7 +1085,7 @@ Automation should make analyses repeatable without hiding what changed. Asteron 
 - [ ] Execute data functions
 - [ ] Run Python scripts
 - [ ] Run R scripts
-- [ ] Execute TERR scripts
+- [ ] Execute enterprise R scripts
 - [ ] Trigger analytical calculations
 - [ ] Run automated model workflows
 - [ ] Execute reusable analysis procedures
@@ -1345,7 +1345,7 @@ Asteron is a platform, not a sealed application. Stable APIs, a typed SDK and a 
 
 - [ ] Python scripts
 - [ ] R scripts
-- [ ] TERR scripts
+- [ ] Enterprise R scripts
 - [ ] IronPython scripting in supported environments
 - [ ] JavaScript integration in supported text-area and extension workflows
 - [ ] Custom expressions
@@ -1406,7 +1406,7 @@ Asteron Enterprise is designed for centralized operation: identity, policy, serv
 - [ ] Automation services
 - [ ] Python analytical services
 - [ ] R analytical services
-- [ ] TERR analytical services
+- [ ] Enterprise R analytical services
 - [ ] Identity management integration
 - [ ] Load balancing
 - [ ] Logging infrastructure

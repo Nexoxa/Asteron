@@ -13,6 +13,21 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.2.0] — 2026-11-29
+
+### Added
+
+- Statistics panel: descriptive statistics for any numeric column of the filtered selection — count, missing, sum, mean, median, mode, minimum, maximum, range, quartiles, interquartile range, sample variance, standard deviation, standard error, skewness and kurtosis.
+- Frequency distribution and cumulative distribution view for the selected column.
+- Pearson correlation matrix with ranked strongest relationships, computed per column pair on rows where both values are present.
+- `src/lib/stats.ts` with a Vitest suite covering central tendency, percentile interpolation, sample variance, moment skewness and kurtosis, bimodal detection, distribution bins and correlation edge cases.
+
+### Changed
+
+- Relicensed the project from MIT to the **GNU Affero General Public License v3.0 or later** so distributed or hosted derivatives must publish their source.
+- Removed third-party product names and trademark disclaimers from the documentation and the in-app About text.
+- Version bumped to 2.2.0.
+
 ## [2.1.0] — 2026-11-29
 
 ### Added
@@ -38,7 +53,7 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 
 ### Changed
 
-- Renamed the project and application from Spotfire Studio to **Asteron**.
+- Renamed the project and application to **Asteron**.
 - New native analysis format: `.asteron`. Earlier `.dxp` documents still open for migration; saving writes `.asteron`.
 - Updated Electron application id, window title, installer name, file association and desktop smoke checks.
 - Replaced the README with project documentation focused on the open-source roadmap and current capability status.
@@ -58,7 +73,8 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Electron desktop shell with native file dialogs, Windows installer and `.dxp` file association.
 - Bundled offline map geometry and synthetic sample analyses.
 
-[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.2.0
 [2.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.0.0
 [1.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v1.1.0
