@@ -1,62 +1,49 @@
 import { useMemo, useState } from 'react';
-import type { Column, Dataset, SideTab } from '../lib/types';
+import type { Dataset, SideTab } from '../lib/types';
+import { datasetQuality, profileColumn } from '../lib/profile';
+import { frequency, numericValues } from '../lib/stats';
+import { buildLineage } from '../lib/lineage';
 import SideTabs from './SideTabs';
 
 type Props = {
   dataset: Dataset;
   editing: boolean;
+  filterCount?: number;
   onTab: (tab: SideTab) => void;
   onClose: () => void;
   onAddColumn: () => void;
   onRemoveColumn: (name: string) => void;
 };
 
-function numberText(value: number) {
-  if (!Number.isFinite(value)) return '—';
+/** Equal-width bins scaled to the tallest bin, for the column detail view. */
+function numericDistribution(rows: Dataset['rows'], name: string) {
+  const bins = frequency(numericValues(rows, name), 6);
+  const max = Math.max(1, ...bins.map((bin) => bin.count));
+  return bins.map((bin) => ({ label: bin.label, count: bin.count, width: (bin.count / max) * 100 }));
+}
+
+function numberText(value: number | undefined) {
+  if (value === undefined || !Number.isFinite(value)) return '—';
   const abs = Math.abs(value);
   if (abs >= 1000) return value.toLocaleString('en-US', { maximumFractionDigits: 0 });
   return String(Math.round(value * 100) / 100);
 }
 
-function profile(column: Column, dataset: Dataset) {
-  let empty = 0;
-  let min = Infinity;
-  let max = -Infinity;
-  const distinct = new Set<string>();
-  for (const row of dataset.rows) {
-    const value = row[column.name];
-    if (value === null || value === undefined || value === '') {
-      empty++;
-      continue;
-    }
-    if (column.type === 'number') {
-      const n = Number(value);
-      if (Number.isFinite(n)) {
-        min = Math.min(min, n);
-        max = Math.max(max, n);
-      }
-    } else {
-      distinct.add(String(value));
-    }
-  }
-  if (column.type === 'number') {
-    return `${numberText(min)} – ${numberText(max)} · ${empty.toLocaleString()} empty`;
-  }
-  if (column.type === 'date') {
-    const dates = Array.from(distinct).sort();
-    return `${dates[0]?.slice(0, 10) ?? '—'} – ${dates[dates.length - 1]?.slice(0, 10) ?? '—'} · ${empty.toLocaleString()} empty`;
-  }
-  return `${distinct.size.toLocaleString()} distinct · ${empty.toLocaleString()} empty`;
-}
-
-export default function DataPanel({ dataset, editing, onTab, onClose, onAddColumn, onRemoveColumn }: Props) {
+export default function DataPanel({ dataset, editing, filterCount = 0, onTab, onClose, onAddColumn, onRemoveColumn }: Props) {
   const [query, setQuery] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [showLineage, setShowLineage] = useState(true);
 
-  const profiles = useMemo(
-    () => Object.fromEntries(dataset.columns.map((column) => [column.name, profile(column, dataset)])),
-    [dataset]
-  );
+  const numeric = useMemo(() => dataset.columns.filter((column) => column.type === 'number'), [dataset.columns]);
+  const profiles = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof profileColumn>>();
+    for (const column of dataset.columns) map.set(column.name, profileColumn(dataset.rows, column, numeric));
+    return map;
+  }, [dataset, numeric]);
+  const quality = useMemo(() => datasetQuality(dataset.rows, dataset.columns), [dataset]);
+  const lineage = useMemo(() => buildLineage(dataset, filterCount), [dataset, filterCount]);
+
   const columns = dataset.columns.filter((column) => column.name.toLowerCase().includes(query.toLowerCase()));
   const calculated = dataset.columns.filter((column) => column.calculated).length;
 
@@ -68,6 +55,12 @@ export default function DataPanel({ dataset, editing, onTab, onClose, onAddColum
         <span className="fp-count">{dataset.rows.length.toLocaleString()} rows · {dataset.columns.length} columns</span>
       </div>
       <div className="fp-body">
+        <div className="data-quality" title={quality.issues.length ? quality.issues.join('\n') : 'No completeness or duplication issues detected'}>
+          <span className="dq-score">Quality {quality.score}</span>
+          <span className="dq-meta">
+            {(100 - quality.completeness).toFixed(1)}% empty · {quality.duplicates.toLocaleString()} dup
+          </span>
+        </div>
         <div className="data-actions">
           <input className="fp-search" placeholder="Search columns" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button
@@ -81,35 +74,120 @@ export default function DataPanel({ dataset, editing, onTab, onClose, onAddColum
           <span>{dataset.name}</span>
           <span>{calculated ? `${calculated} calculated` : 'source columns only'}</span>
         </div>
-        {columns.map((column) => (
-          <div className="data-col" key={column.name}>
-            <div className="data-col-top">
-              <span className="data-col-name" title={column.name}>{column.name}</span>
-              {column.calculated && <span className="data-calc" title="Calculated column">ƒ</span>}
-              <span className={`data-type ${column.type}`}>{column.type}</span>
+        {columns.map((column) => {
+          const profile = profiles.get(column.name)!;
+          const open = expanded === column.name;
+          return (
+            <div className={`data-col ${open ? 'open' : ''}`} key={column.name}>
+              <div className="data-col-top">
+                <button
+                  className="data-expand"
+                  onClick={() => setExpanded(open ? null : column.name)}
+                  title={open ? 'Hide profile' : 'Show value distribution, outliers and relationships'}
+                  aria-expanded={open}
+                >
+                  {open ? '▾' : '▸'}
+                </button>
+                <span className="data-col-name" title={column.name}>{column.name}</span>
+                {column.calculated && <span className="data-calc" title="Calculated column">ƒ</span>}
+                <span className={`data-type ${column.type}`}>{column.type}</span>
+              </div>
+              {column.calculated && column.formula && <div className="data-formula">{column.formula}</div>}
+              <div className="data-profile">
+                {profile.rangeLabel}
+                {profile.missing > 0 ? ` · ${profile.missing.toLocaleString()} empty` : ' · complete'}
+              </div>
+              {open && (
+                <div className="data-detail">
+                  <div className="data-detail-grid">
+                    <span>Distinct</span><b>{profile.unique.toLocaleString()}</b>
+                    <span>Missing</span><b>{profile.missing.toLocaleString()} ({profile.missingPct.toFixed(1)}%)</b>
+                    {profile.type === 'number' && <><span>Mean</span><b>{numberText(profile.mean)}</b></>}
+                    {profile.type === 'number' && <><span>Median</span><b>{numberText(profile.median)}</b></>}
+                    {profile.type === 'number' && <><span>Q1 – Q3</span><b>{numberText(profile.q1)} – {numberText(profile.q3)}</b></>}
+                    {profile.type === 'number' && <><span>Outliers</span><b>{profile.outliers.toLocaleString()}</b></>}
+                    {profile.strongest && (
+                      <>
+                        <span>Strongest link</span>
+                        <b title={`Pearson r = ${profile.strongest.r.toFixed(3)}`}>
+                          {profile.strongest.column} ({profile.strongest.r.toFixed(2)})
+                        </b>
+                      </>
+                    )}
+                  </div>
+                  <div className="data-detail-head">
+                    {profile.type === 'number' ? 'Distribution' : 'Most frequent values'}
+                  </div>
+                  <div className="data-top">
+                    {profile.type === 'number'
+                      ? numericDistribution(dataset.rows, column.name).map((bin) => (
+                          <div
+                            className="data-top-row"
+                            key={bin.label}
+                            title={`${bin.count.toLocaleString()} rows in ${bin.label}`}
+                          >
+                            <span className="data-top-label">{bin.label}</span>
+                            <span className="data-top-track">
+                              <span className="data-top-fill" style={{ width: `${bin.width}%` }} />
+                            </span>
+                            <span className="data-top-count">{bin.count.toLocaleString()}</span>
+                          </div>
+                        ))
+                      : profile.topValues.map((entry) => (
+                          <div className="data-top-row" key={entry.value} title={`${entry.count.toLocaleString()} rows · ${entry.pct.toFixed(1)}%`}>
+                            <span className="data-top-label">{entry.value.length > 18 ? `${entry.value.slice(0, 17)}…` : entry.value}</span>
+                            <span className="data-top-track">
+                              <span className="data-top-fill" style={{ width: `${Math.max(2, entry.pct)}%` }} />
+                            </span>
+                            <span className="data-top-count">{entry.count.toLocaleString()}</span>
+                          </div>
+                        ))}
+                  </div>
+                </div>
+              )}
+              {column.calculated && editing && (
+                <button
+                  className={`data-remove ${confirming === column.name ? 'confirm' : ''}`}
+                  onClick={() => {
+                    if (confirming === column.name) {
+                      onRemoveColumn(column.name);
+                      setConfirming(null);
+                    } else {
+                      setConfirming(column.name);
+                    }
+                  }}
+                  onBlur={() => setConfirming((current) => (current === column.name ? null : current))}
+                >
+                  {confirming === column.name ? 'Confirm remove' : 'Remove'}
+                </button>
+              )}
             </div>
-            {column.calculated && column.formula && <div className="data-formula">{column.formula}</div>}
-            <div className="data-profile">{profiles[column.name]}</div>
-            {column.calculated && editing && (
-              <button
-                className={`data-remove ${confirming === column.name ? 'confirm' : ''}`}
-                onClick={() => {
-                  if (confirming === column.name) {
-                    onRemoveColumn(column.name);
-                    setConfirming(null);
-                  } else {
-                    setConfirming(column.name);
-                  }
-                }}
-                onBlur={() => setConfirming((current) => (current === column.name ? null : current))}
-              >
-                {confirming === column.name ? 'Confirm remove' : 'Remove'}
-              </button>
-            )}
-          </div>
-        ))}
+          );
+        })}
         {!columns.length && <div className="data-empty">No columns match “{query}”.</div>}
-        <div className="fp-note">Calculated columns are stored with the analysis and can be used anywhere a source column can.</div>
+
+        <div className="lineage">
+          <button className="lineage-head" onClick={() => setShowLineage((value) => !value)} aria-expanded={showLineage}>
+            <span className="lineage-caret">{showLineage ? '▾' : '▸'}</span>
+            Lineage
+            <span className="lineage-count">{lineage.steps.length} step{lineage.steps.length === 1 ? '' : 's'}</span>
+          </button>
+          {showLineage && (
+            <ol className="lineage-steps">
+              {lineage.steps.map((step) => (
+                <li key={step.id} className={`lineage-step ${step.kind}`}>
+                  <span className="lineage-label">{step.label}</span>
+                  <span className="lineage-detail">{step.detail}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="fp-note">
+            Preparation steps are derived from the analysis document itself: the source table, each calculated column with its
+            formula, and any active filters. Reopening an <code>.asteron</code> file re-derives every column from these stored
+            formulas, so the history is reproducible rather than a separate log.
+          </div>
+        </div>
       </div>
     </aside>
   );

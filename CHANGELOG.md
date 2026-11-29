@@ -21,6 +21,9 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Frequency distribution and cumulative distribution view for the selected column.
 - Pearson correlation matrix with ranked strongest relationships, computed per column pair on rows where both values are present.
 - `src/lib/stats.ts` with a Vitest suite covering central tendency, percentile interpolation, sample variance, moment skewness and kurtosis, bimodal detection, distribution bins and correlation edge cases.
+- Data profiling in the Data panel: dataset quality score, empty cells, duplicate records, and expandable per-column detail with distinct counts, mean/median, quartiles, IQR outliers, strongest linear relationship and a binned distribution.
+- Preparation lineage: an ordered source → calculated-column → filter view derived from the analysis document, so the stored formulas are the reproducible history.
+- `src/lib/profile.ts` and `src/lib/lineage.ts` with their own Vitest suites.
 
 ### Changed
 

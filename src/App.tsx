@@ -690,6 +690,7 @@ export default function App() {
           <DataPanel
             dataset={dataset}
             editing={editing}
+            filterCount={filterCount}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
             onAddColumn={() => setDialog({ kind: 'calc' })}
