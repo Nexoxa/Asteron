@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Column, Dataset, ReferenceLine, VizSpec, VizType, Agg } from '../lib/types';
+import { parseDrillPath } from '../lib/drill';
+import { JOIN_LABELS, joinDatasets, type JoinType } from '../lib/join';
 import { VIZ_CATALOG } from '../charts/registry';
 import { SAMPLES, buildDataset } from '../lib/data';
 import { parseCSV, parseJSONRecords } from '../lib/csv';
@@ -127,6 +129,152 @@ Accept: text/csv, application/json`}</pre>
 }
 
 /* ------------------------------------------------------------------ */
+/* join reference table                                                */
+/* ------------------------------------------------------------------ */
+
+export function JoinDialog({ dataset, onJoin, onClose }: { dataset: Dataset; onJoin: (ds: Dataset) => void; onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [right, setRight] = useState<Dataset | null>(null);
+  const [error, setError] = useState('');
+  const [type, setType] = useState<JoinType>('left');
+  const [leftKey, setLeftKey] = useState(() => dataset.columns.find((c) => /region|key|id|code|categor|name/i.test(c.name))?.name ?? dataset.columns[0]?.name ?? '');
+  const [rightKey, setRightKey] = useState('');
+
+  const useText = (source: string, label: string) => {
+    try {
+      const trimmed = source.trim();
+      const ds = trimmed.startsWith('[') || trimmed.startsWith('{') ? parseJSONRecords(trimmed, label) : parseCSV(source, label);
+      setRight(ds);
+      setError('');
+      const common = ds.columns.find((column) => dataset.columns.some((left) => left.name === column.name));
+      setRightKey(common?.name ?? ds.columns[0]?.name ?? '');
+      if (common) setLeftKey(common.name);
+    } catch (e: any) {
+      setRight(null);
+      setError(e?.message ?? 'Could not parse the reference table.');
+    }
+  };
+
+  const result = useMemo(() => {
+    if (!right || !leftKey || !rightKey) return null;
+    try {
+      return joinDatasets(dataset, right, { type, leftKey, rightKey });
+    } catch (e: any) {
+      return { error: e?.message ?? 'The tables could not be joined.' } as const;
+    }
+  }, [dataset, right, type, leftKey, rightKey]);
+
+  const failed = result && 'error' in result ? result.error : '';
+  const joined = result && !('error' in result) ? result : null;
+  const shownColumns = joined ? joined.columns.slice(0, 9) : [];
+
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal wide">
+        <div className="modal-head">
+          <span>Join tables</span>
+          <button className="icon-btn" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          <p className="muted">
+            Load a reference table and match it to <strong>{dataset.name}</strong> on a shared key. Keys are compared
+            after trimming and case folding, so “East”, “ east ” and “EAST” match.
+          </p>
+          <div className="join-source">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              spellCheck={false}
+              placeholder={'Region,Manager,Target\nEast,Alice Chen,420000\nWest,Bob Ortiz,460000'}
+            />
+            <div className="join-source-actions">
+              <button className="tbtn primary" disabled={!text.trim()} onClick={() => useText(text, 'Reference table')}>Use pasted CSV</button>
+              <label className="tbtn file-btn">
+                Upload CSV / JSON
+                <input
+                  type="file"
+                  accept=".csv,.tsv,.txt,.json,text/csv,application/json"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => useText(String(reader.result ?? ''), file.name.replace(/\.[^.]+$/, ''));
+                    reader.onerror = () => setError('The file could not be read.');
+                    reader.readAsText(file);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {right && (
+            <div className="field-grid">
+              <label className="field">
+                <span>Join type</span>
+                <select value={type} onChange={(e) => setType(e.target.value as JoinType)}>
+                  {(Object.keys(JOIN_LABELS) as JoinType[]).map((key) => <option key={key} value={key}>{JOIN_LABELS[key]}</option>)}
+                </select>
+              </label>
+              <label className="field">
+                <span>{dataset.name} key</span>
+                <select value={leftKey} onChange={(e) => setLeftKey(e.target.value)}>
+                  {dataset.columns.map((column) => <option key={column.name} value={column.name}>{column.name}</option>)}
+                </select>
+              </label>
+              <label className="field">
+                <span>{right.name} key</span>
+                <select value={rightKey} onChange={(e) => setRightKey(e.target.value)}>
+                  {right.columns.map((column) => <option key={column.name} value={column.name}>{column.name}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {error && <div className="dialog-error">{error}</div>}
+          {failed && <div className="dialog-error">{failed}</div>}
+
+          {joined && (
+            <div className="join-preview">
+              <div className="join-stats">
+                <span><strong>{joined.stats.leftRows.toLocaleString()}</strong> left</span>
+                <span><strong>{joined.stats.rightRows.toLocaleString()}</strong> right</span>
+                <span><strong>{joined.stats.matchedPairs.toLocaleString()}</strong> result rows</span>
+                <span><strong>{joined.stats.matchedLeft.toLocaleString()}</strong> matched</span>
+                <span><strong>{joined.stats.unmatchedLeft.toLocaleString()}</strong> unmatched left</span>
+                <span><strong>{joined.stats.unmatchedRight.toLocaleString()}</strong> unmatched right</span>
+              </div>
+              {joined.warnings.map((warning) => <div className="join-warn" key={warning}>{warning}</div>)}
+              <div className="join-table-wrap">
+                <table className="mini-table">
+                  <thead>
+                    <tr>{shownColumns.map((column) => <th key={column.name}>{column.name}</th>)}{joined.columns.length > shownColumns.length && <th>…</th>}</tr>
+                  </thead>
+                  <tbody>
+                    {joined.rows.slice(0, 5).map((row) => (
+                      <tr key={row.__id}>
+                        {shownColumns.map((column) => <td key={column.name}>{row[column.name] === null || row[column.name] === undefined ? <span className="muted">null</span> : String(row[column.name])}</td>)}
+                        {joined.columns.length > shownColumns.length && <td className="muted">…</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="modal-foot">
+          <span className="muted">{joined ? `${joined.columns.length} columns · ${joined.rows.length.toLocaleString()} rows` : 'No reference table loaded yet'}</span>
+          <button className="tbtn" onClick={onClose}>Cancel</button>
+          <button className="tbtn primary" disabled={!joined || !joined.rows.length} onClick={() => joined && onJoin(joined.dataset)}>
+            Apply join
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* visualization properties                                            */
 /* ------------------------------------------------------------------ */
 
@@ -231,6 +379,7 @@ export function VizDialog({
       ...suggest('bar', columns, {}),
     } as VizSpec)
   );
+  const [drillText, setDrillText] = useState(() => (initial?.drillPath ?? []).join(' > '));
 
   const catalog = VIZ_CATALOG.find((c) => c.type === draft.type);
   const numCols = columns.filter((c) => c.type === 'number').map((c) => c.name);
@@ -239,6 +388,7 @@ export function VizDialog({
   const colType = (n?: string) => columns.find((c) => c.name === n)?.type;
   const needsX = !['parallel', 'kpi', 'gauge', 'table'].includes(draft.type);
   const needsY = !['parallel', 'table', 'gantt'].includes(draft.type);
+  const drillPath = parseDrillPath(drillText, columns.map((column) => column.name));
   const xNumericRequired = ['scatter', 'scatter3d', 'bubble', 'map'].includes(draft.type);
 
   const errors = useMemo(() => {
@@ -249,6 +399,9 @@ export function VizDialog({
     if (needsY && draft.y && colType(draft.y) !== 'number' && draft.agg !== 'count' && draft.type !== 'network') out.push('Y must be a numeric column.');
     if (draft.type === 'map' && (!draft.x || !draft.y)) out.push('Map needs numeric latitude and longitude columns.');
     if (draft.type === 'combo' && !draft.sizeBy) out.push('Combination charts need a line measure (Size by).');
+    if (draft.clickAction === 'drill' && drillPath.length < 2) {
+      out.push('Drill down needs at least two known columns in the drill-down order, e.g. Category > Sub-Category.');
+    }
     if (draft.type === 'scatter3d' && (!draft.sizeBy || colType(draft.sizeBy) !== 'number')) out.push('3D scatter needs a numeric Z measure.');
     if (draft.type === 'gantt') {
       if (!draft.start) out.push('Choose a start date column.');
@@ -388,6 +541,30 @@ export function VizDialog({
               </label>
             )}
 
+            {needsX && (
+              <>
+                <label className="field">
+                  <span>Drill-down order</span>
+                  <input
+                    value={drillText}
+                    onChange={(e) => setDrillText(e.target.value)}
+                    placeholder="Category > Sub-Category > Product"
+                  />
+                </label>
+                <label className="field">
+                  <span>On click</span>
+                  <select
+                    value={draft.clickAction ?? 'mark'}
+                    onChange={(e) => set({ clickAction: e.target.value as VizSpec['clickAction'] })}
+                  >
+                    <option value="mark">Mark rows</option>
+                    <option value="drill">Drill down</option>
+                    <option value="drillthrough">Drill through to details</option>
+                  </select>
+                </label>
+              </>
+            )}
+
             {catalog?.roles.includes('sizeBy') && (
               <label className="field">
                 <span>
@@ -467,7 +644,7 @@ export function VizDialog({
         <div className="modal-foot">
           <span className="muted">{draft.type === 'parallel' ? 'Uses every numeric column (up to 7).' : 'Columns update live as filters change.'}</span>
           <button className="tbtn" onClick={onClose}>Cancel</button>
-          <button className="tbtn primary" disabled={!!errors.length} onClick={() => onSave({ ...draft, title: draft.title.trim() || catalog?.label || 'Visualization' })}>
+          <button className="tbtn primary" disabled={!!errors.length} onClick={() => onSave({ ...draft, drillPath: drillPath.length ? drillPath : undefined, title: draft.title.trim() || catalog?.label || 'Visualization' })}>
             {initial ? 'Apply' : 'Add visualization'}
           </button>
         </div>
@@ -489,8 +666,8 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.2</h3>
-          <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, a raw data table, calculated columns, details-on-demand, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-nine chart types driven by a shared in-memory aggregation engine.</p>
+          <h3>Asteron 2.3</h3>
+          <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, drill-down hierarchies with breadcrumbs, drill-through into the details table, a raw data table, calculated columns, keyed joins with reference tables, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-nine chart types driven by a shared in-memory aggregation engine.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
           <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Custom GeoJSON basemap layers can be loaded, and maps zoom with the wheel and pan by dragging.</p>
         </div>

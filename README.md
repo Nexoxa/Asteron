@@ -13,24 +13,24 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.2.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.3.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
 | Area | Available now |
 | --- | --- |
 | **Visuals** | 29 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI, gauge, beeswarm and Gantt |
-| **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, four synthetic datasets, custom GeoJSON map layers |
+| **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, four synthetic datasets, and keyed joins (inner, left, right, full outer) that enrich the data with reference tables |
 | **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), global filters, column profiling with a quality score, IQR outliers and distributions, and preparation lineage |
 | **Aggregation** | Sum, average, count, distinct count, minimum, maximum, median, standard deviation and variance — per group in charts, cross tables, summary tables, KPI cards and maps |
 | **Statistics** | Descriptive statistics on the filtered selection — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships |
-| **Interaction** | Cross-visual marking, details-on-demand, drill panels, bookmarks, undo/redo, Find, editing/viewing modes |
+| **Interaction** | Cross-visual marking, details-on-demand, drill-down hierarchies with breadcrumb navigation, drill-through from charts into the details table, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, page navigation and a 12-column layout |
 | **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, continuous color, pan/zoom and custom GeoJSON |
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers and bookmarks. Earlier `.dxp` documents open for migration |
 
-Asteron does **not** yet ship database connectors, Excel import, joins/pivots, inferential statistical tests, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
+Asteron does **not** yet ship database connectors, Excel import, pivot authoring steps, inferential statistical tests, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
 
 ## Quick start
 

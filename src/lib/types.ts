@@ -6,7 +6,17 @@ export type ColType = 'number' | 'string' | 'date';
 
 export type Column = { name: string; type: ColType; calculated?: boolean; formula?: string };
 
-export type Dataset = { name: string; columns: Column[]; rows: Row[] };
+export type JoinRecord = {
+  source: string;
+  type: 'inner' | 'left' | 'right' | 'full';
+  leftKey: string;
+  rightKey: string;
+  leftRows: number;
+  rightRows: number;
+  resultRows: number;
+};
+
+export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: JoinRecord[] };
 
 export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct' | 'stdev' | 'var';
 
@@ -70,6 +80,8 @@ export type VizSpec = {
   bins?: number;
   showLabels?: boolean;
   mapMode?: 'markers' | 'heat';
+  drillPath?: string[];
+  clickAction?: 'mark' | 'drill' | 'drillthrough';
   width?: number; // grid columns out of 12
   height?: number; // px
 };

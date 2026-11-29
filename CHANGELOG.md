@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.3.0] — 2026-11-29
+
+### Added
+
+- Drill-down hierarchies: any visualization can declare an ordered drill path (for example Category > Sub-Category > Product) and an on-click action. Clicking a mark narrows the rows and regroups the chart by the next level, with a breadcrumb bar to step back, jump to a level or reset, and a "deepest level" indicator.
+- Drill-through: an on-click action that marks the clicked rows and opens the details-on-demand table for them.
+- `src/lib/drill.ts` with a Vitest suite covering drill-path parsing, depth resolution, row filtering, clicked-value inference and stack limits.
+- Keyed joins against a reference table, loaded by paste, file or JSON, with inner, left, right and full outer join types, key normalization (case, whitespace and numeric/string forms), duplicate-key expansion, column-name suffixing and a live preview of result rows and match statistics.
+- `src/lib/join.ts` with a Vitest suite covering every join type, unmatched sides, key normalization, duplicate keys, name clashes and differently named keys.
+- Every join is applied through the document history, so it can be undone, and the joined table keeps the existing pages and filters.
+
 ## [2.2.0] — 2026-11-29
 
 ### Added

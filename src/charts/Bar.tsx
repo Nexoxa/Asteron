@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
 import { pivot, histogram } from '../lib/agg';
-import { fmt, linTicks, niceMax } from '../lib/scale';
+import { fmt, linTicks, niceMax, safeMax } from '../lib/scale';
 import { colorMap } from '../lib/colors';
 import { ChartWrap, Hint, Legend } from './primitives';
 
@@ -50,7 +50,8 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
 
   const stacked = !!spec.stacked && model.series.length > 1;
   const totals = model.rows.map((r) => model.rowTotals[r] ?? 0);
-  const maxVal = stacked ? Math.max(1, ...totals) : Math.max(1, ...Object.values(model.cells).flatMap((c) => Object.values(c)));
+  const cellValues = Object.values(model.cells).flatMap((c) => Object.values(c));
+  const maxVal = stacked ? Math.max(1, safeMax(totals)) : Math.max(1, safeMax(cellValues));
   const domainMax = niceMax(maxVal);
 
   const band = (horizontal ? ph : pw) / Math.max(1, model.rows.length);

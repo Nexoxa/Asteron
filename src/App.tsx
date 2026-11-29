@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bookmark, Dataset, FilterMap, Page, SideTab, VizSpec } from './lib/types';
+import { pushDrill, type DrillLevel } from './lib/drill';
 import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount, reconcileFilters } from './lib/data';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { computeFormula } from './lib/formula';
@@ -14,12 +15,12 @@ import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
-import { AboutDialog, DataSourceDialog, VizDialog } from './components/Dialogs';
+import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
 
-type DialogState = { kind: 'data' } | { kind: 'viz'; viz?: VizSpec } | { kind: 'calc' } | { kind: 'about' } | null;
+type DialogState = { kind: 'data' } | { kind: 'join' } | { kind: 'viz'; viz?: VizSpec } | { kind: 'calc' } | { kind: 'about' } | null;
 
 export default function App() {
   const { doc, commit, commitPages, reset, undo, redo, canUndo, canRedo } = useDocHistory({
@@ -30,6 +31,7 @@ export default function App() {
   const [filters, setFilters] = useState<FilterMap>(() => defaultFilters(INITIAL_DATASET));
   const [activePageId, setActivePageId] = useState<string>(() => INITIAL_PAGES[0]?.id ?? '');
   const [marked, setMarked] = useState<Set<number>>(new Set());
+  const [drills, setDrills] = useState<Record<string, DrillLevel[]>>({});
   const [showFilters, setShowFilters] = useState(true);
   const [sideTab, setSideTab] = useState<SideTab>('filters');
   const [showText, setShowText] = useState(true);
@@ -68,11 +70,21 @@ export default function App() {
     setFilters(defaultFilters(ds));
     setActivePageId(next[0]?.id ?? '');
     setMarked(new Set());
+    setDrills({});
     setMapLayer(null);
     setBookmarks([]);
     setBookmarkOpen(false);
     setSideTab('filters');
     setDialog(null);
+  };
+
+  const applyJoin = (joined: Dataset) => {
+    commit({ dataset: joined });
+    setFilters((prev) => reconcileFilters(joined, prev));
+    setMarked(new Set());
+    setDrills({});
+    setDialog(null);
+    flash(`Joined · ${joined.rows.length.toLocaleString()} rows · ${joined.columns.length} columns`);
   };
 
   const mark = (ids: number[], additive: boolean) => {
@@ -125,6 +137,7 @@ export default function App() {
     setActivePageId(bm.pageId || bm.pages[0]?.id || '');
     setFilters(bm.filters);
     setMarked(new Set(bm.marked));
+    setDrills({});
     setBookmarkOpen(false);
     flash(`Applied bookmark "${bm.name}".`);
   };
@@ -143,10 +156,37 @@ export default function App() {
       )
     );
     setDialog(null);
+    setDrills((prev) => {
+      const next = { ...prev };
+      delete next[spec.id];
+      return next;
+    });
   };
 
-  const removeViz = (id: string) =>
+  const removeViz = (id: string) => {
     commitPages((prev) => prev.map((p) => (p.id === activePageId ? { ...p, vizzes: p.vizzes.filter((v) => v.id !== id) } : p)));
+    setDrills((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const drillInto = (vizId: string, level: DrillLevel) => {
+    const spec = pages.flatMap((page) => page.vizzes).find((viz) => viz.id === vizId);
+    const path = spec?.drillPath ?? [];
+    setDrills((prev) => ({ ...prev, [vizId]: pushDrill(prev[vizId] ?? [], level, path) }));
+  };
+
+  const drillPop = (vizId: string, index: number) =>
+    setDrills((prev) => ({ ...prev, [vizId]: (prev[vizId] ?? []).slice(0, index + 1) }));
+
+  const drillReset = (vizId: string) =>
+    setDrills((prev) => {
+      const next = { ...prev };
+      delete next[vizId];
+      return next;
+    });
 
   const addCalculatedColumn = (spec: { name: string; formula: string; type: 'auto' | 'number' | 'string' | 'date' }) => {
     if (dataset.columns.some((column) => column.name.toLowerCase() === spec.name.toLowerCase())) {
@@ -304,6 +344,7 @@ export default function App() {
       setDialog(null);
       setMarked(new Set());
       setSideTab('filters');
+      setDrills({});
       const legacy = !!source && /\.(dxp|dxp\.json)$/i.test(source);
       flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Earlier .dxp document: saving writes an Asteron .asteron file.' : ''}`);
     } catch (e: any) {
@@ -433,7 +474,10 @@ export default function App() {
   ];
 
   const fileItems: MenuDef['items'] = [
-    ...(editing ? [{ label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' }] : []),
+    ...(editing ? [
+      { label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' },
+      { label: 'Join tables…', action: () => setDialog({ kind: 'join' }), hint: 'Match on a key' },
+    ] : []),
     { label: 'Open analysis (.asteron)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
     { label: 'Save analysis (.asteron)', action: saveAnalysis, hint: 'Ctrl+S' },
     ...(editing ? [{ separator: true }, ...layerItems, { separator: true }] : [{ separator: true }]),
@@ -447,6 +491,7 @@ export default function App() {
       { label: 'Add calculated column…', detail: 'Create a formula-backed column', run: () => setDialog({ kind: 'calc' }) },
       { label: 'Add page', detail: 'Create a new analysis page', run: addPage },
       { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
+      { label: 'Join tables…', detail: 'Combine the data with a reference table on a key', run: () => setDialog({ kind: 'join' }) },
     ] : []),
     { label: 'Data in analysis', detail: 'Columns, profiles and calculated columns', run: () => { setShowFilters(true); setSideTab('data'); } },
     { label: 'Filters', detail: 'Open the filter panel', run: () => { setShowFilters(true); setSideTab('filters'); } },
@@ -661,8 +706,13 @@ export default function App() {
               columns={dataset.columns}
               mapLayer={mapLayer}
               marked={marked}
+              drillLevels={drills[v.id] ?? []}
               editing={editing}
               onMark={mark}
+              onDrill={(level) => drillInto(v.id, level)}
+              onDrillPop={(index) => drillPop(v.id, index)}
+              onDrillReset={() => drillReset(v.id)}
+              onDrillThrough={() => { setShowFilters(true); setSideTab('details'); }}
               onEdit={() => setDialog({ kind: 'viz', viz: v })}
               onRemove={() => removeViz(v.id)}
             />
@@ -776,6 +826,7 @@ export default function App() {
         />
       )}
       {dialog?.kind === 'data' && <DataSourceDialog onLoad={loadDataset} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'join' && <JoinDialog dataset={dataset} onJoin={applyJoin} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'viz' && (
         <VizDialog columns={dataset.columns} initial={dialog.viz} onSave={saveViz} onClose={() => setDialog(null)} />
       )}

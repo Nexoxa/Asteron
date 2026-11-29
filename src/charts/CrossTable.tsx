@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
-import { fmt } from '../lib/scale';
+import { fmt, safeMax, safeMin } from '../lib/scale';
 import { ramp } from '../lib/colors';
 import { Hint } from './primitives';
 
@@ -22,8 +22,8 @@ export default function CrossTable({ rows, spec, marked, onMark, height }: Chart
     return (av > bv ? 1 : av < bv ? -1 : 0) * sort.dir;
   });
   const allValues = p.rowKeys.flatMap((r) => cols.map((c) => p.cells[r]?.[c] ?? 0));
-  const min = Math.min(...allValues, 0);
-  const max = Math.max(...allValues, 1);
+  const min = Math.min(safeMin(allValues, 0), 0);
+  const max = Math.max(safeMax(allValues, 1), 1);
   const money = moneyFor(spec.y);
   const cell = (v: number, shade: boolean, key: string) => (
     <td

@@ -23,6 +23,18 @@ describe('preparation lineage', () => {
     expect(lineage.steps[2].detail).toBe('string column');
   });
 
+  it('records joins between the source and the calculated columns', () => {
+    const joined: Dataset = {
+      ...dataset,
+      joins: [{ source: 'Regions', type: 'left', leftKey: 'Region', rightKey: 'Region', leftRows: 950, rightRows: 3, resultRows: 950 }],
+    };
+    const lineage = buildLineage(joined);
+    expect(lineage.steps).toHaveLength(4);
+    expect(lineage.steps[1]).toMatchObject({ id: 'join:0:Regions', kind: 'join', label: 'Join · Regions' });
+    expect(lineage.steps[1].detail).toBe('left join on Region → Region · 950 + 3 rows → 950');
+    expect(lineage.steps[2].kind).toBe('column');
+  });
+
   it('appends an active-filter step only when filters are applied', () => {
     expect(buildLineage(dataset).steps.some((step) => step.kind === 'filter')).toBe(false);
     const filtered = buildLineage(dataset, 2);

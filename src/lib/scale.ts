@@ -58,6 +58,25 @@ function trim(n: number): string {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
+/** Max of a possibly huge numeric sequence without spreading it into arguments. */
+export function safeMax(values: ArrayLike<number>, fallback = 0): number {
+  let best = fallback;
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (Number.isFinite(value) && value > best) best = value;
+  }
+  return best;
+}
+
+export function safeMin(values: ArrayLike<number>, fallback = 0): number {
+  let best = fallback;
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (Number.isFinite(value) && value < best) best = value;
+  }
+  return best;
+}
+
 export function niceMax(max: number): number {
   if (max <= 0) return 1;
   const mag = Math.pow(10, Math.floor(Math.log10(max)));

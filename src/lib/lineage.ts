@@ -11,7 +11,7 @@ import type { Dataset } from './types';
 
 export type LineageStep = {
   id: string;
-  kind: 'source' | 'column' | 'filter';
+  kind: 'source' | 'join' | 'column' | 'filter';
   label: string;
   detail: string;
 };
@@ -35,6 +35,15 @@ export function buildLineage(dataset: Dataset, filterCount = 0): Lineage {
       detail: `${dataset.rows.length.toLocaleString()} rows · ${sourceColumns} source column${sourceColumns === 1 ? '' : 's'}`,
     },
   ];
+
+  (dataset.joins ?? []).forEach((join, index) => {
+    steps.push({
+      id: `join:${index}:${join.source}`,
+      kind: 'join',
+      label: `Join · ${join.source}`,
+      detail: `${join.type} join on ${join.leftKey} → ${join.rightKey} · ${join.leftRows.toLocaleString()} + ${join.rightRows.toLocaleString()} rows → ${join.resultRows.toLocaleString()}`,
+    });
+  });
 
   for (const column of dataset.columns) {
     if (!column.calculated) continue;

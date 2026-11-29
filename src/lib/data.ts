@@ -529,8 +529,20 @@ function marketingAnalysis(): Page[] {
 
 function genericAnalysis(ds: Dataset): Page[] {
   const nums = ds.columns.filter((c) => c.type === 'number').map((c) => c.name);
-  const dims = ds.columns.filter((c) => c.type !== 'number').map((c) => c.name);
+  const dimNames = ds.columns.filter((c) => c.type !== 'number').map((c) => c.name);
   const dates = ds.columns.filter((c) => c.type === 'date').map((c) => c.name);
+  const distinct = (name: string) => new Set(ds.rows.map((row) => String(row[name] ?? ''))).size;
+  // Prefer grouping columns with a readable number of groups; identifiers would
+  // otherwise produce one bar per row and one series per distinct value.
+  const pickDim = (exclude: string[] = []) =>
+    dimNames
+      .filter((name) => !exclude.includes(name))
+      .sort((a, b) => distinct(a) - distinct(b))
+      .find((name) => distinct(name) <= 40) ??
+    dimNames.find((name) => !exclude.includes(name));
+  const dim0 = pickDim();
+  const dim1 = pickDim(dim0 ? [dim0] : []);
+  const dims = dim0 ? [dim0, dim1] : [];
   const vizzes: VizSpec[] = [];
 
   nums.slice(0, 4).forEach((n) => vizzes.push(viz({ type: 'kpi', title: `Total ${n}`, y: n, agg: 'sum', width: 3, height: 104 })));
