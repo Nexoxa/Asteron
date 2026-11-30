@@ -54,7 +54,7 @@ export default function Waterfall({ rows, spec, marked, onMark, width, height }:
           const ids = rows.filter((r) => String(r[xName]) === b.label).map((r) => Number(r.__id));
           const isMarked = ids.some((id) => marked.has(id));
           return (
-            <g key={b.label} style={{ cursor: 'pointer' }} onClick={() => onMark(ids, false)}>
+            <g key={b.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${b.label}: ${fmt(b.value)}\ncumulative ${fmt(b.end)}`}</title>
               <rect x={x} y={top} width={bw} height={h} fill={pos ? '#2ba3ae' : '#e0473c'} fillOpacity={isMarked ? 1 : 0.85}
                 stroke={isMarked ? '#1c2430' : 'none'} strokeWidth={1.2} />

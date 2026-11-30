@@ -79,7 +79,7 @@ export default function LineChart({ rows, columns, spec, marked, onMark, width, 
                 height={ph}
                 fill="transparent"
                 style={{ cursor: 'pointer' }}
-                onClick={() => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), false)}
+                onClick={(event) => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 <title>{`${key}: ${fmt(model.series.reduce((a, s) => a + (model.cells[key]?.[s] ?? 0), 0))}`}</title>
               </rect>

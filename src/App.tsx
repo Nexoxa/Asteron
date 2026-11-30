@@ -756,6 +756,7 @@ export default function App() {
             rows={filtered}
             columns={dataset.columns}
             marked={marked}
+            onClearMarking={() => setMarked(new Set())}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />
@@ -763,6 +764,7 @@ export default function App() {
           <StatisticsPanel
             rows={filtered}
             columns={dataset.columns}
+            marked={marked}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />

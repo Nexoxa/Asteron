@@ -41,7 +41,7 @@ export default function Kpi({ rows, spec, marked, onMark, width, height }: Chart
               const ids = rows.filter((r) => String(r[colorName!]) === k).map((r) => Number(r.__id));
               const isMarked = ids.some((id) => marked.has(id));
               return (
-                <div key={k} className="kpi-bar-row" onClick={() => onMark(ids, false)} title={`${k}: ${fmt(v, { money: isMoney(measure) })}`}>
+                <div key={k} className="kpi-bar-row" onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)} title={`${k}: ${fmt(v, { money: isMoney(measure) })}`}>
                   <span className="kpi-bar-label">{k}</span>
                   <span className="kpi-bar-track">
                     <span className="kpi-bar-fill" style={{ width: `${(Math.abs(v) / total) * 100}%`, background: colors[k], opacity: isMarked ? 1 : 0.8 }} />

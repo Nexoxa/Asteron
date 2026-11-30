@@ -65,7 +65,7 @@ export default function BoxPlot({ rows, spec, marked, onMark, width, height }: C
           const isMarked = g.ids.some((id) => marked.has(id));
           const color = colors[g.label];
           return (
-            <g key={g.label} style={{ cursor: 'pointer' }} onClick={() => onMark(g.ids, false)}>
+            <g key={g.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${g.label}\nmedian ${fmt(g.med)}\nQ1 ${fmt(g.q1)} · Q3 ${fmt(g.q3)}\nrange ${fmt(g.lo)}–${fmt(g.hi)}`}</title>
               <line x1={cx} x2={cx} y1={Y(g.hi)} y2={Y(g.lo)} stroke={isMarked ? '#1c2430' : color} strokeWidth={isMarked ? 2 : 1.2} />
               <line x1={cx - bw / 3} x2={cx + bw / 3} y1={Y(g.hi)} y2={Y(g.hi)} stroke="#5a626d" />

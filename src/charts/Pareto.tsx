@@ -56,7 +56,7 @@ export default function Pareto({ rows, spec, marked, onMark, width, height }: Ch
     .map((item, index) => `${index === 0 ? 'M' : 'L'}${(margins.l + band * index + band / 2).toFixed(1)},${YP(item.share).toFixed(1)}`)
     .join(' ');
 
-  const mark = (ids: number[]) => onMark(ids, false);
+  const mark = (ids: number[], additive: boolean) => onMark(ids, additive);
 
   return (
     <ChartWrap
@@ -92,7 +92,7 @@ export default function Pareto({ rows, spec, marked, onMark, width, height }: Ch
           const y = Y(item.value);
           const isMarked = item.ids.some((id) => marked.has(id));
           return (
-            <g key={item.label} style={{ cursor: 'pointer' }} onClick={() => mark(item.ids)}>
+            <g key={item.label} style={{ cursor: 'pointer' }} onClick={(event) => mark(item.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${item.label}: ${fmt(item.value, { compact: true })} · ${item.share.toFixed(1)}% cumulative`}</title>
               <rect
                 x={x}

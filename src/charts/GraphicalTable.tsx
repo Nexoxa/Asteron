@@ -39,7 +39,7 @@ export default function GraphicalTable({ rows, spec, marked, onMark, height }: C
             const ids = rows.filter((r) => String(r[xName]) === k).map((r) => Number(r.__id));
             const isMarked = ids.some((id) => marked.has(id));
             return (
-              <tr key={k} className={isMarked ? 'marked' : ''} onClick={() => onMark(ids, false)} title={`${k}: ${fmt(v)}`}>
+              <tr key={k} className={isMarked ? 'marked' : ''} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)} title={`${k}: ${fmt(v)}`}>
                 <td className="dim">{k}</td>
                 <td className="bar-cell">
                   <span className="gt-bar" style={{ width: `${Math.max(0, (v / max) * 100)}%` }} />

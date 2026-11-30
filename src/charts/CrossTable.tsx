@@ -63,7 +63,7 @@ export default function CrossTable({ rows, spec, marked, onMark, height }: Chart
               <tr
                 key={r}
                 className={markedRow ? 'marked' : ''}
-                onClick={() => onMark(rows.filter((rw) => String(rw[rowName]) === r).map((rw) => Number(rw.__id)), false)}
+                onClick={(event) => onMark(rows.filter((rw) => String(rw[rowName]) === r).map((rw) => Number(rw.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 <td className="dim">{r}</td>
                 {cols.map((c) => cell(p.cells[r]?.[c] ?? 0, !!spec.colorBy, c))}

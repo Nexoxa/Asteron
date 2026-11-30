@@ -146,7 +146,7 @@ export default function Beeswarm({ rows, spec, marked, onMark, width, height }: 
                     stroke={isMarked ? '#1c2430' : 'none'}
                     strokeWidth={1}
                     style={{ cursor: 'pointer' }}
-                    onClick={(event) => onMark([point.id], event.shiftKey)}
+                    onClick={(event) => onMark([point.id], event.shiftKey || event.ctrlKey || event.metaKey)}
                   >
                     <title>{`${xName}: ${category.key}\n${yName}: ${fmt(point.y)}`}</title>
                   </circle>

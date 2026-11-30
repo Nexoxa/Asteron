@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { rowsInScope, type SelectionScope } from '../lib/selection';
 import type { Column, Row, SideTab } from '../lib/types';
 import {
   correlationMatrix,
@@ -16,6 +17,7 @@ import SideTabs from './SideTabs';
 type Props = {
   rows: Row[];
   columns: Column[];
+  marked: Set<number>;
   onTab: (tab: SideTab) => void;
   onClose: () => void;
 };
@@ -33,15 +35,24 @@ function correlationTone(value: number): string {
   return value >= 0 ? `rgba(24, 127, 138, ${alpha})` : `rgba(160, 42, 34, ${alpha})`;
 }
 
-export default function StatisticsPanel({ rows, columns, onTab, onClose }: Props) {
+const SCOPES: { id: SelectionScope; label: string }[] = [
+  { id: 'all', label: 'All rows' },
+  { id: 'marked', label: 'Marked' },
+  { id: 'unmarked', label: 'Unmarked' },
+];
+
+export default function StatisticsPanel({ rows, columns, marked, onTab, onClose }: Props) {
   const numeric = useMemo(() => numericColumns(columns), [columns]);
   const [selected, setSelected] = useState(() => numeric[0] ?? '');
+  const [scope, setScope] = useState<SelectionScope>('all');
+  const activeScope: SelectionScope = scope !== 'all' && marked.size === 0 ? 'all' : scope;
+  const scopedRows = useMemo(() => rowsInScope(rows, marked, activeScope), [rows, marked, activeScope]);
   const active = numeric.includes(selected) ? selected : numeric[0] ?? '';
 
-  const values = useMemo(() => (active ? numericValues(rows, active) : []), [rows, active]);
+  const values = useMemo(() => (active ? numericValues(scopedRows, active) : []), [scopedRows, active]);
   const summary = useMemo(
-    () => describe(values, active ? missingCount(rows, active) : 0),
-    [values, rows, active]
+    () => describe(values, active ? missingCount(scopedRows, active) : 0),
+    [values, scopedRows, active]
   );
   const bins = useMemo(() => cumulativeFrequency(frequency(values, 8)), [values]);
   const matrixColumns = numeric.slice(0, MAX_MATRIX_COLUMNS);
@@ -50,13 +61,13 @@ export default function StatisticsPanel({ rows, columns, onTab, onClose }: Props
       correlationMatrix(
         matrixColumns.map((name) => ({
           name,
-          values: rows.map((row) => {
+          values: scopedRows.map((row) => {
             const value = Number(row[name]);
             return Number.isFinite(value) ? value : null;
           }),
         }))
       ),
-    [rows, matrixColumns]
+    [scopedRows, matrixColumns]
   );
   const pairs = useMemo(() => strongestPairs(matrix, 4), [matrix]);
   const maxBin = Math.max(1, ...bins.map((bin) => bin.count));
@@ -86,13 +97,31 @@ export default function StatisticsPanel({ rows, columns, onTab, onClose }: Props
       <SideTabs active="stats" onTab={onTab} onClose={onClose} />
       <div className="fp-subhead">
         <span className="fp-title">Statistics</span>
-        <span className="fp-count">{rows.length.toLocaleString()} filtered rows</span>
+        <span className="fp-count">
+          {activeScope === 'all'
+            ? `${rows.length.toLocaleString()} filtered rows`
+            : `${scopedRows.length.toLocaleString()} ${activeScope} rows`}
+        </span>
       </div>
       <div className="fp-body">
         {!numeric.length ? (
           <div className="data-empty">This dataset has no numeric columns to summarize.</div>
         ) : (
           <>
+            <div className="stat-scope" role="group" aria-label="Statistics scope">
+              {SCOPES.map((entry) => (
+                <button
+                  key={entry.id}
+                  className={`scope-btn ${activeScope === entry.id ? 'active' : ''}`}
+                  aria-pressed={activeScope === entry.id}
+                  disabled={entry.id !== 'all' && !marked.size}
+                  title={entry.id === 'all' ? 'All rows in the filtered scope' : 'Use the marked rows as the calculation input'}
+                  onClick={() => setScope(entry.id)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
             <select
               className="fp-search stat-select"
               value={active}
@@ -186,7 +215,7 @@ export default function StatisticsPanel({ rows, columns, onTab, onClose }: Props
             <div className="fp-note">
               Pearson correlation, computed per column pair on rows where both values are present. Variance and standard
               deviation use the sample denominator (n − 1); skewness and kurtosis are population moments. Statistics follow the
-              active filters and update as you mark and filter the analysis.
+              active filters; the scope switches the whole panel between all rows, the marked selection or the unmarked remainder.
             </div>
           </>
         )}

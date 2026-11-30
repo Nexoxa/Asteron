@@ -55,7 +55,7 @@ export default function Bullet({ rows, spec, marked, onMark, width, height }: Ch
           const isMarked = b.ids.some((id) => marked.has(id));
           const met = b.actual >= b.target;
           return (
-            <g key={b.label} style={{ cursor: 'pointer' }} onClick={() => onMark(b.ids, false)}>
+            <g key={b.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(b.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${b.label}\nactual ${fmt(b.actual)}\ntarget ${fmt(b.target)}\n${((b.actual / (b.target || 1)) * 100).toFixed(0)}% of target`}</title>
               <text x={margins.l - 8} y={center + 3} textAnchor="end" fontSize={10} fill="#46505b">
                 {b.label.length > 16 ? b.label.slice(0, 15) + '…' : b.label}

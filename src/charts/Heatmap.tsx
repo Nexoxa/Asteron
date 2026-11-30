@@ -42,7 +42,7 @@ export default function Heatmap({ rows, spec, marked, onMark, width, height }: C
             const ids = rows.filter((rw) => String(rw[rowName]) === r && (!colName || String(rw[colName]) === c)).map((rw) => Number(rw.__id));
             const isMarked = ids.some((id) => marked.has(id));
             return (
-              <g key={`${r}-${c}`} style={{ cursor: 'pointer' }} onClick={() => onMark(ids, false)}>
+              <g key={`${r}-${c}`} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
                 <title>{`${r} · ${c}: ${fmt(v, { compact: true })}`}</title>
                 <rect x={margins.l + ci * cw + 0.5} y={margins.t + ri * ch + 0.5} width={Math.max(0, cw - 1)} height={Math.max(0, ch - 1)}
                   fill={ramp(t)} stroke={isMarked ? '#1c2430' : 'rgba(255,255,255,.7)'} strokeWidth={isMarked ? 2 : 1} />

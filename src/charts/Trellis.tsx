@@ -103,7 +103,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
                 fontSize={9.5}
                 fill={isMarked ? '#0f6d76' : '#46505b'}
                 style={{ fontWeight: 600, cursor: 'pointer' }}
-                onClick={() => onMark(panel.rows.map((r) => Number(r.__id)), false)}
+                onClick={(event) => onMark(panel.rows.map((r) => Number(r.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 {panel.key.length > Math.floor(innerW / 6) ? panel.key.slice(0, Math.floor(innerW / 6)) + '…' : panel.key}
               </text>
@@ -169,7 +169,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
                         fill={colorField ? colors[b.colorKey] : '#2ba3ae'}
                         fillOpacity={0.82}
                         style={{ cursor: 'pointer' }}
-                        onClick={() => onMark(ids, false)}
+                        onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}
                       >
                         <title>{`${b.label}${b.colorKey ? ` · ${b.colorKey}` : ''}: ${fmt(b.value)}`}</title>
                       </rect>

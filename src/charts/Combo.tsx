@@ -46,7 +46,7 @@ export default function Combo({ rows, spec, marked, onMark, width, height }: Cha
           const ids = rows.filter((r) => String(r[xName]) === k).map((r) => Number(r.__id));
           const isMarked = ids.some((id) => marked.has(id));
           return (
-            <g key={k} style={{ cursor: 'pointer' }} onClick={() => onMark(ids, false)}>
+            <g key={k} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${k}: ${fmt(v)}`}</title>
               <rect x={margins.l + band * i + band * 0.22} y={Y(v)} width={band * 0.56} height={Math.max(0, margins.t + ph - Y(v))} fill={color} opacity={isMarked ? 1 : 0.8} />
               <text x={margins.l + band * i + band / 2} y={margins.t + ph + 14} textAnchor="end" fontSize={9.5} fill="#46505b"

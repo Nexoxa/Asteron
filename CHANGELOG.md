@@ -13,6 +13,21 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.4.0] — 2026-11-30
+
+### Added
+
+- Marked-vs-unmarked comparison in details-on-demand: the share of filtered rows in the selection and a per-numeric-column table of marked and unmarked means, with row and sum details in each cell's tooltip.
+- Statistics scope control: the whole panel — descriptive statistics, distributions, correlation matrix and ranked relationships — can run on all filtered rows, the marked selection or the unmarked remainder.
+- A Clear marking action in details-on-demand, and additive selection (Shift, Ctrl or Cmd) now behaves the same in every chart, including bars, pies, treemaps, line charts, cross tables and summary tables.
+- `src/lib/selection.ts` with a Vitest suite covering scope splitting and marked/unmarked summaries.
+
+### Fixed
+
+- Right and full outer joins keep their unmatched rows visible: the preview now shows left-only and right-only samples with their null cells, and applying or undoing a join restarts filters from the current table's extents instead of hiding blank-side rows behind stale selections.
+- A right or full join on differently named keys writes the reference key into the left key column, so unmatched right rows keep the value they were matched on.
+- Default range filters no longer treat missing numbers as zero, and default range and date filters keep rows with missing values until the filter is explicitly narrowed.
+
 ## [2.3.0] — 2026-11-29
 
 ### Added
@@ -23,12 +38,6 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Keyed joins against a reference table, loaded by paste, file or JSON, with inner, left, right and full outer join types, key normalization (case, whitespace and numeric/string forms), duplicate-key expansion, column-name suffixing and a live preview of result rows and match statistics.
 - `src/lib/join.ts` with a Vitest suite covering every join type, unmatched sides, key normalization, duplicate keys, name clashes and differently named keys.
 - Every join is applied through the document history, so it can be undone, and the joined table keeps the existing pages.
-
-### Fixed
-
-- Right and full outer joins keep their unmatched rows visible: the preview now shows left-only and right-only samples with their null cells, and applying or undoing a join restarts filters from the current table's extents instead of hiding blank-side rows behind stale selections.
-- A right or full join on differently named keys writes the reference key into the left key column, so unmatched right rows keep the value they were matched on.
-- Default range filters no longer treat missing numbers as zero, and default range and date filters keep rows with missing values until the filter is explicitly narrowed.
 
 ## [2.2.0] — 2026-11-29
 
