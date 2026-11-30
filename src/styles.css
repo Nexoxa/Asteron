@@ -565,8 +565,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .fp-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 2px 5px;
   padding: 5px 6px 5px 9px;
   background: linear-gradient(#fdfefe, #eef2f5);
   border-bottom: 1px solid #d7dee4;
@@ -1113,6 +1114,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 9.5px; color: #6b7680; background: #fff; border: 1px solid #eef3f4; border-radius: 3px; padding: 3px 5px;
 }
 .spc-rules li span:first-child { font-weight: 600; color: #a4553f; }
+.spc-check { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 9.5px; color: #5c6772; }
+.whatif-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
+.whatif-card { border: 1px solid #e1e4e9; border-radius: 4px; background: #fff; padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+.whatif-card span { font-size: 8.5px; color: #8a939d; text-transform: uppercase; letter-spacing: 0.03em; }
+.whatif-card strong { font-size: 13px; color: #2c353e; }
+.whatif-card em { font-style: normal; font-size: 9px; color: #6b7680; }
+.whatif-card.a { border-color: #9dc3c8; background: #f7fcfc; }
+.whatif-card.b { border-color: #cbbba0; background: #fdfaf5; }
+.whatif-table { margin-top: 7px; display: flex; flex-direction: column; gap: 2px; }
+.whatif-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, 58px); gap: 4px; font-size: 9.5px; color: #4a5a60; }
+.whatif-row:has(span:nth-child(4)) { grid-template-columns: minmax(0, 1fr) repeat(3, 48px); }
+.whatif-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.whatif-row span:first-child { text-align: left; }
+.whatif-row.head { color: #8a939d; text-transform: uppercase; font-size: 8px; letter-spacing: 0.04em; }
 .spc-phases { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
 .spc-phase {
   display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; width: 100%; text-align: left;

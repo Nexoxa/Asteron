@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.5.3] — 2026-11-30
+
+### Added
+
+- What-if panel (toolbar, rail, View menu and side tab): adjust one numeric driver by a multiplier or offset, measure any numeric column with sum, average, count, minimum or maximum, and compare a base value with two scenarios as live cards. Optional breakdowns compare each category by base and scenario, and a threshold reports how many rows sit above it under each setting. Scenarios are projections over the filtered rows; the dataset, charts and saved analysis are untouched.
+- `src/lib/scenario.ts` with eight tests covering driver-only adjustment, KPI adjustment, blank handling, every aggregation, threshold counts, grouped comparisons and delta signs.
+
 ## [2.5.2] — 2026-11-30
 
 ### Added

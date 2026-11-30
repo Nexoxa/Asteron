@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.5.2`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.5.3`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -24,6 +24,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), global filters, column profiling with a quality score, IQR outliers and distributions, a missing-data and date-cadence overview with incomplete-row marking, and preparation lineage |
 | **Aggregation** | Sum, average, count, distinct count, minimum, maximum, median, standard deviation and variance — per group in charts, cross tables, summary tables, KPI cards and maps |
 | **Statistics** | Descriptive statistics on the filtered scope, switchable between all rows, the marked selection and the unmarked remainder — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships |
+| **What-if** | Base and two parameter scenarios over the filtered rows — multiply or offset any numeric driver, measure any numeric column, compare categories and threshold counts, with signed deltas and percentages |
 | **Process control** | Individuals (I-MR), X-bar/R and attribute p/c/u control charts with 3σ limits, gap-aware moving ranges and subgroups, phase limits, selectable Nelson rules on every chart, distribution diagnostics, optional specification limits and Cp/Cpk/Pp/Ppk capability |
 | **Interaction** | Cross-visual marking with Shift/Ctrl additive selection, marked-vs-unmarked comparisons and calculations, details-on-demand, drill-down hierarchies with breadcrumb navigation, drill-through from charts into the details table, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, page navigation and a 12-column layout |

@@ -22,6 +22,9 @@ export default function SideTabs({ active, onTab, detailCount = 0, onReset, onCl
       <button className={`fp-tab ${active === 'process' ? 'active' : ''}`} onClick={() => onTab('process')}>
         Process
       </button>
+      <button className={`fp-tab ${active === 'whatif' ? 'active' : ''}`} onClick={() => onTab('whatif')}>
+        What-if
+      </button>
       <span className="spacer" />
       {onReset && <button className="icon-btn" onClick={onReset} title="Reset all filters">⟲</button>}
       <button className="icon-btn" onClick={onClose} title="Hide panel">✕</button>

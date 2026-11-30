@@ -97,7 +97,7 @@ export type Filter =
 
 export type FilterMap = Record<string, Filter>;
 
-export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process';
+export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif';
 
 export type Bookmark = {
   id: string;

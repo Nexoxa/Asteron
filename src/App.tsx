@@ -12,6 +12,7 @@ import DataPanel from './components/DataPanel';
 import DetailsPanel from './components/DetailsPanel';
 import StatisticsPanel from './components/StatisticsPanel';
 import ProcessPanel from './components/ProcessPanel';
+import ScenarioPanel from './components/ScenarioPanel';
 import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
@@ -541,6 +542,7 @@ export default function App() {
         { label: showFilters ? 'Hide side panel' : 'Show side panel', action: () => setShowFilters((v) => !v) },
         { label: 'Details-on-demand', action: () => { setShowFilters(true); setSideTab('details'); } },
         { label: 'Process control', action: () => { setShowFilters(true); setSideTab('process'); } },
+        { label: 'What-if scenarios', action: () => { setShowFilters(true); setSideTab('whatif'); } },
         { label: showText ? 'Hide text area' : 'Show text area', action: () => setShowText((v) => !v) },
         { separator: true },
         { label: editing ? 'Switch to viewing mode' : 'Switch to editing mode', action: () => setEditing((v) => !v) },
@@ -614,6 +616,13 @@ export default function App() {
           title="Control charts and process capability"
         >
           ∿ Process
+        </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'whatif' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('whatif'); }}
+          title="Compare parameter scenarios"
+        >
+          ⇄ What-if
         </button>
         <button className="tbtn" onClick={resetFilters}>⟲ Reset filters</button>
         {marked.size > 0 && (
@@ -707,6 +716,13 @@ export default function App() {
           >
             ∿
           </button>
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'whatif' ? 'on' : ''}`}
+            title="What-if scenarios"
+            onClick={() => { setShowFilters(true); setSideTab('whatif'); }}
+          >
+            ⇄
+          </button>
           <span className="rail-sep" />
           <button className="rail-btn" title="Bookmarks" onClick={() => setBookmarkOpen((v) => !v)}>◈</button>
         </nav>
@@ -779,6 +795,13 @@ export default function App() {
           />
         ) : sideTab === 'process' ? (
           <ProcessPanel
+            rows={filtered}
+            columns={dataset.columns}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+          />
+        ) : sideTab === 'whatif' ? (
+          <ScenarioPanel
             rows={filtered}
             columns={dataset.columns}
             onTab={setSideTab}
