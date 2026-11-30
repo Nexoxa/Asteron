@@ -13,6 +13,19 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.5.1] — 2026-11-30
+
+### Added
+
+- Attribute control charts in the Process panel: a p-chart of defect rate and a c-chart of defect counts for any classification column and value, with binomial or Poisson limits, subgroup summaries and Nelson rule signals. Attribute charts work even when a dataset has no numeric columns.
+- Nelson rule signals are now reported for moving-range and subgroup-range charts, not just the centre chart.
+
+### Fixed
+
+- Missing values in the monitored column no longer compact the series: they keep their position, break moving ranges and subgroup formation, and are reported as omitted rows. Rule windows never span a gap, and the chart line breaks rather than joining across one.
+- Specification limits are cleared when the monitored variable changes, so capability is not computed with another variable's limits.
+- The Process panel renders for categorical-only datasets instead of reporting that there are no numeric columns.
+
 ## [2.5.0] — 2026-11-30
 
 ### Added

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capability, individualsChart, ruleSummary, subgroups, xbarRChart } from '../src/lib/spc';
+import { capability, cChart, individualsChart, pChart, ruleSummary, subgroupRuns, xbarRChart } from '../src/lib/spc';
 
 const close = (actual: number, expected: number, digits = 6) =>
   expect(actual).toBeCloseTo(expected, digits);
@@ -13,6 +13,7 @@ describe('individuals and moving-range charts', () => {
     close(result.individuals.ucl, 11.6 + 3 * (1.5 / 1.128));
     close(result.individuals.lcl, 11.6 - 3 * (1.5 / 1.128));
     expect(result.movingRange.points.map((point) => point.value)).toEqual([2, 1, 2, 1]);
+    expect(result.movingRange.points.map((point) => point.index)).toEqual([1, 2, 3, 4]);
     close(result.movingRange.ucl, 3.267 * 1.5);
     expect(result.movingRange.lcl).toBe(0);
     expect(result.individuals.violations).toEqual([]);
@@ -22,6 +23,33 @@ describe('individuals and moving-range charts', () => {
     const result = individualsChart([10, 10, 10, 10, 10, 10, 100]);
     expect(result.individuals.points[result.individuals.points.length - 1].out).toBe(true);
     expect(result.individuals.violations.some((violation) => violation.rule === 1 && violation.index === 6)).toBe(true);
+  });
+
+  it('keeps missing positions and does not bridge moving ranges across a gap', () => {
+    const result = individualsChart([10, 12, null, 11, 13]);
+    close(result.mean, 11.5);
+    close(result.mrBar, 2);
+    close(result.individuals.sigma, 2 / 1.128);
+    expect(result.present).toBe(4);
+    expect(result.missing).toBe(1);
+    expect(result.individuals.span).toBe(5);
+    expect(result.individuals.points.map((point) => point.index)).toEqual([0, 1, 3, 4]);
+    expect(result.movingRange.points.map((point) => point.index)).toEqual([1, 4]);
+    expect(result.movingRange.points.map((point) => point.value)).toEqual([2, 2]);
+  });
+
+  it('does not run a rule window across a gap', () => {
+    const result = individualsChart([0, 20, 20, 20, 20, null, 20, 20, 20, 20, 20]);
+    expect(result.individuals.violations.some((violation) => violation.rule === 2)).toBe(false);
+    expect(ruleSummary(result.individuals).some((entry) => entry.rule === 2)).toBe(false);
+  });
+
+  it('runs rule checks on the moving-range chart', () => {
+    const result = individualsChart([10, 10, 10, 10, 10, 10, 100]);
+    expect(result.movingRange.points.some((point) => point.out)).toBe(true);
+    const summary = ruleSummary(result.movingRange);
+    expect(summary.some((entry) => entry.rule === 1 && entry.first === 6)).toBe(true);
+    expect(summary.length).toBeGreaterThan(0);
   });
 
   it('handles constant data without dividing by zero', () => {
@@ -37,7 +65,7 @@ describe('X-bar and R charts', () => {
   it('uses subgroup means, ranges and the A2/D3/D4 constants', () => {
     const result = xbarRChart([1, 2, 3, 4, 5, 6], 2);
     expect(result.groups).toBe(3);
-    expect(result.skipped).toBe(0);
+    expect(result.incomplete).toBe(0);
     expect(result.xbar.points.map((point) => point.value)).toEqual([1.5, 3.5, 5.5]);
     expect(result.range.points.map((point) => point.value)).toEqual([1, 1, 1]);
     close(result.grandMean, 3.5);
@@ -52,8 +80,73 @@ describe('X-bar and R charts', () => {
     const result = xbarRChart(Array.from({ length: 12 }, (_, index) => index + 1), 5);
     expect(result.size).toBe(5);
     expect(result.groups).toBe(2);
-    expect(result.skipped).toBe(2);
-    expect(subgroups([1, 2, 3], 1)).toEqual([[1, 2]]);
+    expect(result.incomplete).toBe(2);
+    expect(subgroupRuns([1, 2, 3], 1)).toEqual({ groups: [{ values: [1, 2], start: 0 }], incomplete: 1 });
+  });
+
+  it('breaks subgroups at a gap instead of joining rows across it', () => {
+    const result = xbarRChart([1, 2, 3, null, 4, 5, 6, 7], 4);
+    expect(result.groups).toBe(1);
+    expect(result.missing).toBe(1);
+    expect(result.incomplete).toBe(3);
+    expect(result.xbar.points.map((point) => point.value)).toEqual([5.5]);
+    expect(result.range.points.map((point) => point.value)).toEqual([3]);
+  });
+
+  it('reports rows left over on each side of a gap', () => {
+    const result = xbarRChart([1, 2, 3, 4, null, 5], 3);
+    expect(result.groups).toBe(1);
+    expect(result.missing).toBe(1);
+    expect(result.incomplete).toBe(2);
+    const runs = subgroupRuns([1, 2, null, 3, 4, 5], 2);
+    expect(runs.groups).toEqual([
+      { values: [1, 2], start: 0 },
+      { values: [3, 4], start: 3 },
+    ]);
+    expect(runs.incomplete).toBe(1);
+  });
+});
+
+describe('attribute p-chart', () => {
+  it('computes proportions, p-bar and binomial limits', () => {
+    const result = pChart([1, 0, 1, 0, 1, 1, 0, 0], 4);
+    expect(result.groups).toBe(2);
+    expect(result.inspected).toBe(8);
+    expect(result.defective).toBe(4);
+    close(result.rate, 0.5);
+    close(result.chart.sigma, Math.sqrt(0.25 / 4));
+    close(result.chart.ucl, 0.5 + 3 * Math.sqrt(0.25 / 4));
+    expect(result.chart.lcl).toBe(0);
+    expect(result.chart.points.map((point) => point.value)).toEqual([0.5, 0.5]);
+  });
+
+  it('breaks at unclassified rows and reports omitted rows', () => {
+    const result = pChart([1, 0, null, 1, 0, 0], 2);
+    expect(result.groups).toBe(2);
+    expect(result.inspected).toBe(4);
+    expect(result.defective).toBe(2);
+    expect(result.missing).toBe(1);
+    expect(result.incomplete).toBe(1);
+    close(result.rate, 0.5);
+  });
+
+  it('counts defects per subgroup for a c-chart', () => {
+    const result = cChart([1, 0, 1, 0, 1, 1, 0, 1], 4);
+    expect(result.groups).toBe(2);
+    expect(result.defective).toBe(5);
+    expect(result.rate).toBe(2.5);
+    expect(result.chart.points.map((point) => point.value)).toEqual([2, 3]);
+    close(result.chart.ucl, 2.5 + 3 * Math.sqrt(2.5));
+    expect(result.chart.lcl).toBe(0);
+  });
+
+  it('returns zero-width limits when nothing is defective', () => {
+    const result = pChart([0, 0, 0, 0], 2);
+    expect(result.rate).toBe(0);
+    expect(result.chart.sigma).toBe(0);
+    expect(result.chart.ucl).toBe(0);
+    expect(result.chart.lcl).toBe(0);
+    expect(result.chart.violations).toEqual([]);
   });
 });
 

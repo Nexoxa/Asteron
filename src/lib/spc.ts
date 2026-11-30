@@ -1,13 +1,20 @@
 /**
  * Statistical process control for a numeric column.
  *
+ * Input is a position-preserving series: a missing value stays in place as
+ * null. Gaps break moving ranges and subgroup formation rather than compacting
+ * the sequence, so a chart never connects across an omitted row and an X-bar
+ * subgroup is never assembled from non-consecutive observations.
+ *
  * Individuals charts use the average moving range (MR-bar / d2 with n = 2) as
  * the short-term sigma estimate; X-bar/R charts use R-bar / d2(n) with the
  * standard A2, D3 and D4 constants for subgroup sizes 2–10. Capability uses
  * that within-subgroup sigma for Cp/Cpk and the overall sample deviation for
  * Pp/Ppk, so the two pairs answer different questions. Nelson rules are
- * evaluated against the chart centre and sigma.
+ * evaluated against the chart centre and sigma and never span a gap.
  */
+
+export type SeriesValue = number | null;
 
 export type ControlPoint = { index: number; value: number; out: boolean };
 
@@ -20,6 +27,8 @@ export type ControlChart = {
   lcl: number;
   sigma: number;
   violations: ControlViolation[];
+  /** Number of positions on the x axis, including gaps. */
+  span: number;
 };
 
 export type IndividualsResult = {
@@ -27,16 +36,32 @@ export type IndividualsResult = {
   movingRange: ControlChart;
   mean: number;
   mrBar: number;
+  present: number;
+  missing: number;
 };
 
 export type SubgroupResult = {
   xbar: ControlChart;
   range: ControlChart;
   groups: number;
-  skipped: number;
+  size: number;
   grandMean: number;
   rBar: number;
+  present: number;
+  missing: number;
+  /** Rows left over in incomplete subgroups, including runs cut short by a gap. */
+  incomplete: number;
+};
+
+export type AttributeResult = {
+  chart: ControlChart;
+  rate: number;
+  defective: number;
+  inspected: number;
+  groups: number;
   size: number;
+  missing: number;
+  incomplete: number;
 };
 
 export type Capability = {
@@ -64,17 +89,27 @@ function meanOf(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function points(values: number[], center: number, ucl: number, lcl: number): ControlPoint[] {
-  return values.map((value, index) => ({ index, value, out: value > ucl || value < lcl }));
+export function presentValues(series: SeriesValue[]): number[] {
+  return series.filter((value): value is number => value !== null && Number.isFinite(value));
 }
 
-function nelson(values: number[], center: number, sigma: number): ControlViolation[] {
+export function missingCount(series: SeriesValue[]): number {
+  let missing = 0;
+  for (const value of series) if (value === null || !Number.isFinite(value)) missing += 1;
+  return missing;
+}
+
+function limitPoints(points: { index: number; value: number }[], ucl: number, lcl: number): ControlPoint[] {
+  return points.map(({ index, value }) => ({ index, value, out: value > ucl || value < lcl }));
+}
+
+function nelson(values: number[], center: number, sigma: number, offset = 0): ControlViolation[] {
   const found: ControlViolation[] = [];
   if (!(sigma > 0) || values.length < 2) return found;
   const z = values.map((value) => (value - center) / sigma);
-  const push = (rule: number, label: string, index: number) => found.push({ rule, label, index });
+  const push = (rule: number, label: string, index: number) => found.push({ rule, label, index: index + offset });
 
-  if (values.length >= 1) z.forEach((value, index) => { if (Math.abs(value) > 3) push(1, 'Beyond 3σ', index); });
+  z.forEach((value, index) => { if (Math.abs(value) > 3) push(1, 'Beyond 3σ', index); });
 
   for (let i = 8; i < z.length; i++) {
     const window = z.slice(i - 8, i + 1);
@@ -129,49 +164,114 @@ function nelson(values: number[], center: number, sigma: number): ControlViolati
   return found;
 }
 
-export function individualsChart(values: number[]): IndividualsResult {
-  const mean = meanOf(values);
-  const ranges = values.slice(1).map((value, index) => Math.abs(value - values[index]));
-  const mrBar = meanOf(ranges);
+/** Evaluate rules per consecutive run so no window spans a gap. */
+function nelsonRuns(series: SeriesValue[], center: number, sigma: number): ControlViolation[] {
+  const found: ControlViolation[] = [];
+  let run: number[] = [];
+  let start = 0;
+  const flush = () => {
+    if (run.length) found.push(...nelson(run, center, sigma, start));
+    run = [];
+  };
+  series.forEach((value, index) => {
+    if (value === null) {
+      flush();
+    } else {
+      if (!run.length) start = index;
+      run.push(value);
+    }
+  });
+  flush();
+  return found;
+}
+
+export function individualsChart(series: SeriesValue[]): IndividualsResult {
+  const present = presentValues(series);
+  const missing = missingCount(series);
+  const mean = meanOf(present);
+  const ranges: { index: number; value: number }[] = [];
+  for (let i = 1; i < series.length; i++) {
+    const previous = series[i - 1];
+    const value = series[i];
+    if (previous !== null && value !== null) ranges.push({ index: i, value: Math.abs(value - previous) });
+  }
+  const mrBar = meanOf(ranges.map((entry) => entry.value));
   const sigma = mrBar / D2[2];
   const ucl = mean + 3 * sigma;
   const lcl = mean - 3 * sigma;
   const mrUcl = D4[2] * mrBar;
-  const mrCenter = mrBar;
+
   return {
     mean,
     mrBar,
+    present: present.length,
+    missing,
     individuals: {
-      points: points(values, mean, ucl, lcl),
+      points: limitPoints(
+        series.map((value, index) => ({ index, value })).filter((entry): entry is { index: number; value: number } => entry.value !== null),
+        ucl,
+        lcl
+      ),
       center: mean,
       ucl,
       lcl,
       sigma,
-      violations: nelson(values, mean, sigma),
+      violations: nelsonRuns(series, mean, sigma),
+      span: series.length,
     },
     movingRange: {
-      points: ranges.map((value, index) => ({ index, value, out: value > mrUcl || value < 0 })),
-      center: mrCenter,
+      points: limitPoints(ranges, mrUcl, 0),
+      center: mrBar,
       ucl: mrUcl,
       lcl: 0,
-      sigma: mrBar / D2[2],
-      violations: [],
+      sigma,
+      violations: nelson(ranges.map((entry) => entry.value), mrBar, ((D4[2] - 1) * mrBar) / 3).map((violation) => ({
+        ...violation,
+        index: ranges[violation.index]?.index ?? violation.index,
+      })),
+      span: series.length,
     },
   };
 }
 
-export function subgroups(values: number[], size: number): number[][] {
+export type Subgroup = { values: number[]; start: number };
+
+/** Consecutive complete subgroups; a gap closes the current run. */
+export function subgroupRuns(series: SeriesValue[], size: number): { groups: Subgroup[]; incomplete: number } {
   const width = Math.max(2, Math.min(10, Math.round(size)));
-  const groups: number[][] = [];
-  for (let i = 0; i + width <= values.length; i += width) groups.push(values.slice(i, i + width));
-  return groups;
+  const groups: Subgroup[] = [];
+  let incomplete = 0;
+  let run: number[] = [];
+  let start = 0;
+
+  const flush = () => {
+    while (run.length >= width) {
+      groups.push({ values: run.slice(0, width), start });
+      run = run.slice(width);
+      start += width;
+    }
+    incomplete += run.length;
+    run = [];
+  };
+
+  series.forEach((value, index) => {
+    if (value === null) {
+      flush();
+      return;
+    }
+    if (!run.length) start = index;
+    run.push(value);
+  });
+  flush();
+
+  return { groups, incomplete };
 }
 
-export function xbarRChart(values: number[], size: number): SubgroupResult {
+export function xbarRChart(series: SeriesValue[], size: number): SubgroupResult {
   const width = Math.max(2, Math.min(10, Math.round(size)));
-  const groups = subgroups(values, width);
-  const means = groups.map((group) => meanOf(group));
-  const ranges = groups.map((group) => Math.max(...group) - Math.min(...group));
+  const { groups, incomplete } = subgroupRuns(series, width);
+  const means = groups.map((group) => meanOf(group.values));
+  const ranges = groups.map((group) => Math.max(...group.values) - Math.min(...group.values));
   const grandMean = meanOf(means);
   const rBar = meanOf(ranges);
   const sigma = rBar / D2[width];
@@ -179,28 +279,97 @@ export function xbarRChart(values: number[], size: number): SubgroupResult {
   const xbarLcl = grandMean - A2[width] * rBar;
   const rangeUcl = D4[width] * rBar;
   const rangeLcl = D3[width] * rBar;
+  const present = presentValues(series).length;
   return {
     size: width,
     groups: groups.length,
-    skipped: values.length - groups.length * width,
+    present,
+    missing: missingCount(series),
+    incomplete,
     grandMean,
     rBar,
     xbar: {
-      points: points(means, grandMean, xbarUcl, xbarLcl),
+      points: limitPoints(means.map((value, index) => ({ index, value })), xbarUcl, xbarLcl),
       center: grandMean,
       ucl: xbarUcl,
       lcl: xbarLcl,
       sigma,
-      violations: nelson(means, grandMean, A2[width] * rBar / 3),
+      violations: nelson(means, grandMean, (A2[width] * rBar) / 3),
+      span: means.length,
     },
     range: {
-      points: points(ranges, rBar, rangeUcl, rangeLcl),
+      points: limitPoints(ranges.map((value, index) => ({ index, value })), rangeUcl, rangeLcl),
       center: rBar,
       ucl: rangeUcl,
       lcl: rangeLcl,
-      sigma: rBar / D2[width],
-      violations: [],
+      sigma,
+      violations: nelson(ranges, rBar, ((D4[width] - 1) * rBar) / 3),
+      span: ranges.length,
     },
+  };
+}
+
+/**
+ * p-chart for a series already coded 1 (defective) / 0 (conforming) / null
+ * (unclassified). Subgroup size is constant; null classifications break a run
+ * exactly like missing measurements do.
+ */
+export function pChart(defectives: SeriesValue[], size: number): AttributeResult {
+  const width = Math.max(2, Math.min(10, Math.round(size)));
+  const { groups, incomplete } = subgroupRuns(defectives, width);
+  const proportions = groups.map((group) => meanOf(group.values));
+  const defective = groups.reduce((total, group) => total + group.values.reduce((sum, value) => sum + value, 0), 0);
+  const inspected = groups.length * width;
+  const pBar = inspected ? defective / inspected : NaN;
+  const sigma = inspected ? Math.sqrt((pBar * (1 - pBar)) / width) : NaN;
+  const ucl = pBar + 3 * sigma;
+  const lcl = Math.max(0, pBar - 3 * sigma);
+  return {
+    chart: {
+      points: limitPoints(proportions.map((value, index) => ({ index, value })), ucl, lcl),
+      center: pBar,
+      ucl: Number.isFinite(ucl) ? ucl : 0,
+      lcl: Number.isFinite(lcl) ? lcl : 0,
+      sigma: Number.isFinite(sigma) ? sigma : 0,
+      violations: nelson(proportions, pBar, sigma),
+      span: proportions.length,
+    },
+    rate: pBar,
+    defective,
+    inspected,
+    groups: groups.length,
+    size: width,
+    missing: missingCount(defectives),
+    incomplete,
+  };
+}
+
+/** c-chart: defect counts per constant-size subgroup, with Poisson limits. */
+export function cChart(defectives: SeriesValue[], size: number): AttributeResult {
+  const width = Math.max(2, Math.min(10, Math.round(size)));
+  const { groups, incomplete } = subgroupRuns(defectives, width);
+  const counts = groups.map((group) => group.values.reduce((sum, value) => sum + value, 0));
+  const cBar = meanOf(counts);
+  const sigma = counts.length ? Math.sqrt(Math.max(0, cBar)) : NaN;
+  const ucl = cBar + 3 * sigma;
+  const lcl = Math.max(0, cBar - 3 * sigma);
+  return {
+    chart: {
+      points: limitPoints(counts.map((value, index) => ({ index, value })), ucl, lcl),
+      center: cBar,
+      ucl: Number.isFinite(ucl) ? ucl : 0,
+      lcl: Number.isFinite(lcl) ? lcl : 0,
+      sigma: Number.isFinite(sigma) ? sigma : 0,
+      violations: nelson(counts, cBar, sigma),
+      span: counts.length,
+    },
+    rate: cBar,
+    defective: counts.reduce((sum, value) => sum + value, 0),
+    inspected: groups.length * width,
+    groups: groups.length,
+    size: width,
+    missing: missingCount(defectives),
+    incomplete,
   };
 }
 

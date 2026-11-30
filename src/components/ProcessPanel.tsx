@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { capability, individualsChart, ruleSummary, SUBGROUP_SIZES, xbarRChart, type ControlChart } from '../lib/spc';
-import { numericColumns, numericValues } from '../lib/stats';
+import { useEffect, useMemo, useState } from 'react';
+import { capability, cChart, individualsChart, pChart, presentValues, ruleSummary, SUBGROUP_SIZES, xbarRChart, type ControlChart, type SeriesValue } from '../lib/spc';
+import { numericColumns } from '../lib/stats';
 import type { Column, Row, SideTab } from '../lib/types';
 import SideTabs from './SideTabs';
 
@@ -29,16 +29,23 @@ function chartDomain(chart: ControlChart): [number, number] {
   return [lo - pad, hi + pad];
 }
 
-function ControlChartSvg({ chart, title }: { chart: ControlChart; title: string }) {
+function ControlChartSvg({ chart, title, percent = false }: { chart: ControlChart; title: string; percent?: boolean }) {
+  const show = (value: number) => (percent ? `${(value * 100).toFixed(1)}%` : fmt(value));
   const width = 320;
   const height = 132;
   const pad = { l: 44, r: 10, t: 10, b: 16 };
   const pw = width - pad.l - pad.r;
   const ph = height - pad.t - pad.b;
   const [lo, hi] = chartDomain(chart);
-  const x = (index: number) => pad.l + (chart.points.length <= 1 ? pw / 2 : (index / (chart.points.length - 1)) * pw);
+  const span = Math.max(1, chart.span);
+  const x = (index: number) => pad.l + (span <= 1 ? pw / 2 : (index / (span - 1)) * pw);
   const y = (value: number) => pad.t + ph - ((value - lo) / (hi - lo)) * ph;
-  const line = chart.points.map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ');
+  let line = '';
+  let previous = -2;
+  for (const point of chart.points) {
+    line += `${previous === point.index - 1 ? 'L' : 'M'}${x(point.index).toFixed(1)},${y(point.value).toFixed(1)}`;
+    previous = point.index;
+  }
   const dense = chart.points.length > 90;
 
   if (!chart.points.length) {
@@ -53,9 +60,9 @@ function ControlChartSvg({ chart, title }: { chart: ControlChart; title: string 
         <line x1={pad.l} x2={pad.l + pw} y1={y(chart.center)} y2={y(chart.center)} stroke="#2ba3ae" strokeWidth={1.2} />
         <line x1={pad.l} x2={pad.l + pw} y1={y(chart.ucl)} y2={y(chart.ucl)} stroke="#c25a4a" strokeWidth={1} strokeDasharray="5 4" />
         <line x1={pad.l} x2={pad.l + pw} y1={y(chart.lcl)} y2={y(chart.lcl)} stroke="#c25a4a" strokeWidth={1} strokeDasharray="5 4" />
-        <text x={pad.l - 4} y={y(chart.ucl) + 3} textAnchor="end" fontSize={8} fill="#a4553f">UCL {fmt(chart.ucl)}</text>
-        <text x={pad.l - 4} y={y(chart.center) + 3} textAnchor="end" fontSize={8} fill="#2b7f87">{fmt(chart.center)}</text>
-        <text x={pad.l - 4} y={y(chart.lcl) + 3} textAnchor="end" fontSize={8} fill="#a4553f">LCL {fmt(chart.lcl)}</text>
+        <text x={pad.l - 4} y={y(chart.ucl) + 3} textAnchor="end" fontSize={8} fill="#a4553f">UCL {show(chart.ucl)}</text>
+        <text x={pad.l - 4} y={y(chart.center) + 3} textAnchor="end" fontSize={8} fill="#2b7f87">{show(chart.center)}</text>
+        <text x={pad.l - 4} y={y(chart.lcl) + 3} textAnchor="end" fontSize={8} fill="#a4553f">LCL {show(chart.lcl)}</text>
         <path d={line} fill="none" stroke="#476b78" strokeWidth={1.1} />
         {(dense ? chart.points.filter((point) => point.out) : chart.points).map((point) => (
           <circle
@@ -66,7 +73,7 @@ function ControlChartSvg({ chart, title }: { chart: ControlChart; title: string 
             fill={point.out ? '#c0392b' : '#476b78'}
             opacity={dense && !point.out ? 0 : 1}
           >
-            <title>{`Point ${point.index + 1}: ${fmt(point.value, 4)}`}</title>
+            <title>{`Point ${point.index + 1}: ${percent ? `${(point.value * 100).toFixed(2)}%` : fmt(point.value, 4)}`}</title>
           </circle>
         ))}
       </svg>
@@ -74,27 +81,101 @@ function ControlChartSvg({ chart, title }: { chart: ControlChart; title: string 
   );
 }
 
+function RuleLine({ chart, label }: { chart: ControlChart; label: string }) {
+  const summary = ruleSummary(chart);
+  if (!summary.length) return null;
+  return (
+    <div className="spc-note">
+      {label}: {summary.map((entry) => `${entry.label} ×${entry.count}`).join(' · ')}
+    </div>
+  );
+}
+
 export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
   const numeric = useMemo(() => numericColumns(columns), [columns]);
+  const categorical = useMemo(() => columns.filter((column) => column.type !== 'number'), [columns]);
   const [column, setColumn] = useState(() => numeric[0] ?? '');
-  const [mode, setMode] = useState<'individuals' | 'subgroups'>('individuals');
+  const [mode, setMode] = useState<'individuals' | 'subgroups' | 'p' | 'c'>(() => (numeric.length ? 'individuals' : 'p'));
   const [size, setSize] = useState(5);
+  const [defectColumn, setDefectColumn] = useState('');
+  const [defectValue, setDefectValue] = useState('');
   const [lslText, setLslText] = useState('');
   const [uslText, setUslText] = useState('');
   const active = numeric.includes(column) ? column : numeric[0] ?? '';
-  const values = useMemo(() => (active ? numericValues(rows, active) : []), [rows, active]);
+  const defaultDefectColumn = useMemo(() => {
+    const named = categorical.find((entry) => /status|result|outcome|defect|quality|pass|fail/i.test(entry.name));
+    if (named) return named.name;
+    let best = categorical[0]?.name ?? '';
+    let bestCount = Infinity;
+    for (const entry of categorical) {
+      const distinct = new Set(rows.map((row) => String(row[entry.name] ?? ''))).size;
+      if (distinct >= 2 && distinct < bestCount) {
+        best = entry.name;
+        bestCount = distinct;
+      }
+    }
+    return best;
+  }, [categorical, rows]);
+  const defectCol = categorical.some((entry) => entry.name === defectColumn) ? defectColumn : defaultDefectColumn;
+  const defectOptions = useMemo(() => {
+    if (!defectCol) return [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const value = row[defectCol];
+      if (value !== null && value !== undefined && value !== '') seen.add(String(value));
+    }
+    return Array.from(seen).sort();
+  }, [rows, defectCol]);
+  useEffect(() => {
+    setDefectValue('');
+  }, [defectCol]);
+  const selectOptions = defectValue && !defectOptions.includes(defectValue) ? [defectValue, ...defectOptions] : defectOptions;
+  const activeDefect = selectOptions.includes(defectValue) ? defectValue : selectOptions[0] ?? '';
+  const defectSeries = useMemo<SeriesValue[]>(() => {
+    if (!defectCol) return [];
+    return rows.map((row) => {
+      const value = row[defectCol];
+      if (value === null || value === undefined || value === '') return null;
+      return String(value) === activeDefect ? 1 : 0;
+    });
+  }, [rows, defectCol, activeDefect]);
+  const series = useMemo<SeriesValue[]>(() => {
+    if (!active) return [];
+    return rows.map((row) => {
+      const raw = row[active];
+      if (raw === null || raw === undefined || raw === '') return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+  }, [rows, active]);
+  const present = useMemo(() => presentValues(series), [series]);
 
-  const individual = useMemo(() => (mode === 'individuals' ? individualsChart(values) : null), [mode, values]);
-  const subgroupChart = useMemo(() => (mode === 'subgroups' ? xbarRChart(values, size) : null), [mode, values, size]);
-  const main = individual?.individuals ?? subgroupChart?.xbar ?? null;
+  useEffect(() => {
+    setLslText('');
+    setUslText('');
+  }, [active]);
+
+  const individual = useMemo(() => (mode === 'individuals' ? individualsChart(series) : null), [mode, series]);
+  const subgroupChart = useMemo(() => (mode === 'subgroups' ? xbarRChart(series, size) : null), [mode, series, size]);
+  const isAttribute = mode === 'p' || mode === 'c';
+  const attribute = useMemo(() => {
+    if (mode === 'p') return pChart(defectSeries, size);
+    if (mode === 'c') return cChart(defectSeries, size);
+    return null;
+  }, [mode, defectSeries, size]);
+  const main = individual?.individuals ?? subgroupChart?.xbar ?? attribute?.chart ?? null;
   const rules = main ? ruleSummary(main) : [];
   const outCount = main ? main.points.filter((point) => point.out).length : 0;
 
   const lsl = lslText.trim() === '' || !Number.isFinite(Number(lslText)) ? null : Number(lslText);
   const usl = uslText.trim() === '' || !Number.isFinite(Number(uslText)) ? null : Number(uslText);
-  const cap = useMemo(() => capability(values, lsl, usl, main?.sigma ?? null), [values, lsl, usl, main]);
+  const cap = useMemo(
+    () => capability(present, lsl, usl, isAttribute ? null : main?.sigma ?? null),
+    [present, lsl, usl, main, isAttribute]
+  );
+  const sampleCount = isAttribute ? attribute?.inspected ?? 0 : present.length;
 
-  const verdict = !values.length
+  const verdict = !sampleCount
     ? 'No data'
     : outCount || rules.length
       ? 'Out of control'
@@ -109,26 +190,45 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
         <span className="fp-count">{rows.length.toLocaleString()} filtered rows</span>
       </div>
       <div className="fp-body">
-        {!numeric.length ? (
-          <div className="data-empty">This dataset has no numeric columns to monitor.</div>
+        {!numeric.length && !categorical.length ? (
+          <div className="data-empty">This dataset has no numeric or categorical columns to monitor.</div>
         ) : (
           <>
-            <label className="spc-field">
-              <span>Variable</span>
-              <select value={active} onChange={(event) => setColumn(event.target.value)} aria-label="Process column">
-                {numeric.map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </label>
+            {isAttribute ? (
+              <div className="spc-row">
+                <label className="spc-field">
+                  <span>Defect column</span>
+                  <select value={defectCol} onChange={(event) => setDefectColumn(event.target.value)} aria-label="Defect column">
+                    {categorical.length ? categorical.map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>) : <option value="">no categorical columns</option>}
+                  </select>
+                </label>
+                <label className="spc-field">
+                  <span>Defective when</span>
+                  <select value={activeDefect} onChange={(event) => setDefectValue(event.target.value)} aria-label="Defective value">
+                    {selectOptions.length ? selectOptions.map((value) => <option key={value} value={value}>{value}</option>) : <option value="">no values</option>}
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <label className="spc-field">
+                <span>Variable</span>
+                <select value={active} onChange={(event) => setColumn(event.target.value)} aria-label="Process column">
+                  {numeric.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+            )}
 
             <div className="spc-row">
               <label className="spc-field">
                 <span>Chart</span>
-                <select value={mode} onChange={(event) => setMode(event.target.value as 'individuals' | 'subgroups')} aria-label="Control chart type">
-                  <option value="individuals">Individuals (I-MR)</option>
-                  <option value="subgroups">X-bar &amp; R</option>
+                <select value={mode} onChange={(event) => setMode(event.target.value as 'individuals' | 'subgroups' | 'p' | 'c')} aria-label="Control chart type">
+                  <option value="individuals" disabled={!numeric.length}>Individuals (I-MR)</option>
+                  <option value="subgroups" disabled={!numeric.length}>X-bar &amp; R</option>
+                  <option value="p" disabled={!categorical.length}>Attribute (p-chart)</option>
+                  <option value="c" disabled={!categorical.length}>Attribute (c-chart)</option>
                 </select>
               </label>
-              {mode === 'subgroups' && (
+              {mode !== 'individuals' && (
                 <label className="spc-field spc-narrow">
                   <span>Subgroup</span>
                   <select value={size} onChange={(event) => setSize(Number(event.target.value))} aria-label="Subgroup size">
@@ -138,34 +238,78 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
               )}
             </div>
 
-            <div className="spc-row">
-              <label className="spc-field">
-                <span>LSL</span>
-                <input type="number" value={lslText} placeholder="optional" onChange={(event) => setLslText(event.target.value)} aria-label="Lower specification limit" />
-              </label>
-              <label className="spc-field">
-                <span>USL</span>
-                <input type="number" value={uslText} placeholder="optional" onChange={(event) => setUslText(event.target.value)} aria-label="Upper specification limit" />
-              </label>
-            </div>
+            {!isAttribute && (
+              <div className="spc-row">
+                <label className="spc-field">
+                  <span>LSL</span>
+                  <input type="number" value={lslText} placeholder="optional" onChange={(event) => setLslText(event.target.value)} aria-label="Lower specification limit" />
+                </label>
+                <label className="spc-field">
+                  <span>USL</span>
+                  <input type="number" value={uslText} placeholder="optional" onChange={(event) => setUslText(event.target.value)} aria-label="Upper specification limit" />
+                </label>
+              </div>
+            )}
+
+            {individual?.missing ? (
+              <div className="spc-note">
+                {individual.missing.toLocaleString()} row{individual.missing === 1 ? '' : 's'} without a numeric value omitted; moving ranges and rule windows break at each gap.
+              </div>
+            ) : null}
 
             <div className={`spc-status ${verdict === 'In control' ? 'ok' : verdict === 'Out of control' ? 'bad' : ''}`}>
               <strong>{verdict}</strong>
-              <span>{values.length.toLocaleString()} values · {outCount} beyond limits · {rules.length} rule signal{rules.length === 1 ? '' : 's'}</span>
+              <span>
+                {sampleCount.toLocaleString()} {isAttribute ? 'inspected' : 'values'} · {outCount} beyond limits · {rules.length} rule signal{rules.length === 1 ? '' : 's'}
+              </span>
             </div>
 
             {subgroupChart && (
               <div className="spc-note">
-                {subgroupChart.groups} subgroups of {subgroupChart.size}
-                {subgroupChart.skipped ? ` · ${subgroupChart.skipped} trailing row${subgroupChart.skipped === 1 ? '' : 's'} unused` : ''}
+                {subgroupChart.groups} complete subgroup{subgroupChart.groups === 1 ? '' : 's'} of {subgroupChart.size}
+                {subgroupChart.missing ? ` · ${subgroupChart.missing.toLocaleString()} missing row${subgroupChart.missing === 1 ? '' : 's'} omitted` : ''}
+                {subgroupChart.incomplete ? ` · ${subgroupChart.incomplete} row${subgroupChart.incomplete === 1 ? '' : 's'} in incomplete subgroups unused` : ''}
+                {!subgroupChart.missing && !subgroupChart.incomplete ? ' · no rows omitted' : ''}
+              </div>
+            )}
+
+            {attribute && (
+              <div className="spc-note">
+                {attribute.defective} defective of {attribute.inspected} inspected ·
+                {mode === 'p'
+                  ? ` p̄ ${(Number.isFinite(attribute.rate) ? attribute.rate * 100 : 0).toFixed(2)}%`
+                  : ` c̄ ${fmt(attribute.rate)} per subgroup`}
+                {attribute.missing ? ` · ${attribute.missing} unclassified row${attribute.missing === 1 ? '' : 's'} omitted` : ''}
+                {attribute.incomplete ? ` · ${attribute.incomplete} row${attribute.incomplete === 1 ? '' : 's'} in incomplete subgroups unused` : ''}
               </div>
             )}
 
             {individual && <ControlChartSvg chart={individual.individuals} title={`${active} · individuals`} />}
+            {individual && <RuleLine chart={individual.movingRange} label="Moving range signals" />}
             {individual && <ControlChartSvg chart={individual.movingRange} title={`${active} · moving range`} />}
             {subgroupChart && <ControlChartSvg chart={subgroupChart.xbar} title={`${active} · subgroup means`} />}
+            {subgroupChart && <RuleLine chart={subgroupChart.range} label="Range signals" />}
             {subgroupChart && <ControlChartSvg chart={subgroupChart.range} title={`${active} · subgroup ranges`} />}
+            {attribute && (
+              <ControlChartSvg
+                chart={attribute.chart}
+                title={`${defectCol} = ${activeDefect} · ${mode === 'p' ? 'defect rate' : 'defect counts'}`}
+                percent={mode === 'p'}
+              />
+            )}
 
+            {isAttribute && attribute ? (
+              <div className="spc-grid">
+                <div><span>{mode === 'p' ? 'Centre p̄' : 'Centre c̄'}</span><strong>{mode === 'p' ? `${(Number.isFinite(attribute.rate) ? attribute.rate * 100 : 0).toFixed(2)}%` : fmt(attribute.rate)}</strong></div>
+                <div><span>UCL</span><strong>{mode === 'p' ? `${(attribute.chart.ucl * 100).toFixed(2)}%` : fmt(attribute.chart.ucl)}</strong></div>
+                <div><span>LCL</span><strong>{mode === 'p' ? `${(attribute.chart.lcl * 100).toFixed(2)}%` : fmt(attribute.chart.lcl)}</strong></div>
+                <div><span>{mode === 'p' ? 'σ p' : 'σ c'}</span><strong>{fmt(attribute.chart.sigma, 4)}</strong></div>
+                <div><span>Defectives</span><strong>{attribute.defective.toLocaleString()}</strong></div>
+                <div><span>Inspected</span><strong>{attribute.inspected.toLocaleString()}</strong></div>
+                <div><span>Subgroups</span><strong>{attribute.groups.toLocaleString()}</strong></div>
+                <div><span>Group size</span><strong>{attribute.size}</strong></div>
+              </div>
+            ) : (
             <div className="spc-grid">
               <div><span>Centre</span><strong>{fmt(main?.center)}</strong></div>
               <div><span>UCL</span><strong>{fmt(main?.ucl)}</strong></div>
@@ -178,8 +322,9 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
               <div><span>In spec</span><strong>{cap.inSpec === null ? '—' : `${((cap.inSpec / Math.max(1, cap.total)) * 100).toFixed(1)}%`}</strong></div>
               <div><span>Defects</span><strong>{cap.inSpec === null ? '—' : `${cap.below + cap.above}`}</strong></div>
             </div>
+            )}
 
-            {cap.below + cap.above > 0 && (
+            {!isAttribute && cap.below + cap.above > 0 && (
               <div className="spc-note">
                 {cap.below} below LSL · {cap.above} above USL
                 {defectRate !== null ? ` · ${(defectRate * 100).toFixed(2)}% outside specification` : ''}
