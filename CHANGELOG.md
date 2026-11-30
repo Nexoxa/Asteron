@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.5.0] — 2026-11-30
+
+### Added
+
+- Process control panel (Process tab, toolbar and View menu) for any numeric variable in the filtered scope: individuals (I-MR) and X-bar & R control charts with 3σ limits, moving-range and subgroup-range charts, optional specification limits, Cp/Cpk from the within-subgroup sigma, Pp/Ppk from the overall deviation, in-spec and defect rates, and a compact summary of Nelson rule 1–8 signals. Subgroups use the standard A2, D3 and D4 constants for n = 2–10 and report any trailing rows that do not form a complete subgroup.
+- `src/lib/spc.ts` with a Vitest suite covering moving-range limits, X-bar/R constants, capability indices, one-sided specifications, degenerate sigma and rule summaries.
+
 ## [2.4.0] — 2026-11-30
 
 ### Added
