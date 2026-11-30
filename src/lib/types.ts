@@ -89,9 +89,11 @@ export type VizSpec = {
 export type Page = { id: string; title: string; text: string; vizzes: VizSpec[] };
 
 export type Filter =
-  | { kind: 'range'; min: number; max: number }
+  // includeNull / includeEmpty keep rows whose value is missing; an explicitly
+  // narrowed filter sets them to false so the narrowing also drops blanks.
+  | { kind: 'range'; min: number; max: number; includeNull?: boolean }
   | { kind: 'values'; values: string[] }
-  | { kind: 'date'; from: string; to: string };
+  | { kind: 'date'; from: string; to: string; includeEmpty?: boolean };
 
 export type FilterMap = Record<string, Filter>;
 

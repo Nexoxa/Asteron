@@ -1264,6 +1264,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .join-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10.5px; color: #4a5a60; }
 .join-stats strong { color: #123f46; }
 .join-warn { font-size: 10.5px; color: #8a5a12; background: #fdf5e4; border: 1px solid #f0e1bd; border-radius: 3px; padding: 4px 6px; }
+.join-side { display: inline-block; font-size: 9px; font-weight: 600; letter-spacing: .02em; padding: 1px 5px; border-radius: 8px; }
+.join-side.left { color: #6b4a12; background: #fdf1da; }
+.join-side.right { color: #144d6b; background: #e2f1f9; }
 .join-table-wrap { max-height: 190px; overflow: auto; border: 1px solid #dde8ea; border-radius: 3px; }
 .mini-table { border-collapse: collapse; width: 100%; font-size: 10px; }
 .mini-table th, .mini-table td { padding: 3px 6px; border-bottom: 1px solid #eef3f4; text-align: left; white-space: nowrap; }

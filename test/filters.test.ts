@@ -6,7 +6,7 @@ import {
   defaultFilters,
   reconcileFilters,
 } from '../src/lib/data';
-import type { FilterMap } from '../src/lib/types';
+import type { Dataset, FilterMap } from '../src/lib/types';
 
 const dataset = buildDataset('retail');
 
@@ -24,6 +24,32 @@ describe('dataset and filters', () => {
     expect(filters.Sales.kind).toBe('range');
     expect(filters['Order Date'].kind).toBe('date');
     expect(activeFilterCount(filters, dataset)).toBe(0);
+  });
+
+  it('keeps missing values under default filters and drops them once narrowed', () => {
+    const sparse: Dataset = {
+      name: 'Sparse',
+      columns: [
+        { name: 'Key', type: 'string' },
+        { name: 'Value', type: 'number' },
+        { name: 'When', type: 'date' },
+      ],
+      rows: [
+        { __id: 0, Key: 'a', Value: 10, When: '2024-01-01' },
+        { __id: 1, Key: 'b', Value: 20, When: '2024-06-01' },
+        { __id: 2, Key: 'c', Value: null, When: null },
+      ],
+    };
+    const filters = defaultFilters(sparse);
+    expect((filters.Value as { min: number }).min).toBe(10);
+    expect(applyFilters(sparse.rows, filters)).toHaveLength(3);
+    expect(activeFilterCount(filters, sparse)).toBe(0);
+
+    const narrowed: FilterMap = {
+      Value: { kind: 'range', min: 10, max: 20, includeNull: false },
+      When: { kind: 'date', from: '2024-01-01', to: '2024-12-31', includeEmpty: false },
+    };
+    expect(applyFilters(sparse.rows, narrowed).map((row) => row.Key)).toEqual(['a', 'b']);
   });
 
   it('applies categorical, numeric and date filters together', () => {

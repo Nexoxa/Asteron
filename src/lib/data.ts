@@ -573,11 +573,23 @@ export function analysisFor(ds: Dataset): Page[] {
   }
 }
 
+/** Finite numeric values, skipping blanks so missing data does not become zero. */
+function numericValues(rows: Row[], name: string): number[] {
+  const values: number[] = [];
+  for (const row of rows) {
+    const raw = row[name];
+    if (raw === null || raw === undefined || raw === '') continue;
+    const value = Number(raw);
+    if (Number.isFinite(value)) values.push(value);
+  }
+  return values;
+}
+
 export function defaultFilters(ds: Dataset): FilterMap {
   const filters: FilterMap = {};
   for (const col of ds.columns) {
     if (col.type === 'number') {
-      const [lo, hi] = extent(ds.rows.map((r) => Number(r[col.name])).filter((v) => Number.isFinite(v)));
+      const [lo, hi] = extent(numericValues(ds.rows, col.name));
       filters[col.name] = { kind: 'range', min: lo, max: hi };
     } else if (col.type === 'date') {
       const vals = ds.rows.map((r) => String(r[col.name] ?? '').slice(0, 10)).filter(Boolean).sort();
@@ -597,11 +609,14 @@ export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
   return rows.filter((row) =>
     entries.every(([col, f]) => {
       if (f.kind === 'range') {
-        const v = Number(row[col]);
+        const raw = row[col];
+        if (raw === null || raw === undefined || raw === '') return f.includeNull !== false;
+        const v = Number(raw);
         return Number.isFinite(v) && v >= f.min && v <= f.max;
       }
       if (f.kind === 'values') return f.values.includes(String(row[col] ?? ''));
       const s = String(row[col] ?? '').slice(0, 10);
+      if (!s) return f.includeEmpty !== false;
       return (!f.from || s >= f.from) && (!f.to || s <= f.to);
     })
   );
@@ -644,7 +659,7 @@ export function activeFilterCount(filters: FilterMap, ds: Dataset): number {
       const distinct = new Set(ds.rows.map((r) => String(r[name] ?? ''))).size;
       if (f.values.length < distinct) n++;
     } else if (f.kind === 'range') {
-      const [lo, hi] = extent(ds.rows.map((r) => Number(r[name])).filter((v) => Number.isFinite(v)));
+      const [lo, hi] = extent(numericValues(ds.rows, name));
       if (Math.abs(f.min - lo) > 1e-9 || Math.abs(f.max - hi) > 1e-9) n++;
     } else if (f.kind === 'date') {
       const vals = ds.rows.map((r) => String(r[name] ?? '').slice(0, 10)).filter(Boolean).sort();

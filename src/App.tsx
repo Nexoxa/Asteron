@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bookmark, Dataset, FilterMap, Page, SideTab, VizSpec } from './lib/types';
 import { pushDrill, type DrillLevel } from './lib/drill';
-import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount, reconcileFilters } from './lib/data';
+import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount } from './lib/data';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { computeFormula } from './lib/formula';
 import { parseGeoLayer, type MapLayer } from './lib/geo';
@@ -80,11 +80,14 @@ export default function App() {
 
   const applyJoin = (joined: Dataset) => {
     commit({ dataset: joined });
-    setFilters((prev) => reconcileFilters(joined, prev));
+    // A right or full join introduces rows that are blank on the left, and every
+    // join can add columns. Keeping the old value selections would silently hide
+    // exactly those rows, so filters restart from the joined table's extents.
+    setFilters(defaultFilters(joined));
     setMarked(new Set());
     setDrills({});
     setDialog(null);
-    flash(`Joined · ${joined.rows.length.toLocaleString()} rows · ${joined.columns.length} columns`);
+    flash(`Joined · ${joined.rows.length.toLocaleString()} rows · ${joined.columns.length} columns${filterCount ? ' · filters reset' : ''}`);
   };
 
   const mark = (ids: number[], additive: boolean) => {
@@ -253,7 +256,9 @@ export default function App() {
   const applyHistory = (target: DocSnapshot | null) => {
     if (!target) return;
     if (target.dataset !== dataset) {
-      setFilters((prev) => reconcileFilters(target.dataset, prev));
+      // Column sets and row populations can differ after undo/redo of a join or
+      // a removed column, so filters restart from the restored table's extents.
+      setFilters(defaultFilters(target.dataset));
       setMarked(new Set());
     }
     if (!target.pages.some((page) => page.id === activePageId)) setActivePageId(target.pages[0]?.id ?? '');

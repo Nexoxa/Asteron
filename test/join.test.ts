@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyFilters, defaultFilters } from '../src/lib/data';
 import { hierarchyLevels, joinDatasets, normalizeKey, type JoinType } from '../src/lib/join';
 import type { Dataset } from '../src/lib/types';
 
@@ -70,7 +71,7 @@ describe('join engine', () => {
     expect(result.stats.unmatchedLeft).toBe(1);
   });
 
-  it('right and full joins include unmatched reference rows', () => {
+  it('right join keeps every reference row and drops unmatched left rows', () => {
     const right = join('right');
     expect(right.rows).toHaveLength(4);
     expect(right.rows.find((row) => row.Region === 'Central')).toBeUndefined();
@@ -78,11 +79,58 @@ describe('join engine', () => {
     expect(north.Order).toBeNull();
     expect(north.Sales).toBeNull();
     expect(north.Manager).toBe('Nina');
+    expect(right.stats).toMatchObject({ matchedLeft: 3, unmatchedLeft: 1, unmatchedRight: 1, matchedPairs: 4 });
+    expect(right.warnings).toEqual([]);
+    expect(right.dataset.joins?.[0]).toMatchObject({ type: 'right', resultRows: 4 });
+    expect(right.unmatchedSamples.map((entry) => entry.side)).toEqual(['right']);
+  });
 
+  it('full join keeps unmatched rows from both sides in left order then right order', () => {
     const full = join('full');
     expect(full.rows).toHaveLength(5);
-    expect(full.stats.unmatchedRight).toBe(1);
-    expect(full.stats.unmatchedLeft).toBe(1);
+    expect(full.rows.map((row) => row.Order)).toEqual(['A-1', 'A-2', 'A-3', 'A-4', null]);
+    expect(full.rows.map((row) => row.Region)).toEqual(['East', 'West', 'East', 'Central', 'North']);
+    expect(full.stats).toMatchObject({ leftRows: 4, rightRows: 3, matchedLeft: 3, unmatchedLeft: 1, unmatchedRight: 1, matchedPairs: 5 });
+    expect(full.warnings).toEqual([]);
+    expect(full.dataset.joins?.[0]).toMatchObject({ type: 'full', resultRows: 5 });
+    expect(full.unmatchedSamples.map((entry) => entry.side)).toEqual(['left', 'right']);
+    expect(full.unmatchedSamples[0].row.Region).toBe('Central');
+    expect(full.unmatchedSamples[0].row.Manager).toBeNull();
+    expect(full.unmatchedSamples[1].row.Region).toBe('North');
+    expect(full.unmatchedSamples[1].row.Order).toBeNull();
+    expect(full.unmatchedSamples[1].row.Manager).toBe('Nina');
+  });
+
+  it('only the kept side produces unmatched preview samples', () => {
+    expect(join('inner').unmatchedSamples).toEqual([]);
+    expect(join('left').unmatchedSamples.map((entry) => entry.side)).toEqual(['left']);
+  });
+
+  it('carries the reference key into the left key column on unmatched right rows', () => {
+    const result = join('right', sales, {
+      name: 'Managers',
+      columns: [
+        { name: 'Territory', type: 'string' },
+        { name: 'Manager', type: 'string' },
+      ],
+      rows: [
+        { __id: 0, Territory: 'East', Manager: 'Alice' },
+        { __id: 1, Territory: 'South', Manager: 'Sana' },
+      ],
+    }, 'Region', 'Territory');
+    expect(result.columns.map((column) => column.name)).toEqual(['Order', 'Region', 'Sales', 'Manager']);
+    expect(result.rows).toHaveLength(3);
+    const south = result.rows.find((row) => row.Region === 'South')!;
+    expect(south.Order).toBeNull();
+    expect(south.Sales).toBeNull();
+    expect(south.Manager).toBe('Sana');
+  });
+
+  it('default filters keep rows that a right or full join leaves blank on the left', () => {
+    const right = join('right');
+    expect(applyFilters(right.rows, defaultFilters(right.dataset))).toHaveLength(right.rows.length);
+    const full = join('full');
+    expect(applyFilters(full.rows, defaultFilters(full.dataset))).toHaveLength(full.rows.length);
   });
 
   it('expands matching rows when the reference key repeats', () => {

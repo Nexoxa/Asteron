@@ -39,10 +39,10 @@ function DualRange({
         <div className="dual-track" />
         <div className="dual-fill" style={{ left: `${Math.max(0, left)}%`, right: `${Math.max(0, right)}%` }} />
         <input type="range" min={bounds[0]} max={bounds[1]} step={step} value={loV}
-          onChange={(e) => onChange({ kind: 'range', min: Math.min(Number(e.target.value), filter.max), max: filter.max })}
+          onChange={(e) => onChange({ kind: 'range', min: Math.min(Number(e.target.value), filter.max), max: filter.max, includeNull: false })}
           aria-label={`${col.name} minimum`} />
         <input type="range" min={bounds[0]} max={bounds[1]} step={step} value={hiV}
-          onChange={(e) => onChange({ kind: 'range', min: filter.min, max: Math.max(Number(e.target.value), filter.min) })}
+          onChange={(e) => onChange({ kind: 'range', min: filter.min, max: Math.max(Number(e.target.value), filter.min), includeNull: false })}
           aria-label={`${col.name} maximum`} />
       </div>
       <div className="dual-labels">
@@ -118,8 +118,8 @@ export default function FilterPanel({ dataset, filters, onChange, onReset, onClo
                 {f.kind === 'range' && <DualRange col={col} filter={f} bounds={bounds[col.name] ?? [0, 1]} onChange={(nf) => onChange(col.name, nf)} />}
                 {f.kind === 'date' && (
                   <div className="fp-dates">
-                    <label>From<input type="date" value={f.from} onChange={(e) => onChange(col.name, { ...f, from: e.target.value })} /></label>
-                    <label>To<input type="date" value={f.to} onChange={(e) => onChange(col.name, { ...f, to: e.target.value })} /></label>
+                    <label>From<input type="date" value={f.from} onChange={(e) => onChange(col.name, { ...f, from: e.target.value, includeEmpty: false })} /></label>
+                    <label>To<input type="date" value={f.to} onChange={(e) => onChange(col.name, { ...f, to: e.target.value, includeEmpty: false })} /></label>
                   </div>
                 )}
                 {f.kind === 'values' && (

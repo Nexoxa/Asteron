@@ -167,6 +167,20 @@ export function JoinDialog({ dataset, onJoin, onClose }: { dataset: Dataset; onJ
   const failed = result && 'error' in result ? result.error : '';
   const joined = result && !('error' in result) ? result : null;
   const shownColumns = joined ? joined.columns.slice(0, 9) : [];
+  const unmatchedSides = new Map<number, 'left' | 'right'>(
+    joined ? joined.unmatchedSamples.map((entry) => [entry.row.__id, entry.side] as const) : []
+  );
+  // Show the head of the result plus the rows that only exist on one side, so a
+  // right or full join is inspectable even when the unmatched rows sort last.
+  const previewRows = joined
+    ? Array.from(
+        new Map(
+          [...joined.rows.slice(0, 5), ...joined.unmatchedSamples.map((entry) => entry.row)].map(
+            (row) => [row.__id, row] as const
+          )
+        ).values()
+      )
+    : [];
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -247,15 +261,19 @@ export function JoinDialog({ dataset, onJoin, onClose }: { dataset: Dataset; onJ
               <div className="join-table-wrap">
                 <table className="mini-table">
                   <thead>
-                    <tr>{shownColumns.map((column) => <th key={column.name}>{column.name}</th>)}{joined.columns.length > shownColumns.length && <th>…</th>}</tr>
+                    <tr><th>Sample</th>{shownColumns.map((column) => <th key={column.name}>{column.name}</th>)}{joined.columns.length > shownColumns.length && <th>…</th>}</tr>
                   </thead>
                   <tbody>
-                    {joined.rows.slice(0, 5).map((row) => (
-                      <tr key={row.__id}>
-                        {shownColumns.map((column) => <td key={column.name}>{row[column.name] === null || row[column.name] === undefined ? <span className="muted">null</span> : String(row[column.name])}</td>)}
-                        {joined.columns.length > shownColumns.length && <td className="muted">…</td>}
-                      </tr>
-                    ))}
+                    {previewRows.map((row) => {
+                      const side = unmatchedSides.get(row.__id);
+                      return (
+                        <tr key={row.__id}>
+                          <td>{side && <span className={`join-side ${side}`}>{side === 'left' ? 'left only' : 'right only'}</span>}</td>
+                          {shownColumns.map((column) => <td key={column.name}>{row[column.name] === null || row[column.name] === undefined ? <span className="muted">null</span> : String(row[column.name])}</td>)}
+                          {joined.columns.length > shownColumns.length && <td className="muted">…</td>}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

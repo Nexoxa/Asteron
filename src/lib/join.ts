@@ -30,6 +30,8 @@ export type JoinResult = {
   columns: Column[];
   rows: Row[];
   stats: JoinStats;
+  /** A couple of kept rows that only exist on one side, for the preview. */
+  unmatchedSamples: { side: 'left' | 'right'; row: Row }[];
   renamed: { from: string; to: string }[];
   warnings: string[];
 };
@@ -79,6 +81,10 @@ export function joinDatasets(left: Dataset, right: Dataset, spec: JoinSpec): Joi
 
   const columns: Column[] = [...left.columns, ...rightColumns.map((entry) => entry.out)];
   const rows: Row[] = [];
+  const unmatchedSamples: { side: 'left' | 'right'; row: Row }[] = [];
+  const sample = (side: 'left' | 'right', row: Row) => {
+    if (unmatchedSamples.filter((entry) => entry.side === side).length < 2) unmatchedSamples.push({ side, row });
+  };
   const matchedRight = new Set<Row>();
   let matchedLeft = 0;
   let unmatchedLeft = 0;
@@ -88,6 +94,8 @@ export function joinDatasets(left: Dataset, right: Dataset, spec: JoinSpec): Joi
     const row: Row = { __id: seq++ };
     for (const column of left.columns) {
       if (leftRow) row[column.name] = leftRow[column.name] ?? null;
+      // The reference key column is not carried over, so an unmatched right row
+      // keeps its key by writing it into the left key column.
       else row[column.name] = column.name === leftKey.name && rightRow ? rightRow[rightKey.name] ?? null : null;
     }
     for (const entry of rightColumns) {
@@ -106,7 +114,11 @@ export function joinDatasets(left: Dataset, right: Dataset, spec: JoinSpec): Joi
       }
     } else {
       unmatchedLeft++;
-      if (KEEPS_LEFT.has(spec.type)) rows.push(merge(leftRow, null));
+      if (KEEPS_LEFT.has(spec.type)) {
+        const row = merge(leftRow, null);
+        rows.push(row);
+        sample('left', row);
+      }
     }
   }
 
@@ -114,7 +126,11 @@ export function joinDatasets(left: Dataset, right: Dataset, spec: JoinSpec): Joi
   for (const rightRow of right.rows) {
     if (matchedRight.has(rightRow)) continue;
     unmatchedRight++;
-    if (KEEPS_RIGHT.has(spec.type)) rows.push(merge(null, rightRow));
+    if (KEEPS_RIGHT.has(spec.type)) {
+      const row = merge(null, rightRow);
+      rows.push(row);
+      sample('right', row);
+    }
   }
 
   if (duplicateRightKeys) {
@@ -159,6 +175,7 @@ export function joinDatasets(left: Dataset, right: Dataset, spec: JoinSpec): Joi
       duplicateRightKeys,
       distinctRightKeys: index.size,
     },
+    unmatchedSamples,
     renamed,
     warnings,
   };
