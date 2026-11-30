@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Dataset, SideTab } from '../lib/types';
-import { datasetQuality, profileColumn } from '../lib/profile';
+import { datasetQuality, dateCadence, missingOverview, profileColumn } from '../lib/profile';
 import { frequency, numericValues } from '../lib/stats';
 import { buildLineage } from '../lib/lineage';
 import SideTabs from './SideTabs';
@@ -13,7 +13,12 @@ type Props = {
   onClose: () => void;
   onAddColumn: () => void;
   onRemoveColumn: (name: string) => void;
+  onMarkRows?: (ids: number[]) => void;
 };
+
+function blank(value: unknown): boolean {
+  return value === null || value === undefined || value === '' || (typeof value === 'number' && !Number.isFinite(value));
+}
 
 /** Equal-width bins scaled to the tallest bin, for the column detail view. */
 function numericDistribution(rows: Dataset['rows'], name: string) {
@@ -29,7 +34,7 @@ function numberText(value: number | undefined) {
   return String(Math.round(value * 100) / 100);
 }
 
-export default function DataPanel({ dataset, editing, filterCount = 0, onTab, onClose, onAddColumn, onRemoveColumn }: Props) {
+export default function DataPanel({ dataset, editing, filterCount = 0, onTab, onClose, onAddColumn, onRemoveColumn, onMarkRows }: Props) {
   const [query, setQuery] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -42,6 +47,14 @@ export default function DataPanel({ dataset, editing, filterCount = 0, onTab, on
     return map;
   }, [dataset, numeric]);
   const quality = useMemo(() => datasetQuality(dataset.rows, dataset.columns), [dataset]);
+  const missing = useMemo(() => missingOverview(dataset.rows, dataset.columns), [dataset]);
+  const incompleteIds = useMemo(
+    () => dataset.rows
+      .filter((row) => dataset.columns.some((column) => blank(row[column.name])))
+      .map((row) => Number(row.__id))
+      .filter((id) => Number.isFinite(id)),
+    [dataset]
+  );
   const lineage = useMemo(() => buildLineage(dataset, filterCount), [dataset, filterCount]);
 
   const columns = dataset.columns.filter((column) => column.name.toLowerCase().includes(query.toLowerCase()));
@@ -61,6 +74,34 @@ export default function DataPanel({ dataset, editing, filterCount = 0, onTab, on
             {(100 - quality.completeness).toFixed(1)}% empty · {quality.duplicates.toLocaleString()} dup
           </span>
         </div>
+        <details className="data-missing">
+          <summary>Missing data <span>{missing.incompleteRows.toLocaleString()} incomplete row{missing.incompleteRows === 1 ? '' : 's'}</span></summary>
+          <div className="data-missing-grid">
+            <span>Complete rows</span><b>{missing.completeRows.toLocaleString()}</b>
+            <span>Incomplete rows</span><b>{missing.incompleteRows.toLocaleString()}</b>
+          </div>
+          {missing.columns.length ? (
+            <ul className="data-missing-cols">
+              {missing.columns.slice(0, 8).map((entry) => (
+                <li key={entry.name}>
+                  <span>{entry.name}</span>
+                  <span>{entry.missing.toLocaleString()} · {entry.pct.toFixed(1)}%</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="stat-empty-note">Every cell is present.</div>
+          )}
+          {incompleteIds.length > 0 && onMarkRows ? (
+            <button className="tbtn data-mark-missing" onClick={() => onMarkRows(incompleteIds)}>
+              Mark incomplete rows
+            </button>
+          ) : null}
+          <div className="fp-note">
+            Marking puts incomplete rows in details and every visual. Filters keep blanks until narrowed, and a calculated
+            <code> COALESCE </code> column is the non-destructive way to substitute a value.
+          </div>
+        </details>
         <div className="data-actions">
           <input className="fp-search" placeholder="Search columns" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button
@@ -106,6 +147,19 @@ export default function DataPanel({ dataset, editing, filterCount = 0, onTab, on
                     {profile.type === 'number' && <><span>Median</span><b>{numberText(profile.median)}</b></>}
                     {profile.type === 'number' && <><span>Q1 – Q3</span><b>{numberText(profile.q1)} – {numberText(profile.q3)}</b></>}
                     {profile.type === 'number' && <><span>Outliers</span><b>{profile.outliers.toLocaleString()}</b></>}
+                    {profile.type === 'date' && (() => {
+                      const cadence = dateCadence(dataset.rows, column.name);
+                      return (
+                        <>
+                          <span>Cadence</span>
+                          <b>{cadence.medianDays === null ? '—' : `${Math.round(cadence.medianDays)} d median`}</b>
+                          <span>Irregular gaps</span>
+                          <b title={`Largest gap ${cadence.maxGapDays ?? 0} days`}>
+                            {cadence.irregular.toLocaleString()} of {Math.max(0, cadence.distinct - 1)}
+                          </b>
+                        </>
+                      );
+                    })()}
                     {profile.strongest && (
                       <>
                         <span>Strongest link</span>

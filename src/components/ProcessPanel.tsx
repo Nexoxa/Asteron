@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { capability, cChart, individualsChart, pChart, presentValues, ruleSummary, SUBGROUP_SIZES, xbarRChart, type ControlChart, type SeriesValue } from '../lib/spc';
+import { capability, cChart, individualsChart, pChart, presentValues, ruleSummary, shapeDiagnostics, SUBGROUP_SIZES, uChart, xbarRChart, type ControlChart, type SeriesValue } from '../lib/spc';
 import { numericColumns } from '../lib/stats';
 import type { Column, Row, SideTab } from '../lib/types';
 import SideTabs from './SideTabs';
@@ -29,8 +29,8 @@ function chartDomain(chart: ControlChart): [number, number] {
   return [lo - pad, hi + pad];
 }
 
-function ControlChartSvg({ chart, title, percent = false }: { chart: ControlChart; title: string; percent?: boolean }) {
-  const show = (value: number) => (percent ? `${(value * 100).toFixed(1)}%` : fmt(value));
+function ControlChartSvg({ chart, title, percent = false, precision = 2 }: { chart: ControlChart; title: string; percent?: boolean; precision?: number }) {
+  const show = (value: number) => (percent ? `${(value * 100).toFixed(1)}%` : fmt(value, precision));
   const width = 320;
   const height = 132;
   const pad = { l: 44, r: 10, t: 10, b: 16 };
@@ -73,7 +73,7 @@ function ControlChartSvg({ chart, title, percent = false }: { chart: ControlChar
             fill={point.out ? '#c0392b' : '#476b78'}
             opacity={dense && !point.out ? 0 : 1}
           >
-            <title>{`Point ${point.index + 1}: ${percent ? `${(point.value * 100).toFixed(2)}%` : fmt(point.value, 4)}`}</title>
+            <title>{`Point ${point.index + 1}: ${percent ? `${(point.value * 100).toFixed(2)}%` : fmt(point.value, Math.max(4, precision))}`}</title>
           </circle>
         ))}
       </svg>
@@ -81,8 +81,19 @@ function ControlChartSvg({ chart, title, percent = false }: { chart: ControlChar
   );
 }
 
-function RuleLine({ chart, label }: { chart: ControlChart; label: string }) {
-  const summary = ruleSummary(chart);
+const RULE_NAMES = [
+  'Beyond 3σ',
+  '9 points on one side',
+  '6 points trending',
+  '14 points alternating',
+  '2 of 3 beyond 2σ',
+  '4 of 5 beyond 1σ',
+  '15 points within 1σ',
+  '8 points beyond 1σ',
+];
+
+function RuleLine({ chart, label, enabled }: { chart: ControlChart; label: string; enabled: number[] }) {
+  const summary = ruleSummary(chart).filter((entry) => enabled.includes(entry.rule));
   if (!summary.length) return null;
   return (
     <div className="spc-note">
@@ -95,10 +106,14 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
   const numeric = useMemo(() => numericColumns(columns), [columns]);
   const categorical = useMemo(() => columns.filter((column) => column.type !== 'number'), [columns]);
   const [column, setColumn] = useState(() => numeric[0] ?? '');
-  const [mode, setMode] = useState<'individuals' | 'subgroups' | 'p' | 'c'>(() => (numeric.length ? 'individuals' : 'p'));
+  const [mode, setMode] = useState<'individuals' | 'subgroups' | 'p' | 'c' | 'u'>(() => (numeric.length ? 'individuals' : 'p'));
   const [size, setSize] = useState(5);
   const [defectColumn, setDefectColumn] = useState('');
   const [defectValue, setDefectValue] = useState('');
+  const [unitColumn, setUnitColumn] = useState('');
+  const [phaseColumn, setPhaseColumn] = useState('');
+  const [phase, setPhase] = useState('');
+  const [enabledRules, setEnabledRules] = useState<number[]>([1, 2, 3, 4, 5, 6, 7, 8]);
   const [lslText, setLslText] = useState('');
   const [uslText, setUslText] = useState('');
   const active = numeric.includes(column) ? column : numeric[0] ?? '';
@@ -139,7 +154,19 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
       return String(value) === activeDefect ? 1 : 0;
     });
   }, [rows, defectCol, activeDefect]);
-  const series = useMemo<SeriesValue[]>(() => {
+  const phaseValues = useMemo(() => {
+    if (!phaseColumn) return [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const value = row[phaseColumn];
+      if (value !== null && value !== undefined && value !== '') seen.add(String(value));
+    }
+    return Array.from(seen).sort();
+  }, [rows, phaseColumn]);
+  useEffect(() => {
+    setPhase('');
+  }, [phaseColumn]);
+  const baseSeries = useMemo<SeriesValue[]>(() => {
     if (!active) return [];
     return rows.map((row) => {
       const raw = row[active];
@@ -148,7 +175,36 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
       return Number.isFinite(value) ? value : null;
     });
   }, [rows, active]);
+  const series = useMemo<SeriesValue[]>(() => {
+    if (!phaseColumn || !phase) return baseSeries;
+    return baseSeries.map((value, index) => {
+      const label = rows[index]?.[phaseColumn];
+      return label === null || label === undefined || String(label) !== phase ? null : value;
+    });
+  }, [baseSeries, rows, phaseColumn, phase]);
+  const unitSeries = useMemo<SeriesValue[]>(() => {
+    if (!unitColumn || !numeric.includes(unitColumn)) return rows.map(() => 1);
+    return rows.map((row) => {
+      const raw = row[unitColumn];
+      if (raw === null || raw === undefined || raw === '') return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+  }, [rows, unitColumn, numeric]);
   const present = useMemo(() => presentValues(series), [series]);
+  const shape = useMemo(() => shapeDiagnostics(series), [series]);
+  const isAttribute = mode === 'p' || mode === 'c' || mode === 'u';
+  const phaseSummaries = useMemo(() => {
+    if (!phaseColumn || isAttribute) return [];
+    return phaseValues.map((label) => {
+      const filtered = baseSeries.map((value, index) => {
+        const rowLabel = rows[index]?.[phaseColumn];
+        return rowLabel !== null && rowLabel !== undefined && String(rowLabel) === label ? value : null;
+      });
+      const chart = mode === 'subgroups' ? xbarRChart(filtered, size).xbar : individualsChart(filtered).individuals;
+      return { label, count: presentValues(filtered).length, center: chart.center, ucl: chart.ucl, lcl: chart.lcl };
+    });
+  }, [phaseColumn, phaseValues, baseSeries, rows, mode, size]);
 
   useEffect(() => {
     setLslText('');
@@ -157,14 +213,14 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
 
   const individual = useMemo(() => (mode === 'individuals' ? individualsChart(series) : null), [mode, series]);
   const subgroupChart = useMemo(() => (mode === 'subgroups' ? xbarRChart(series, size) : null), [mode, series, size]);
-  const isAttribute = mode === 'p' || mode === 'c';
   const attribute = useMemo(() => {
     if (mode === 'p') return pChart(defectSeries, size);
     if (mode === 'c') return cChart(defectSeries, size);
+    if (mode === 'u') return uChart(defectSeries, unitSeries, size);
     return null;
-  }, [mode, defectSeries, size]);
+  }, [mode, defectSeries, unitSeries, size]);
   const main = individual?.individuals ?? subgroupChart?.xbar ?? attribute?.chart ?? null;
-  const rules = main ? ruleSummary(main) : [];
+  const rules = main ? ruleSummary(main).filter((entry) => enabledRules.includes(entry.rule)) : [];
   const outCount = main ? main.points.filter((point) => point.out).length : 0;
 
   const lsl = lslText.trim() === '' || !Number.isFinite(Number(lslText)) ? null : Number(lslText);
@@ -218,14 +274,25 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
               </label>
             )}
 
+            {mode === 'u' ? (
+              <label className="spc-field">
+                <span>Units column (exposure)</span>
+                <select value={unitColumn} onChange={(event) => setUnitColumn(event.target.value)} aria-label="Units column">
+                  <option value="">1 unit per row</option>
+                  {numeric.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </label>
+            ) : null}
+
             <div className="spc-row">
               <label className="spc-field">
                 <span>Chart</span>
-                <select value={mode} onChange={(event) => setMode(event.target.value as 'individuals' | 'subgroups' | 'p' | 'c')} aria-label="Control chart type">
+                <select value={mode} onChange={(event) => setMode(event.target.value as 'individuals' | 'subgroups' | 'p' | 'c' | 'u')} aria-label="Control chart type">
                   <option value="individuals" disabled={!numeric.length}>Individuals (I-MR)</option>
                   <option value="subgroups" disabled={!numeric.length}>X-bar &amp; R</option>
                   <option value="p" disabled={!categorical.length}>Attribute (p-chart)</option>
                   <option value="c" disabled={!categorical.length}>Attribute (c-chart)</option>
+                  <option value="u" disabled={!categorical.length}>Attribute (u-chart)</option>
                 </select>
               </label>
               {mode !== 'individuals' && (
@@ -237,6 +304,27 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
                 </label>
               )}
             </div>
+
+            {!isAttribute && categorical.length ? (
+              <div className="spc-row">
+                <label className="spc-field">
+                  <span>Phase by</span>
+                  <select value={phaseColumn} onChange={(event) => setPhaseColumn(event.target.value)} aria-label="Phase column">
+                    <option value="">No phases</option>
+                    {categorical.map((entry) => <option key={entry.name} value={entry.name}>{entry.name}</option>)}
+                  </select>
+                </label>
+                {phaseColumn ? (
+                  <label className="spc-field">
+                    <span>Limits for</span>
+                    <select value={phase} onChange={(event) => setPhase(event.target.value)} aria-label="Phase">
+                      <option value="">All rows</option>
+                      {phaseValues.map((value) => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
 
             {!isAttribute && (
               <div className="spc-row">
@@ -260,9 +348,29 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
             <div className={`spc-status ${verdict === 'In control' ? 'ok' : verdict === 'Out of control' ? 'bad' : ''}`}>
               <strong>{verdict}</strong>
               <span>
-                {sampleCount.toLocaleString()} {isAttribute ? 'inspected' : 'values'} · {outCount} beyond limits · {rules.length} rule signal{rules.length === 1 ? '' : 's'}
+                {sampleCount.toLocaleString()} {isAttribute ? (mode === 'u' ? 'units' : 'inspected') : 'values'} · {outCount} beyond limits · {rules.length} rule signal{rules.length === 1 ? '' : 's'}
               </span>
             </div>
+
+            {phaseSummaries.length ? (
+              <div className="spc-phases">
+                <div className="stat-heading">Phase limits</div>
+                {phaseSummaries.map((entry) => (
+                  <button
+                    type="button"
+                    key={entry.label}
+                    className={`spc-phase ${phase === entry.label ? 'active' : ''}`}
+                    onClick={() => setPhase(phase === entry.label ? '' : entry.label)}
+                    aria-pressed={phase === entry.label}
+                  >
+                    <strong>{entry.label}</strong>
+                    <span>{entry.count} pts</span>
+                    <span>CL {fmt(entry.center)}</span>
+                    <span>UCL {fmt(entry.ucl)} · LCL {fmt(entry.lcl)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             {subgroupChart && (
               <div className="spc-note">
@@ -275,37 +383,40 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
 
             {attribute && (
               <div className="spc-note">
-                {attribute.defective} defective of {attribute.inspected} inspected ·
+                {attribute.defective} defective of {attribute.inspected.toLocaleString()} {mode === 'u' ? 'units' : 'inspected'} ·
                 {mode === 'p'
                   ? ` p̄ ${(Number.isFinite(attribute.rate) ? attribute.rate * 100 : 0).toFixed(2)}%`
-                  : ` c̄ ${fmt(attribute.rate)} per subgroup`}
+                  : mode === 'u'
+                    ? ` ū ${fmt(attribute.rate, 4)} per unit`
+                    : ` c̄ ${fmt(attribute.rate)} per subgroup`}
                 {attribute.missing ? ` · ${attribute.missing} unclassified row${attribute.missing === 1 ? '' : 's'} omitted` : ''}
                 {attribute.incomplete ? ` · ${attribute.incomplete} row${attribute.incomplete === 1 ? '' : 's'} in incomplete subgroups unused` : ''}
               </div>
             )}
 
             {individual && <ControlChartSvg chart={individual.individuals} title={`${active} · individuals`} />}
-            {individual && <RuleLine chart={individual.movingRange} label="Moving range signals" />}
+            {individual && <RuleLine chart={individual.movingRange} label="Moving range signals" enabled={enabledRules} />}
             {individual && <ControlChartSvg chart={individual.movingRange} title={`${active} · moving range`} />}
             {subgroupChart && <ControlChartSvg chart={subgroupChart.xbar} title={`${active} · subgroup means`} />}
-            {subgroupChart && <RuleLine chart={subgroupChart.range} label="Range signals" />}
+            {subgroupChart && <RuleLine chart={subgroupChart.range} label="Range signals" enabled={enabledRules} />}
             {subgroupChart && <ControlChartSvg chart={subgroupChart.range} title={`${active} · subgroup ranges`} />}
             {attribute && (
               <ControlChartSvg
                 chart={attribute.chart}
-                title={`${defectCol} = ${activeDefect} · ${mode === 'p' ? 'defect rate' : 'defect counts'}`}
+                title={`${defectCol} = ${activeDefect} · ${mode === 'p' ? 'defect rate' : mode === 'u' ? 'defects per unit' : 'defect counts'}`}
                 percent={mode === 'p'}
+                precision={mode === 'u' ? 4 : 2}
               />
             )}
 
             {isAttribute && attribute ? (
               <div className="spc-grid">
-                <div><span>{mode === 'p' ? 'Centre p̄' : 'Centre c̄'}</span><strong>{mode === 'p' ? `${(Number.isFinite(attribute.rate) ? attribute.rate * 100 : 0).toFixed(2)}%` : fmt(attribute.rate)}</strong></div>
-                <div><span>UCL</span><strong>{mode === 'p' ? `${(attribute.chart.ucl * 100).toFixed(2)}%` : fmt(attribute.chart.ucl)}</strong></div>
-                <div><span>LCL</span><strong>{mode === 'p' ? `${(attribute.chart.lcl * 100).toFixed(2)}%` : fmt(attribute.chart.lcl)}</strong></div>
-                <div><span>{mode === 'p' ? 'σ p' : 'σ c'}</span><strong>{fmt(attribute.chart.sigma, 4)}</strong></div>
+                <div><span>{mode === 'p' ? 'Centre p̄' : mode === 'u' ? 'Centre ū' : 'Centre c̄'}</span><strong>{mode === 'p' ? `${(Number.isFinite(attribute.rate) ? attribute.rate * 100 : 0).toFixed(2)}%` : fmt(attribute.rate, 4)}</strong></div>
+                <div><span>UCL</span><strong>{mode === 'p' ? `${(attribute.chart.ucl * 100).toFixed(2)}%` : fmt(attribute.chart.ucl, 4)}</strong></div>
+                <div><span>LCL</span><strong>{mode === 'p' ? `${(attribute.chart.lcl * 100).toFixed(2)}%` : fmt(attribute.chart.lcl, 4)}</strong></div>
+                <div><span>{mode === 'p' ? 'σ p' : mode === 'u' ? 'σ u' : 'σ c'}</span><strong>{fmt(attribute.chart.sigma, 4)}</strong></div>
                 <div><span>Defectives</span><strong>{attribute.defective.toLocaleString()}</strong></div>
-                <div><span>Inspected</span><strong>{attribute.inspected.toLocaleString()}</strong></div>
+                <div><span>{mode === 'u' ? 'Units' : 'Inspected'}</span><strong>{attribute.inspected.toLocaleString()}</strong></div>
                 <div><span>Subgroups</span><strong>{attribute.groups.toLocaleString()}</strong></div>
                 <div><span>Group size</span><strong>{attribute.size}</strong></div>
               </div>
@@ -331,6 +442,38 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
               </div>
             )}
 
+            {!isAttribute && ((shape.skewness !== null && Math.abs(shape.skewness) > 1) || (shape.autocorrelation !== null && Math.abs(shape.autocorrelation) > 0.3)) ? (
+              <div className="spc-note">
+                {shape.skewness !== null && Math.abs(shape.skewness) > 1
+                  ? `Distribution skew ${shape.skewness.toFixed(2)}. `
+                  : ''}
+                {shape.autocorrelation !== null && Math.abs(shape.autocorrelation) > 0.3
+                  ? `Adjacent values correlate at ${shape.autocorrelation.toFixed(2)}. `
+                  : ''}
+                Shewhart limits assume independent, roughly normal measurements; read signals in that light.
+              </div>
+            ) : null}
+
+            <details className="spc-rule-config">
+              <summary>Rules {enabledRules.length}/8</summary>
+              <div className="spc-rule-grid">
+                {RULE_NAMES.map((name, index) => {
+                  const rule = index + 1;
+                  const on = enabledRules.includes(rule);
+                  return (
+                    <label key={rule}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => setEnabledRules((previous) => (on ? previous.filter((entry) => entry !== rule) : [...previous, rule].sort((a, b) => a - b)))}
+                      />
+                      <span>Rule {rule} · {name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
+
             <div className="spc-rules">
               <div className="stat-heading">Rule signals</div>
               {rules.length ? (
@@ -344,7 +487,7 @@ export default function ProcessPanel({ rows, columns, onTab, onClose }: Props) {
                   ))}
                 </ul>
               ) : (
-                <div className="stat-empty-note">No Nelson rule signals in this scope.</div>
+                <div className="stat-empty-note">No enabled Nelson rule signals in this scope.</div>
               )}
             </div>
 

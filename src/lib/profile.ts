@@ -143,6 +143,68 @@ export function profileColumn(rows: Row[], column: Column, numericPeers: Column[
   };
 }
 
+export type MissingOverview = {
+  incompleteRows: number;
+  completeRows: number;
+  columns: { name: string; missing: number; pct: number }[];
+};
+
+/** Rows with at least one empty cell, and the columns that contribute them. */
+export function missingOverview(rows: Row[], columns: Column[]): MissingOverview {
+  let incompleteRows = 0;
+  const counts = columns.map((column) => ({ name: column.name, missing: 0, pct: 0 }));
+  for (const row of rows) {
+    let incomplete = false;
+    columns.forEach((column, index) => {
+      if (isMissing(row[column.name])) {
+        counts[index].missing++;
+        incomplete = true;
+      }
+    });
+    if (incomplete) incompleteRows++;
+  }
+  return {
+    incompleteRows,
+    completeRows: rows.length - incompleteRows,
+    columns: counts
+      .filter((entry) => entry.missing > 0)
+      .map((entry) => ({ ...entry, pct: rows.length ? (entry.missing / rows.length) * 100 : 0 }))
+      .sort((a, b) => b.missing - a.missing || a.name.localeCompare(b.name)),
+  };
+}
+
+export type DateCadence = {
+  distinct: number;
+  medianDays: number | null;
+  maxGapDays: number | null;
+  irregular: number;
+};
+
+/**
+ * Interval profile for a date column: distinct dates, the median interval in
+ * days, the largest gap and how many intervals exceed 1.5× the median. Used to
+ * call out irregular time series before they are charted.
+ */
+export function dateCadence(rows: Row[], name: string): DateCadence {
+  const times = new Set<number>();
+  for (const row of rows) {
+    const raw = row[name];
+    if (raw === null || raw === undefined || raw === '') continue;
+    const time = Date.parse(`${String(raw).slice(0, 10)}T00:00:00Z`);
+    if (Number.isFinite(time)) times.add(time);
+  }
+  const sorted = Array.from(times).sort((a, b) => a - b);
+  if (sorted.length < 2) return { distinct: sorted.length, medianDays: null, maxGapDays: null, irregular: 0 };
+  const gaps = sorted.slice(1).map((time, index) => (time - sorted[index]) / 86_400_000);
+  const medianDays = percentile([...gaps].sort((a, b) => a - b), 50);
+  return {
+    distinct: sorted.length,
+    medianDays,
+    maxGapDays: Math.max(...gaps),
+    irregular: gaps.filter((gap) => gap > medianDays * 1.5 && gap > 1).length,
+  };
+}
+
 /** Rows whose values are exact repeats of an earlier row, across `columns`. */
 export function duplicateRowCount(rows: Row[], columns: Column[]): number {
   const seen = new Set<string>();

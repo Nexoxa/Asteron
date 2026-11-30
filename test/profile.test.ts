@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { datasetQuality, duplicateRowCount, profileColumn } from '../src/lib/profile';
+import { datasetQuality, dateCadence, duplicateRowCount, missingOverview, profileColumn } from '../src/lib/profile';
 import type { Column, Row } from '../src/lib/types';
 
 const columns: Column[] = [
@@ -16,6 +16,33 @@ const rows: Row[] = [
   { n: null, m: 8, s: 'a', d: '2024-03-01' },
   { n: 100, m: 200, s: '', d: '2024-04-01' },
 ];
+
+describe('missing data and cadence', () => {
+  it('summarizes incomplete rows and the columns that cause them', () => {
+    const overview = missingOverview(rows, columns);
+    expect(overview.incompleteRows).toBe(3);
+    expect(overview.completeRows).toBe(2);
+    expect(overview.columns.map((entry) => entry.name)).toEqual(['d', 'n', 's']);
+    expect(overview.columns.every((entry) => entry.missing === 1)).toBe(true);
+  });
+
+  it('profiles date intervals and flags gaps beyond 1.5× the median', () => {
+    const cadence = dateCadence(
+      [
+        { d: '2024-01-01' },
+        { d: '2024-01-02' },
+        { d: '2024-01-03' },
+        { d: '2024-01-10' },
+        { d: '' },
+      ],
+      'd'
+    );
+    expect(cadence.distinct).toBe(4);
+    expect(cadence.medianDays).toBe(1);
+    expect(cadence.maxGapDays).toBe(7);
+    expect(cadence.irregular).toBe(1);
+  });
+});
 
 describe('column profiling', () => {
   const numeric = columns.filter((column) => column.type === 'number');

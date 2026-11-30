@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capability, cChart, individualsChart, pChart, ruleSummary, subgroupRuns, xbarRChart } from '../src/lib/spc';
+import { capability, cChart, individualsChart, pChart, ruleSummary, shapeDiagnostics, subgroupRuns, uChart, xbarRChart } from '../src/lib/spc';
 
 const close = (actual: number, expected: number, digits = 6) =>
   expect(actual).toBeCloseTo(expected, digits);
@@ -140,6 +140,25 @@ describe('attribute p-chart', () => {
     expect(result.chart.lcl).toBe(0);
   });
 
+  it('computes defects per unit from an exposure column', () => {
+    const result = uChart([1, 0, 1, 0, 1, 1, 0, 0], [10, 10, 10, 10, 20, 20, 20, 20], 4);
+    expect(result.groups).toBe(2);
+    expect(result.defective).toBe(4);
+    expect(result.inspected).toBe(120);
+    close(result.rate, 4 / 120);
+    close(result.chart.points[0].value, 0.05);
+    close(result.chart.points[1].value, 0.025);
+    close(result.chart.sigma, Math.sqrt((4 / 120) / 60));
+    expect(result.chart.lcl).toBe(0);
+  });
+
+  it('breaks a u-chart at a missing exposure value', () => {
+    const result = uChart([1, 0, 1, 0, 1, 0], [5, 5, null, 5, 5, 5], 2);
+    expect(result.groups).toBe(2);
+    expect(result.missing).toBe(1);
+    expect(result.incomplete).toBe(1);
+  });
+
   it('returns zero-width limits when nothing is defective', () => {
     const result = pChart([0, 0, 0, 0], 2);
     expect(result.rate).toBe(0);
@@ -147,6 +166,23 @@ describe('attribute p-chart', () => {
     expect(result.chart.ucl).toBe(0);
     expect(result.chart.lcl).toBe(0);
     expect(result.chart.violations).toEqual([]);
+  });
+});
+
+describe('distribution diagnostics', () => {
+  it('reports skewness and lag-1 autocorrelation', () => {
+    const rising = shapeDiagnostics([1, 2, 3, 4, 5]);
+    close(rising.autocorrelation!, 1);
+    const skewed = shapeDiagnostics([1, 1, 1, 10]);
+    expect(skewed.skewness!).toBeGreaterThan(1);
+  });
+
+  it('skips pairs separated by a gap and returns null for constant data', () => {
+    const gapped = shapeDiagnostics([1, 2, null, 4, 5, 6, 7]);
+    expect(gapped.autocorrelation!).toBeGreaterThan(0.99);
+    const constant = shapeDiagnostics([5, 5, 5, 5]);
+    expect(constant.skewness).toBeNull();
+    expect(constant.autocorrelation).toBeNull();
   });
 });
 

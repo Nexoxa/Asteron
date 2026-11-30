@@ -344,6 +344,50 @@ export function pChart(defectives: SeriesValue[], size: number): AttributeResult
   };
 }
 
+/**
+ * u-chart: defects per unit. `units` is the exposure per row (opportunities,
+ * volume, hours); null exposure or a null classification breaks the run. Limits
+ * use the average units per complete subgroup, the usual approximation when
+ * subgroup exposure varies modestly.
+ */
+export function uChart(defectives: SeriesValue[], units: SeriesValue[], size: number): AttributeResult {
+  const width = Math.max(2, Math.min(10, Math.round(size)));
+  const paired = defectives.map((value, index) => (value === null || units[index] === null ? null : value));
+  const { groups, incomplete } = subgroupRuns(paired, width);
+  const counts = groups.map((group) => group.values.reduce((sum, value) => sum + value, 0));
+  const exposures = groups.map((group) => {
+    let total = 0;
+    for (let offset = 0; offset < width; offset++) total += units[group.start + offset] ?? 0;
+    return total;
+  });
+  const totalDefects = counts.reduce((sum, value) => sum + value, 0);
+  const totalUnits = exposures.reduce((sum, value) => sum + value, 0);
+  const rates = counts.map((count, index) => (exposures[index] > 0 ? count / exposures[index] : 0));
+  const uBar = totalUnits > 0 ? totalDefects / totalUnits : NaN;
+  const averageUnits = exposures.length ? totalUnits / exposures.length : 0;
+  const sigma = averageUnits > 0 ? Math.sqrt(Math.max(0, uBar) / averageUnits) : NaN;
+  const ucl = uBar + 3 * sigma;
+  const lcl = Math.max(0, uBar - 3 * sigma);
+  return {
+    chart: {
+      points: limitPoints(rates.map((value, index) => ({ index, value })), ucl, lcl),
+      center: uBar,
+      ucl: Number.isFinite(ucl) ? ucl : 0,
+      lcl: Number.isFinite(lcl) ? lcl : 0,
+      sigma: Number.isFinite(sigma) ? sigma : 0,
+      violations: nelson(rates, uBar, sigma),
+      span: rates.length,
+    },
+    rate: uBar,
+    defective: totalDefects,
+    inspected: Math.round(totalUnits),
+    groups: groups.length,
+    size: width,
+    missing: missingCount(paired),
+    incomplete,
+  };
+}
+
 /** c-chart: defect counts per constant-size subgroup, with Poisson limits. */
 export function cChart(defectives: SeriesValue[], size: number): AttributeResult {
   const width = Math.max(2, Math.min(10, Math.round(size)));
@@ -422,6 +466,46 @@ export function capability(values: number[], lsl: number | null, usl: number | n
     above,
     total: values.length,
   };
+}
+
+export type ShapeDiagnostics = {
+  skewness: number | null;
+  autocorrelation: number | null;
+};
+
+/** Skewness and lag-1 autocorrelation, skipping pairs separated by a gap. */
+export function shapeDiagnostics(series: SeriesValue[]): ShapeDiagnostics {
+  const values = presentValues(series);
+  let skewness: number | null = null;
+  if (values.length >= 3) {
+    const mean = meanOf(values);
+    const m2 = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length;
+    const m3 = values.reduce((sum, value) => sum + (value - mean) ** 3, 0) / values.length;
+    if (m2 > 0) skewness = m3 / m2 ** 1.5;
+  }
+  const pairs: [number, number][] = [];
+  for (let i = 1; i < series.length; i++) {
+    const previous = series[i - 1];
+    const value = series[i];
+    if (previous !== null && value !== null) pairs.push([previous, value]);
+  }
+  let autocorrelation: number | null = null;
+  if (pairs.length >= 3) {
+    const left = pairs.map((pair) => pair[0]);
+    const right = pairs.map((pair) => pair[1]);
+    const meanLeft = meanOf(left);
+    const meanRight = meanOf(right);
+    let covariance = 0;
+    let varianceLeft = 0;
+    let varianceRight = 0;
+    for (let i = 0; i < pairs.length; i++) {
+      covariance += (left[i] - meanLeft) * (right[i] - meanRight);
+      varianceLeft += (left[i] - meanLeft) ** 2;
+      varianceRight += (right[i] - meanRight) ** 2;
+    }
+    if (varianceLeft > 0 && varianceRight > 0) autocorrelation = covariance / Math.sqrt(varianceLeft * varianceRight);
+  }
+  return { skewness, autocorrelation };
 }
 
 /** Unique rule signals for a compact summary: count and first offending point. */

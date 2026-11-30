@@ -766,6 +766,7 @@ export default function App() {
             onClose={() => setShowFilters(false)}
             onAddColumn={() => setDialog({ kind: 'calc' })}
             onRemoveColumn={removeCalculatedColumn}
+            onMarkRows={(ids) => setMarked(new Set(ids))}
           />
         ) : sideTab === 'details' ? (
           <DetailsPanel

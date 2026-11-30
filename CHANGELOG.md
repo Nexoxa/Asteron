@@ -13,6 +13,15 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.5.2] — 2026-11-30
+
+### Added
+
+- u-charts in the Process panel: defects per unit with an optional exposure column and Poisson limits, alongside the existing p and c charts. Phase controls compute limits from a selected phase and list each phase's centre and limits; individual Nelson rules can be switched off without changing the chart. A distribution note calls out strong skew or lag-1 autocorrelation before signals are read.
+- Missing-data overview in the Data panel: complete and incomplete row counts, the columns responsible, and a one-click action that marks every incomplete row for details and cross-visual comparison.
+- Date-cadence profile for date columns: median interval, largest gap and the number of intervals beyond 1.5× the median, so irregular time series are visible before charting.
+- `src/lib/profile.ts` coverage for the missing overview and date cadence, and `src/lib/spc.ts` coverage for u-charts and distribution diagnostics.
+
 ## [2.5.1] — 2026-11-30
 
 ### Added
