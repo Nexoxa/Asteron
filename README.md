@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.7.8`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.7.9`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -31,7 +31,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Interaction** | Cross-visual marking with Shift/Ctrl additive selection, keyboard-operable marks (Enter/Space) in every visualization, marked-vs-unmarked comparisons and calculations, details-on-demand, drill-down hierarchies with breadcrumb navigation, drill-through from charts into the details table, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, images, hyperlinks, action buttons (page navigation, panels, marking, filters, parameters), document parameters and a 12-column layout |
 | **Filtering** | Value checkbox lists (or a pasted list), numeric ranges, date windows, formula expressions and several filters at once, applied to every visualization and saved with bookmarks |
-| **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, a choropleth layer that shades regions by an aggregated measure (state codes match names), continuous color, pan/zoom and custom GeoJSON |
+| **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, a choropleth layer that shades regions by an aggregated measure (state codes match names), continuous color, pan/zoom, custom GeoJSON and local ESRI Shapefiles (polygons become a layer, points become a table; WGS84 only) |
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers, bookmarks and alerts. Earlier `.dxp` documents open for migration |
 

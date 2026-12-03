@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.9] — 2026-12-03
+
+### Added
+
+- **ESRI Shapefile map layers.** A `.shp` with its optional `.dbf` and `.prj` sidecars can be opened from the map-layer picker: polygon shapes become a map layer with the attribute table kept as feature properties, and point shapes become a data table with Latitude/Longitude so markers, filters, aggregation and marking apply. Only WGS84 coordinates are accepted; another projection is refused with its name and a reprojection instruction. `src/lib/shapefile.ts` parses the format without a dependency and `test/shapefile.test.ts` covers it with synthetic binary fixtures. ADR 0004 records the decision and documents WMS services as integration-backed.
+
 ## [2.7.8] — 2026-12-03
 
 ### Added

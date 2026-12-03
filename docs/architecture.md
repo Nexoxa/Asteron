@@ -64,7 +64,7 @@ default filters  →  derived filtered rows  →  visuals
 - JSON import accepts an array of records or an object containing an array.
 - Types are inferred from present values; dates are normalized to `YYYY-MM-DD` where recognized.
 - URL import is an explicit CORS-bound fetch from the renderer.
-- Map layers are GeoJSON parsed into features and bounds; bundled US/world geometry stays local.
+- Map layers are GeoJSON or ESRI Shapefiles parsed into features and bounds; bundled US/world geometry stays local. Shapefiles must be WGS84, and point shapefiles load as data with Latitude/Longitude.
 
 Planned connectors will add a server-side boundary and must not ship credentials in the renderer.
 

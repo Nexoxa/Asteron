@@ -4,13 +4,15 @@ export type GeoGeometry =
 
 export type GeoFeature = {
   type: 'Feature';
-  properties: { name?: string };
+  // Attribute-table fields travel with the shape, so the layer label, region
+  // matching and details can use them; `name` is the one the map draws.
+  properties: { name?: string; [field: string]: string | number | boolean | undefined };
   geometry: GeoGeometry;
 };
 
 export type GeoCollection = { type: 'FeatureCollection'; features: GeoFeature[] };
 
-export type MapLayer = { name: string; features: GeoFeature[] };
+export type MapLayer = { name: string; features: GeoFeature[]; source?: string };
 
 /** USPS code to the full state name used by the bundled US basemap. */
 const US_STATE_NAMES: Record<string, string> = {

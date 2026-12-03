@@ -26,6 +26,7 @@ import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { useClampPopover } from './lib/useClampPopover';
 import { computeFormula } from './lib/formula';
 import { parseGeoLayer, type MapLayer } from './lib/geo';
+import { parseShapefile } from './lib/shapefile';
 import { toCSV } from './lib/csv';
 import MenuBar, { type MenuDef } from './components/MenuBar';
 import FilterPanel from './components/FilterPanel';
@@ -557,6 +558,38 @@ export default function App() {
       .catch(() => flash('The map layer file could not be read.'));
   };
 
+  // A shapefile arrives as a .shp plus optional .dbf and .prj sidecars, which the
+  // file picker hands over together; polygons become a layer, points become data.
+  const openLayerFiles = async (files: File[]) => {
+    const shp = files.find((file) => /\.shp$/i.test(file.name));
+    if (!shp) {
+      if (files[0]) openLayerFile(files[0]);
+      return;
+    }
+    const base = shp.name.replace(/\.shp$/i, '').toLowerCase();
+    const sidecar = (extension: string) =>
+      files.find((file) => file.name.toLowerCase() === `${base}.${extension}`);
+    try {
+      const dbfFile = sidecar('dbf');
+      const prjFile = sidecar('prj');
+      const result = parseShapefile({
+        name: shp.name.replace(/\.shp$/i, ''),
+        shp: await shp.arrayBuffer(),
+        dbf: dbfFile ? await dbfFile.arrayBuffer() : undefined,
+        prj: prjFile ? await prjFile.text() : undefined,
+      });
+      if ('layer' in result) {
+        setMapLayer(result.layer);
+        flash(`Map layer "${result.layer.name}" loaded from a shapefile: ${result.layer.features.length} polygons (WGS84).`);
+      } else {
+        loadDataset(result.dataset);
+        flash(`Shapefile points loaded as data: ${result.dataset.rows.length.toLocaleString()} rows with Latitude and Longitude.`);
+      }
+    } catch (e: any) {
+      flash(`Could not load the shapefile: ${e?.message ?? 'invalid file'}.`);
+    }
+  };
+
   const openLayerDialog = async () => {
     if (!window.desktop) {
       layerInput.current?.click();
@@ -639,7 +672,7 @@ export default function App() {
   }, [doc, activePageId, filters, mapLayer, bookmarks]);
 
   const layerItems: MenuDef['items'] = [
-    { label: mapLayer ? 'Replace map layer (GeoJSON)…' : 'Load map layer (GeoJSON)…', action: openLayerDialog },
+    { label: mapLayer ? 'Replace map layer (GeoJSON or shapefile)…' : 'Load map layer (GeoJSON or shapefile)…', action: openLayerDialog },
     ...(mapLayer ? [{ label: `Clear map layer (${mapLayer.name})`, action: () => setMapLayer(null) }] : []),
   ];
 
@@ -1176,11 +1209,12 @@ export default function App() {
       <input
         ref={layerInput}
         type="file"
-        accept=".geojson,.json,application/geo+json"
+        accept=".geojson,.json,.shp,.dbf,.prj,application/geo+json"
+        multiple
         style={{ display: 'none' }}
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) openLayerFile(f);
+          const files = Array.from(e.target.files ?? []);
+          if (files.length) void openLayerFiles(files);
           e.currentTarget.value = '';
         }}
       />

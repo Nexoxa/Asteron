@@ -440,7 +440,7 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
               ? 'Loading basemap…'
               : `Choropleth: ${mapLayer ? mapLayer.name : isUS ? 'US states' : 'world countries'} · ${regions.size} regions matched · ×${view.k.toFixed(1)}`
             : mapLayer
-              ? `Basemap: ${mapLayer.name} (GeoJSON) · ${groups.length} locations · ×${view.k.toFixed(1)}`
+              ? `Basemap: ${mapLayer.name} (${mapLayer.source ?? 'GeoJSON'}) · ${groups.length} locations · ×${view.k.toFixed(1)}`
               : features === null
                 ? 'Loading basemap…'
                 : `Basemap: ${isUS ? 'US states' : 'world countries'} · ${groups.length} locations · ×${view.k.toFixed(1)}`}
