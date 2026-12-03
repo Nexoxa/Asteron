@@ -682,15 +682,22 @@ export function VizDialog({
             {['scatter', 'bubble'].includes(draft.type) && (
               <>
                 <label><input type="checkbox" checked={!!draft.logX} onChange={(e) => set({ logX: e.target.checked })} /> Log X</label>
-                <label><input type="checkbox" checked={!!draft.logY} onChange={(e) => set({ logY: e.target.checked })} /> Log Y</label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!draft.logY}
+                    onChange={(e) => set(e.target.checked && draft.fit === 'exponential' ? { logY: true, fit: 'linear' } : { logY: e.target.checked })}
+                  />{' '}
+                  Log Y
+                </label>
                 <label><input type="checkbox" checked={!!draft.trend} onChange={(e) => set({ trend: e.target.checked })} /> Fit line</label>
                 {draft.trend && (
                   <label>
                     Fit
-                    <select value={draft.fit ?? 'linear'} onChange={(e) => set({ fit: e.target.value as FitKind })}>
+                    <select value={draft.fit ?? 'linear'} onChange={(e) => set({ fit: e.target.value as FitKind })} title={draft.logY ? 'Exponential is defined on raw values, so a log Y axis offers linear and quadratic fits' : undefined}>
                       <option value="linear">Linear</option>
                       <option value="quadratic">Quadratic</option>
-                      <option value="exponential">Exponential</option>
+                      {!draft.logY && <option value="exponential">Exponential</option>}
                     </select>
                   </label>
                 )}

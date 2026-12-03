@@ -2,6 +2,7 @@ import type { FitKind } from './types';
 
 export type FitPoint = { x: number; y: number };
 export type FitResult = { kind: FitKind; predict: (x: number) => number; r2: number; n: number };
+export type FitAxes = { logX?: boolean; logY?: boolean };
 
 function rSquared(points: FitPoint[], predict: (x: number) => number): number {
   const mean = points.reduce((sum, p) => sum + p.y, 0) / points.length;
@@ -36,6 +37,20 @@ function solve3(matrix: number[][], vector: number[]): [number, number, number] 
     out[row] = sum / a[row][row];
   }
   return [out[0], out[1], out[2]];
+}
+
+/**
+ * Fit the points in the space the axes draw in, so a log axis is fitted on
+ * log-transformed values and the curve lands where the points are plotted.
+ * An exponential model is defined on raw values, so it is refused for a log Y.
+ */
+export function fitOnAxes(points: FitPoint[], kind: FitKind, axes: FitAxes = {}): FitResult | null {
+  if (kind === 'exponential' && axes.logY) return null;
+  const transform = (p: FitPoint): FitPoint => ({
+    x: axes.logX ? Math.log10(p.x) : p.x,
+    y: axes.logY ? Math.log10(p.y) : p.y,
+  });
+  return fitPoints(points.map(transform), kind);
 }
 
 export function fitPoints(points: FitPoint[], kind: FitKind): FitResult | null {

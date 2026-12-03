@@ -56,27 +56,19 @@ export default function ReferenceMarks({ lines, bands, markers, x, y, plot, xDom
         const scale = isX ? x : y;
         const domain = isX ? rawX : rawY;
         if (!scale || !domain) return null;
-        const extent = bandExtent(band.from, band.to, domain);
+        const [lo, hi] = orderedBand(band.from, band.to);
+        const extent = bandExtent(lo, hi, domain);
         if (!extent) return null;
 
-        const [lo, hi] = orderedBand(band.from, band.to);
         const text = band.label?.trim() || `${isX ? xName ?? 'X' : yName ?? 'Y'} ${fmt(lo)}–${fmt(hi)}`;
-        if (isX) {
-          const left = scale(extent[0]);
-          const width = Math.max(1, scale(extent[1]) - left);
-          return (
-            <g key={band.id}>
-              <rect x={left} y={plot.t} width={width} height={plot.h} fill={color} fillOpacity={0.1} stroke={color} strokeOpacity={0.4} strokeDasharray="3 3" />
-              <Label x={Math.min(left + 4, plot.l + plot.w - 4)} y={plot.t + 11} text={text} color={color} />
-            </g>
-          );
-        }
-        const bottom = scale(extent[0]);
-        const top = scale(extent[1]);
+        // An X band spans the plot's height; a Y band spans its width.
+        const rect = isX
+          ? { x: scale(extent[0]), y: plot.t, width: Math.max(1, scale(extent[1]) - scale(extent[0])), height: plot.h }
+          : { x: plot.l, y: scale(extent[1]), width: plot.w, height: Math.max(1, scale(extent[0]) - scale(extent[1])) };
         return (
           <g key={band.id}>
-            <rect x={plot.l} y={top} width={plot.w} height={Math.max(1, bottom - top)} fill={color} fillOpacity={0.1} stroke={color} strokeOpacity={0.4} strokeDasharray="3 3" />
-            <Label x={plot.l + 4} y={top + 11} text={text} color={color} />
+            <rect {...rect} fill={color} fillOpacity={0.1} stroke={color} strokeOpacity={0.4} strokeDasharray="3 3" />
+            <Label x={Math.min(rect.x + 4, plot.l + plot.w - 4)} y={rect.y + 11} text={text} color={color} />
           </g>
         );
       })}

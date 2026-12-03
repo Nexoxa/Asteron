@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { extent, fmt, linTicks, logTicks } from '../lib/scale';
-import { fitPoints } from '../lib/fit';
+import { fitOnAxes } from '../lib/fit';
 import { colorMap, continuousRamp, CONTINUOUS_COLORS } from '../lib/colors';
 import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 import ReferenceMarks from './ReferenceMarks';
@@ -55,8 +55,10 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
   const x1 = x1r + padX;
   const y0 = y0r - padY;
   const y1 = y1r + padY;
-  const X = (v: number) => margins.l + ((useLogX ? Math.log10(v) : v) - x0) / (x1 - x0 || 1) * pw;
-  const Y = (v: number) => margins.t + ph - ((useLogY ? Math.log10(v) : v) - y0) / (y1 - y0 || 1) * ph;
+  const px = (t: number) => margins.l + ((t - x0) / (x1 - x0 || 1)) * pw;
+  const py = (t: number) => margins.t + ph - ((t - y0) / (y1 - y0 || 1)) * ph;
+  const X = (v: number) => px(useLogX ? Math.log10(v) : v);
+  const Y = (v: number) => py(useLogY ? Math.log10(v) : v);
 
   const xTicks = useLogX ? logTicks(Math.pow(10, x0), Math.pow(10, x1)) : linTicks(x0, x1, 6);
   const yTicks = useLogY ? logTicks(Math.pow(10, y0), Math.pow(10, y1)) : linTicks(y0, y1, 5);
@@ -182,13 +184,14 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
         })}
 
         {spec.trend && (() => {
-          const fit = fitPoints(valid.map((d) => ({ x: d.x, y: d.y })), spec.fit ?? 'linear');
+          const fit = fitOnAxes(valid.map((d) => ({ x: d.x, y: d.y })), spec.fit ?? 'linear', { logX: useLogX, logY: useLogY });
           if (!fit) return null;
-          const xx0 = Math.min(...valid.map((d) => d.x));
-          const xx1 = Math.max(...valid.map((d) => d.x));
-          const samples = Array.from({ length: 60 }, (_, i) => xx0 + ((xx1 - xx0) * i) / 59);
+          const tx = valid.map((d) => (useLogX ? Math.log10(d.x) : d.x));
+          const tx0 = Math.min(...tx);
+          const tx1 = Math.max(...tx);
+          const samples = Array.from({ length: 60 }, (_, i) => tx0 + ((tx1 - tx0) * i) / 59);
           const d = samples
-            .map((x, i) => `${i === 0 ? 'M' : 'L'}${X(x).toFixed(1)},${Y(fit.predict(x)).toFixed(1)}`)
+            .map((t, i) => `${i === 0 ? 'M' : 'L'}${px(t).toFixed(1)},${py(fit.predict(t)).toFixed(1)}`)
             .join(' ');
           const kindLabel = fit.kind === 'quadratic' ? 'Quadratic' : fit.kind === 'exponential' ? 'Exponential' : 'Linear';
           return (

@@ -6,6 +6,27 @@ import { colorMap } from '../lib/colors';
 import { variation } from '../lib/variation';
 import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
+/** A measurement whisker: a stem between the ends of the range plus a cap across each end. */
+function Whisker({ x1, y1, x2, y2, vertical }: { x1: number; y1: number; x2: number; y2: number; vertical: boolean }) {
+  const cap = 3.5;
+  return (
+    <g stroke="#1c2430" strokeWidth={1.1} pointerEvents="none">
+      <line x1={x1} y1={y1} x2={x2} y2={y2} />
+      {vertical ? (
+        <>
+          <line x1={x1 - cap} x2={x1 + cap} y1={y1} y2={y1} />
+          <line x1={x2 - cap} x2={x2 + cap} y1={y2} y2={y2} />
+        </>
+      ) : (
+        <>
+          <line x1={x1} x2={x1} y1={y1 - cap} y2={y1 + cap} />
+          <line x1={x2} x2={x2} y1={y2 - cap} y2={y2 + cap} />
+        </>
+      )}
+    </g>
+  );
+}
+
 export default function Bar({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
   const xName = spec.x;
   const valueName = spec.y;
@@ -70,10 +91,22 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
   const ph = Math.max(40, height - margins.t - margins.b);
 
   const stacked = !!spec.stacked && model.series.length > 1;
+  // Whiskers reach beyond a bar's mean, so the value axis has to cover them too.
+  const whiskerMax = errorKind && !stacked
+    ? Math.max(
+        0,
+        ...model.rows.flatMap((rowKey) =>
+          model.series.map((s) => {
+            const err = errorAt(rowKey, s);
+            return err === null ? 0 : (model.cells[rowKey]?.[s] ?? 0) + err;
+          })
+        )
+      )
+    : 0;
   const totals = model.rows.map((r) => model.rowTotals[r] ?? 0);
   const cellValues = Object.values(model.cells).flatMap((c) => Object.values(c));
   const maxVal = stacked ? Math.max(1, safeMax(totals)) : Math.max(1, safeMax(cellValues));
-  const domainMax = niceMax(maxVal);
+  const domainMax = niceMax(Math.max(maxVal, whiskerMax));
 
   const band = (horizontal ? ph : pw) / Math.max(1, model.rows.length);
   const scale = (v: number) => (v / domainMax) * (horizontal ? pw : ph);
@@ -135,39 +168,37 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
                 const offset = si * barThickness;
                 const err = errorAt(rowKey, s);
                 const thickness = Math.max(1, barThickness - 1.5);
-                const hi = err ? v + err : 0;
-                const lo = Math.max(0, err ? v - err : 0);
                 if (horizontal) {
                   const cy = center - (model.series.length * barThickness) / 2 + offset + thickness / 2;
-                  const xLo = margins.l + Math.max(0, scale(lo));
-                  const xHi = margins.l + Math.min(pw, scale(hi));
                   return (
                     <g key={s}>
                       <rect x={margins.l} y={center - (model.series.length * barThickness) / 2 + offset} width={Math.max(0, len)} height={thickness}
                         fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
                       {err !== null && (
-                        <g stroke="#1c2430" strokeWidth={1.1} pointerEvents="none">
-                          <line x1={xLo} x2={xHi} y1={cy} y2={cy} />
-                          <line x1={xLo} x2={xLo} y1={cy - 3.5} y2={cy + 3.5} />
-                          <line x1={xHi} x2={xHi} y1={cy - 3.5} y2={cy + 3.5} />
-                        </g>
+                        <Whisker
+                          x1={margins.l + Math.max(0, scale(v - err))}
+                          y1={cy}
+                          x2={margins.l + Math.min(pw, scale(v + err))}
+                          y2={cy}
+                          vertical={false}
+                        />
                       )}
                     </g>
                   );
                 }
                 const cx = margins.l + band * ri + (band - barThickness * model.series.length) / 2 + offset + thickness / 2;
-                const yHi = margins.t + Math.max(0, ph - scale(hi));
-                const yLo = margins.t + Math.min(ph, ph - scale(lo));
                 return (
                   <g key={s}>
                     <rect x={margins.l + band * ri + (band - barThickness * model.series.length) / 2 + offset} y={margins.t + ph - len}
                       width={thickness} height={Math.max(0, len)} fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
                     {err !== null && (
-                      <g stroke="#1c2430" strokeWidth={1.1} pointerEvents="none">
-                        <line x1={cx} x2={cx} y1={yHi} y2={yLo} />
-                        <line x1={cx - 3.5} x2={cx + 3.5} y1={yHi} y2={yHi} />
-                        <line x1={cx - 3.5} x2={cx + 3.5} y1={yLo} y2={yLo} />
-                      </g>
+                      <Whisker
+                        x1={cx}
+                        y1={margins.t + Math.max(0, ph - scale(v + err))}
+                        x2={cx}
+                        y2={margins.t + Math.min(ph, ph - scale(Math.max(0, v - err)))}
+                        vertical
+                      />
                     )}
                   </g>
                 );
