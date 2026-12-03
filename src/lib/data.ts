@@ -1,4 +1,4 @@
-import type { Column, Dataset, FilterMap, Page, Row, VizSpec } from './types';
+import type { Column, Dataset, Filter, FilterMap, Page, Row, VizSpec } from './types';
 import { extent } from './scale';
 import { computeFormula } from './formula';
 
@@ -604,17 +604,22 @@ export function defaultFilters(ds: Dataset): FilterMap {
   return filters;
 }
 
+type ColumnFilter = Exclude<Filter, { kind: 'expression' }>;
+
+const isColumnFilter = (entry: [string, Filter]): entry is [string, ColumnFilter] =>
+  entry[1].kind !== 'expression';
+
 export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
   const entries = Object.entries(filters);
+  const conditions = entries.filter(isColumnFilter);
   const expressions = entries
     .map(([, f]) => (f.kind === 'expression' ? f.expr.trim() : ''))
     .filter(Boolean);
-  if (!entries.length || (!expressions.length && entries.every(([, f]) => f.kind === 'expression'))) return rows;
+  if (!conditions.length && !expressions.length) return rows;
   const masks = expressions.map((expr) => expressionMask(rows, expr));
   return rows.filter((row, index) =>
     masks.every((mask) => mask[index]) &&
-    entries.every(([col, f]) => {
-      if (f.kind === 'expression') return true;
+    conditions.every(([col, f]) => {
       if (f.kind === 'range') {
         const raw = row[col];
         if (raw === null || raw === undefined || raw === '') return f.includeNull !== false;

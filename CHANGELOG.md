@@ -13,6 +13,16 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.2] — 2026-12-03
+
+### Changed
+
+- `applyFilters` no longer needs a compound early return: expression entries are separated from column filters by a type guard, and the function returns early only when neither kind is present.
+
+### Docs
+
+- Added `docs/adr/0001-calculated-expressions.md`, recording why calculated columns, expression filters and the preparation panel share one evaluator, the alternatives considered and the migration path to the preparation graph.
+
 ## [2.7.1] — 2026-12-03
 
 ### Fixed
