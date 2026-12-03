@@ -3,7 +3,7 @@ import type { ChartProps, Row } from '../lib/types';
 import { beeswarmOffsets } from '../lib/beeswarm';
 import { colorMap } from '../lib/colors';
 import { extent, fmt, linTicks } from '../lib/scale';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 const MAX_POINTS = 4000;
 const MAX_CATEGORIES = 16;
@@ -146,6 +146,7 @@ export default function Beeswarm({ rows, spec, marked, onMark, width, height }: 
                     stroke={isMarked ? '#1c2430' : 'none'}
                     strokeWidth={1}
                     style={{ cursor: 'pointer' }}
+                    {...markProps(`${category.key}: ${fmt(point.y)}`, (additive) => onMark([point.id], additive))}
                     onClick={(event) => onMark([point.id], event.shiftKey || event.ctrlKey || event.metaKey)}
                   >
                     <title>{`${xName}: ${category.key}\n${yName}: ${fmt(point.y)}`}</title>

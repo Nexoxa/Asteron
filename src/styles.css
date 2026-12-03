@@ -1193,6 +1193,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-bar-fill { display: block; height: 100%; background: var(--accent-bright); border-radius: 2px; }
 .stat-bar-count { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 .stat-matrix-wrap { overflow-x: auto; }
+.chart-svg [role="button"]:focus-visible,
+.xtable tr[tabindex]:focus-visible,
+.data-table tr[tabindex]:focus-visible,
+.kpi-bar-row:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 1px;
+}
+.chart-svg [role="button"]:focus-visible { outline-offset: 0; }
 .stat-prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
 .stat-prob-field { display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: #7a838f; min-width: 0; }
 .stat-prob-field:first-child { grid-column: 1 / -1; }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { fmt } from '../lib/scale';
 
 export function GradientLegend({ label, min, max, colors }: { label: string; min: number; max: number; colors: string[] }) {
@@ -29,6 +29,24 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
       ))}
     </div>
   );
+}
+
+/**
+ * Keyboard activation for a mark that already handles clicks: Enter and Space
+ * mark it, and Shift/Ctrl/Meta stay additive. One helper keeps every visual's
+ * keyboard behaviour identical to its pointer behaviour.
+ */
+export function markProps(label: string, activate: (additive: boolean) => void, role: 'button' | 'row' = 'button') {
+  return {
+    tabIndex: 0,
+    role,
+    'aria-label': label,
+    onKeyDown: (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      activate(event.shiftKey || event.ctrlKey || event.metaKey);
+    },
+  };
 }
 
 export function Hint({ text }: { text: string }) {

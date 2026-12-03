@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { aggValue } from '../lib/agg';
 import { fmt } from '../lib/scale';
 import { colorMap } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 const isMoney = (name?: string) => !!name && /(sales|profit|revenue|value|cost|price|amount|assets|income)/i.test(name);
 
@@ -34,14 +34,16 @@ export default function Kpi({ rows, spec, marked, onMark, width, height }: Chart
         <div className="kpi-value" style={{ fontSize: Math.max(20, Math.min(34, width / 8)) }}>
           {fmt(value, { compact: Math.abs(value) >= 100000, money: isMoney(measure) })}
         </div>
-        <div className="kpi-sub">{rows.length.toLocaleString()} rows in scope</div>
+        <div className="kpi-sub">
+          {rows.length.toLocaleString()} {rows.length === 1 ? 'row' : 'rows'} in scope
+        </div>
         {!!breakdown.length && (
           <div className="kpi-break">
             {breakdown.map(([k, v]) => {
               const ids = rows.filter((r) => String(r[colorName!]) === k).map((r) => Number(r.__id));
               const isMarked = ids.some((id) => marked.has(id));
               return (
-                <div key={k} className="kpi-bar-row" onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)} title={`${k}: ${fmt(v, { money: isMoney(measure) })}`}>
+                <div key={k} className="kpi-bar-row" {...markProps(`${k}: ${fmt(v, { money: isMoney(measure) })}`, (additive) => onMark(ids, additive))} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)} title={`${k}: ${fmt(v, { money: isMoney(measure) })}`}>
                   <span className="kpi-bar-label">{k}</span>
                   <span className="kpi-bar-track">
                     <span className="kpi-bar-fill" style={{ width: `${(Math.abs(v) / total) * 100}%`, background: colors[k], opacity: isMarked ? 1 : 0.8 }} />

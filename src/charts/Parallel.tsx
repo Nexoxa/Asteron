@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
 import { extent, fmt } from '../lib/scale';
 import { colorMap } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
-export default function Parallel({ rows, columns, spec, marked, width, height }: ChartProps) {
+export default function Parallel({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
   const axes = useMemo(
     () =>
       columns
@@ -61,22 +61,39 @@ export default function Parallel({ rows, columns, spec, marked, width, height }:
           </g>
         ))}
         {data.map((r) => {
-          const isMarked = marked.has(Number(r.__id));
+          const id = Number(r.__id);
+          const isMarked = marked.has(id);
           const color = colorName ? colors[String(r[colorName])] : '#2ba3ae';
           const pts = axes.map((a, i) => {
             const v = Number(r[a]);
             return Number.isFinite(v) ? `${X(i)},${Y(i, v)}` : null;
           });
           if (pts.some((p) => !p)) return null;
+          const label = `${colorName ? `${r[colorName]} · ` : ''}${axes[0]}: ${fmt(Number(r[axes[0]]))}`;
           return (
-            <polyline
+            <g
               key={r.__id}
-              points={pts.join(' ')}
-              fill="none"
-              stroke={isMarked ? '#1c2430' : color}
-              strokeWidth={isMarked ? 2.4 : 1}
-              opacity={hasMarks ? (isMarked ? 0.95 : 0.07) : 0.14}
-            />
+              style={{ cursor: 'pointer' }}
+              {...markProps(label, (additive) => onMark([id], additive))}
+              onClick={(event) => onMark([id], event.shiftKey || event.ctrlKey || event.metaKey)}
+            >
+              <title>{label}</title>
+              <polyline
+                points={pts.join(' ')}
+                fill="none"
+                stroke={isMarked ? '#1c2430' : color}
+                strokeWidth={isMarked ? 2.4 : 1}
+                opacity={hasMarks ? (isMarked ? 0.95 : 0.07) : 0.14}
+              />
+              <polyline
+                points={pts.join(' ')}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={8}
+                pointerEvents="stroke"
+                onClick={(event) => onMark([id], event.shiftKey || event.ctrlKey || event.metaKey)}
+              />
+            </g>
           );
         })}
       </svg>

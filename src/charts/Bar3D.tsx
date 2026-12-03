@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { fmt, linTicks, niceMax } from '../lib/scale';
 import { shade } from '../lib/colors';
-import { ChartWrap, Hint } from './primitives';
+import { ChartWrap, Hint, markProps } from './primitives';
 
 export default function Bar3D({ rows, spec, marked, onMark, width, height }: ChartProps) {
   const xName = spec.x;
@@ -57,7 +57,7 @@ export default function Bar3D({ rows, spec, marked, onMark, width, height }: Cha
           const isMarked = ids.some((id) => marked.has(id));
           const front = shade(color, isMarked ? 1 : 0.92);
           return (
-            <g key={k} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={k} style={{ cursor: 'pointer' }} {...markProps(`${k}: ${fmt(v, { compact: true })}`, (additive) => onMark(ids, additive))} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${k}: ${fmt(v, { compact: true })}`}</title>
               <rect x={x} y={capY} width={barW} height={barH} fill={front} stroke={isMarked ? '#1c2430' : 'none'} strokeWidth={1.2} />
               {barH > 0.6 && (

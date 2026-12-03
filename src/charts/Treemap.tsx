@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { fmt } from '../lib/scale';
 import { colorMap, ramp } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 type Rect = { x: number; y: number; w: number; h: number };
 type Item = { label: string; group: string; value: number };
@@ -134,7 +134,7 @@ export default function Treemap({ rows, spec, marked, onMark, width, height }: C
                 const rank = members.length > 1 ? idx / (members.length - 1) : 0;
                 const fill = groupName ? baseColor : ramp(Math.min(1, Math.max(0, 1 - m.value / (items[0]?.value || 1)) * 0.9));
                 return (
-                  <g key={m.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+                  <g key={m.label} style={{ cursor: 'pointer' }} {...markProps(`${m.label}: ${fmt(m.value, { compact: true })}`, (additive) => onMark(ids, additive))} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
                     <title>{`${m.label}: ${fmt(m.value, { compact: true })} (${((m.value / total) * 100).toFixed(1)}%)`}</title>
                     <rect x={cell.x + 0.6} y={cell.y + 0.6} width={Math.max(0, cell.w - 1.2)} height={Math.max(0, cell.h - 1.2)}
                       fill={fill} fillOpacity={groupName ? 0.35 + 0.65 * (1 - rank * 0.5) : 0.85}

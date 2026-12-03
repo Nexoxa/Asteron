@@ -4,7 +4,7 @@ import { colorMap, continuousRamp, heatRamp, CONTINUOUS_COLORS, HEAT_COLORS } fr
 import { extent, fmt, median } from '../lib/scale';
 import { stdDev, variance } from '../lib/stats';
 import { featureRings, loadBasemap, mercator, regionKey, type GeoFeature } from '../lib/geo';
-import { ChartWrap, GradientLegend, Hint, Legend } from './primitives';
+import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 
 type Group = { lat: number; lon: number; c: string; cv: number; ids: number[]; value: number; count: number };
 type View = { k: number; tx: number; ty: number };
@@ -366,6 +366,9 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
                 strokeWidth={0.9 / Math.sqrt(view.k)}
                 strokeLinejoin="round"
                 style={{ cursor: region ? 'pointer' : undefined }}
+                {...(region
+                  ? markProps(`${f.properties.name} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })}`, (additive) => onMark(region.ids, additive))
+                  : {})}
                 onClick={region ? (event) => onMark(region.ids, event.shiftKey || event.ctrlKey || event.metaKey) : undefined}
               >
                 <title>
@@ -400,6 +403,7 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
                 stroke={heat ? 'none' : isMarked ? '#1c2430' : '#ffffff'}
                 strokeWidth={heat ? 0 : isMarked ? 1.8 : 0.9}
                 style={{ cursor: 'pointer' }}
+                {...markProps(`${g.c || `${g.lat.toFixed(2)}, ${g.lon.toFixed(2)}`} · ${g.count} rows`, (additive) => onMark(g.ids, additive))}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (pannedRef.current) return;

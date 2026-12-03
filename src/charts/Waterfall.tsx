@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { fmt, linTicks, niceMax } from '../lib/scale';
-import { ChartWrap, Hint } from './primitives';
+import { ChartWrap, Hint, markProps } from './primitives';
 
 export default function Waterfall({ rows, spec, marked, onMark, width, height }: ChartProps) {
   const xName = spec.x;
@@ -54,7 +54,7 @@ export default function Waterfall({ rows, spec, marked, onMark, width, height }:
           const ids = rows.filter((r) => String(r[xName]) === b.label).map((r) => Number(r.__id));
           const isMarked = ids.some((id) => marked.has(id));
           return (
-            <g key={b.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={b.label} style={{ cursor: 'pointer' }} {...markProps(`${b.label}: ${fmt(b.value)}`, (additive) => onMark(ids, additive))} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${b.label}: ${fmt(b.value)}\ncumulative ${fmt(b.end)}`}</title>
               <rect x={x} y={top} width={bw} height={h} fill={pos ? '#2ba3ae' : '#e0473c'} fillOpacity={isMarked ? 1 : 0.85}
                 stroke={isMarked ? '#1c2430' : 'none'} strokeWidth={1.2} />

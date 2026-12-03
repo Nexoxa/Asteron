@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { fmt, linTicks, niceMax } from '../lib/scale';
 import { colorMap } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 import ReferenceLines from './ReferenceLines';
 
 export default function LineChart({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
@@ -79,6 +79,7 @@ export default function LineChart({ rows, columns, spec, marked, onMark, width, 
                 height={ph}
                 fill="transparent"
                 style={{ cursor: 'pointer' }}
+                {...markProps(`${key}: ${fmt(model.series.reduce((a, s) => a + (model.cells[key]?.[s] ?? 0), 0))}`, (additive) => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), additive))}
                 onClick={(event) => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 <title>{`${key}: ${fmt(model.series.reduce((a, s) => a + (model.cells[key]?.[s] ?? 0), 0))}`}</title>

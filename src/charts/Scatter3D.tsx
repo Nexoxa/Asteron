@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { extent } from '../lib/scale';
 import { colorMap } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 type Pt = { id: number; v: [number, number, number]; c: string };
 
@@ -141,6 +141,7 @@ export default function Scatter3D({ rows, spec, marked, onMark, width, height }:
               stroke={isMarked ? '#1c2430' : '#ffffff'}
               strokeWidth={isMarked ? 1.6 : 0.7}
               style={{ cursor: 'pointer' }}
+              {...markProps(`${xName} ${d.v[0]}, ${yName} ${d.v[1]}, ${zName} ${d.v[2]}`, (additive) => onMark([d.id], additive))}
               onClick={(e) => {
                 e.stopPropagation();
                 onMark([d.id], e.shiftKey || e.ctrlKey || e.metaKey);

@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { aggValue } from '../lib/agg';
 import { fmt, median } from '../lib/scale';
 import { stdDev } from '../lib/stats';
-import { Hint } from './primitives';
+import { Hint, markProps } from './primitives';
 
 type Stats = { count: number; sum: number; avg: number; min: number; max: number; med: number; sd: number };
 type SortKey = 'label' | keyof Stats;
@@ -73,7 +73,7 @@ export default function SummaryTable({ rows, spec, marked, onMark, height }: Cha
           {sorted.map((g) => {
             const isMarked = g.ids.some((id) => marked.has(id));
             return (
-              <tr key={g.label} className={isMarked ? 'marked' : ''} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+              <tr key={g.label} className={isMarked ? 'marked' : ''} {...markProps(`${g.label}: ${g.stats.count} rows`, (additive) => onMark(g.ids, additive), 'row')} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
                 <td className="dim">{g.label}</td>
                 {columns.map((c) => (
                   <td key={c.key} className="num">

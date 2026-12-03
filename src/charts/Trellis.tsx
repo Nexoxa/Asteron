@@ -2,7 +2,7 @@ import { useId, useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { extent, fmt, linTicks, niceMax } from '../lib/scale';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 import { colorMap } from '../lib/colors';
 import { groupPanels } from '../lib/trellis';
 
@@ -103,6 +103,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
                 fontSize={9.5}
                 fill={isMarked ? '#0f6d76' : '#46505b'}
                 style={{ fontWeight: 600, cursor: 'pointer' }}
+                {...markProps(`${panel.key}: ${panel.rows.length} rows`, (additive) => onMark(panel.rows.map((r) => Number(r.__id)), additive))}
                 onClick={(event) => onMark(panel.rows.map((r) => Number(r.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 {panel.key.length > Math.floor(innerW / 6) ? panel.key.slice(0, Math.floor(innerW / 6)) + '…' : panel.key}
@@ -169,6 +170,7 @@ export default function Trellis({ rows, columns, spec, marked, onMark, width, he
                         fill={colorField ? colors[b.colorKey] : '#2ba3ae'}
                         fillOpacity={0.82}
                         style={{ cursor: 'pointer' }}
+                        {...markProps(`${b.label}${b.colorKey ? ` · ${b.colorKey}` : ''}: ${fmt(b.value)}`, (additive) => onMark(ids, additive))}
                         onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}
                       >
                         <title>{`${b.label}${b.colorKey ? ` · ${b.colorKey}` : ''}: ${fmt(b.value)}`}</title>

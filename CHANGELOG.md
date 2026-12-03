@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.4] — 2026-12-03
+
+### Added
+
+- **Keyboard marking on every visualization.** Bars, pie and donut slices, treemap cells, heat-map cells, box plots, map regions and markers, scatter points, network links and nodes, Gantt bars, bullets, KPI breakdowns, table rows and parallel-coordinate lines are now focusable, carry an `aria-label`, and mark with Enter or Space; Shift, Ctrl or Meta keep the mark additive. The shared helper lives in `src/charts/primitives.tsx` and is covered by `test/keyboard.test.ts`.
+- Parallel coordinates can mark from the chart itself: clicking a line marks its row (a wider transparent stroke makes thin lines easy to hit), and each line is keyboard-operable. Previously the chart only reflected an existing marking.
+
 ## [2.7.3] — 2026-12-03
 
 ### Added

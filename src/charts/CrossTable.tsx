@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { pivot } from '../lib/agg';
 import { fmt, safeMax, safeMin } from '../lib/scale';
 import { ramp } from '../lib/colors';
-import { Hint } from './primitives';
+import { Hint, markProps } from './primitives';
 
 const moneyFor = (name?: string) => !!name && /(sales|profit|revenue|value|cost|price|amount|assets)/i.test(name);
 
@@ -59,11 +59,13 @@ export default function CrossTable({ rows, spec, marked, onMark, height }: Chart
         <tbody>
           {sortedRows.map((r) => {
             const markedRow = rows.some((rw) => String(rw[rowName]) === r && marked.has(Number(rw.__id)));
+            const ids = rows.filter((rw) => String(rw[rowName]) === r).map((rw) => Number(rw.__id));
             return (
               <tr
                 key={r}
                 className={markedRow ? 'marked' : ''}
-                onClick={(event) => onMark(rows.filter((rw) => String(rw[rowName]) === r).map((rw) => Number(rw.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
+                {...markProps(r, (additive) => onMark(ids, additive), 'row')}
+                onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 <td className="dim">{r}</td>
                 {cols.map((c) => cell(p.cells[r]?.[c] ?? 0, !!spec.colorBy, c))}

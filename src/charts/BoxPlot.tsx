@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
 import { fmt, linTicks, niceMax, quantile } from '../lib/scale';
 import { colorMap } from '../lib/colors';
-import { ChartWrap, Hint, Legend } from './primitives';
+import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 export default function BoxPlot({ rows, spec, marked, onMark, width, height }: ChartProps) {
   const groupName = spec.x;
@@ -65,7 +65,7 @@ export default function BoxPlot({ rows, spec, marked, onMark, width, height }: C
           const isMarked = g.ids.some((id) => marked.has(id));
           const color = colors[g.label];
           return (
-            <g key={g.label} style={{ cursor: 'pointer' }} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={g.label} style={{ cursor: 'pointer' }} {...markProps(`${g.label}: median ${fmt(g.med)}, Q1 ${fmt(g.q1)}, Q3 ${fmt(g.q3)}`, (additive) => onMark(g.ids, additive))} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
               <title>{`${g.label}\nmedian ${fmt(g.med)}\nQ1 ${fmt(g.q1)} · Q3 ${fmt(g.q3)}\nrange ${fmt(g.lo)}–${fmt(g.hi)}`}</title>
               <line x1={cx} x2={cx} y1={Y(g.hi)} y2={Y(g.lo)} stroke={isMarked ? '#1c2430' : color} strokeWidth={isMarked ? 2 : 1.2} />
               <line x1={cx - bw / 3} x2={cx + bw / 3} y1={Y(g.hi)} y2={Y(g.hi)} stroke="#5a626d" />

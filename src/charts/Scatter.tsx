@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { extent, fmt, linTicks, logTicks } from '../lib/scale';
 import { colorMap, continuousRamp, CONTINUOUS_COLORS } from '../lib/colors';
-import { ChartWrap, GradientLegend, Hint, Legend } from './primitives';
+import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 import ReferenceLines from './ReferenceLines';
 
 type Pt = { id: number; x: number; y: number; c: string; cv: number; s: number };
@@ -162,6 +162,7 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
               stroke={isMarked ? '#1c2430' : 'rgba(255,255,255,0.55)'}
               strokeWidth={isMarked ? 1.6 : 0.6}
               style={{ cursor: 'pointer' }}
+              {...markProps(`${xName} ${d.x}, ${yName} ${d.y}`, (additive) => onMark([d.id], additive))}
               onClick={(e) => {
                 e.stopPropagation();
                 onMark([d.id], additive(e));
