@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  EXPRESSION_FILTER_KEY,
   activeFilterCount,
   applyFilters,
   buildDataset,
   defaultFilters,
+  expressionError,
+  parseValueList,
   reconcileFilters,
 } from '../src/lib/data';
 import type { Dataset, FilterMap } from '../src/lib/types';
@@ -70,6 +73,46 @@ describe('dataset and filters', () => {
     const defaults = defaultFilters(dataset);
     expect(activeFilterCount({ ...defaults, Region: { kind: 'values', values: ['East'] } }, dataset)).toBe(1);
     expect(activeFilterCount({ ...defaults, Sales: { kind: 'range', min: 0, max: 100 } }, dataset)).toBe(1);
+  });
+
+  it('filters rows with an expression and counts it as active', () => {
+    const filters: FilterMap = {
+      [EXPRESSION_FILTER_KEY]: { kind: 'expression', expr: '[Sales] > 4000' },
+    };
+    const filtered = applyFilters(dataset.rows, filters);
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.length).toBeLessThan(dataset.rows.length);
+    expect(filtered.every((row) => Number(row.Sales) > 4000)).toBe(true);
+    expect(activeFilterCount(filters, dataset)).toBe(1);
+  });
+
+  it('combines an expression with a categorical filter', () => {
+    const filters: FilterMap = {
+      [EXPRESSION_FILTER_KEY]: { kind: 'expression', expr: '[Sales] > 2000' },
+      Region: { kind: 'values', values: ['West'] },
+    };
+    const filtered = applyFilters(dataset.rows, filters);
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((row) => row.Region === 'West' && Number(row.Sales) > 2000)).toBe(true);
+  });
+
+  it('reports a bad expression and filters nothing rather than emptying the data', () => {
+    expect(expressionError(dataset.rows, '[Nope] > 1')).toMatch(/Unknown column/);
+    expect(expressionError(dataset.rows, '[Sales] > 1')).toBeNull();
+    const broken: FilterMap = { [EXPRESSION_FILTER_KEY]: { kind: 'expression', expr: '[Nope] > 1' } };
+    expect(applyFilters(dataset.rows, broken)).toHaveLength(dataset.rows.length);
+  });
+
+  it('keeps expression filters when the dataset changes shape', () => {
+    const prev: FilterMap = { [EXPRESSION_FILTER_KEY]: { kind: 'expression', expr: '[Sales] > 10' } };
+    expect(reconcileFilters(buildDataset('banking'), prev)[EXPRESSION_FILTER_KEY]).toEqual(
+      prev[EXPRESSION_FILTER_KEY]
+    );
+  });
+
+  it('parses pasted value lists', () => {
+    expect(parseValueList('East, West\nEast; South')).toEqual(['East', 'West', 'South']);
+    expect(parseValueList('   ')).toEqual([]);
   });
 
   it('keeps valid filters when the dataset changes shape', () => {

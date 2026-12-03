@@ -120,7 +120,10 @@ export type Filter =
   // narrowed filter sets them to false so the narrowing also drops blanks.
   | { kind: 'range'; min: number; max: number; includeNull?: boolean }
   | { kind: 'values'; values: string[] }
-  | { kind: 'date'; from: string; to: string; includeEmpty?: boolean };
+  | { kind: 'date'; from: string; to: string; includeEmpty?: boolean }
+  // Expression filters live under EXPRESSION_FILTER_KEY rather than a column name;
+  // the expression must evaluate truthy for a row to pass.
+  | { kind: 'expression'; expr: string };
 
 export type FilterMap = Record<string, Filter>;
 

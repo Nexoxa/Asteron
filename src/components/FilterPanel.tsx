@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Column, Dataset, FilterMap, SideTab } from '../lib/types';
-import { activeFilterCount } from '../lib/data';
+import { EXPRESSION_FILTER_KEY, activeFilterCount, expressionError, parseValueList } from '../lib/data';
 import { extent } from '../lib/scale';
 import SideTabs from './SideTabs';
 
@@ -53,6 +53,29 @@ function DualRange({
   );
 }
 
+function PasteValues({ options, onApply }: { options: string[]; onApply: (values: string[]) => void }) {
+  const [text, setText] = useState('');
+  const apply = () => {
+    const wanted = parseValueList(text);
+    const matched = options.filter((value) => wanted.includes(value));
+    if (matched.length) onApply(matched);
+  };
+  return (
+    <details className="fp-paste">
+      <summary>Paste a list</summary>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="East, West, South"
+        aria-label="Paste values"
+      />
+      <button type="button" className="fp-paste-apply" onClick={apply} disabled={!text.trim() || !options.length}>
+        Use list
+      </button>
+    </details>
+  );
+}
+
 function formatNum(v: number) {
   if (!Number.isFinite(v)) return '—';
   const abs = Math.abs(v);
@@ -63,6 +86,31 @@ function formatNum(v: number) {
 
 export default function FilterPanel({ dataset, filters, onChange, onReset, onClose, onTab, detailCount }: Props) {
   const [query, setQuery] = useState('');
+  const exprFilter = filters[EXPRESSION_FILTER_KEY];
+  const exprText = exprFilter?.kind === 'expression' ? exprFilter.expr : '';
+  const [draft, setDraft] = useState(exprText);
+  const [exprErr, setExprErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(exprText);
+    setExprErr(null);
+  }, [exprText]);
+
+  const applyExpression = () => {
+    const expr = draft.trim();
+    if (!expr) return;
+    const error = expressionError(dataset.rows, expr);
+    if (error) {
+      setExprErr(error);
+      return;
+    }
+    onChange(EXPRESSION_FILTER_KEY, { kind: 'expression', expr });
+  };
+  const clearExpression = () => {
+    setDraft('');
+    setExprErr(null);
+    onChange(EXPRESSION_FILTER_KEY, { kind: 'expression', expr: '' });
+  };
   const cols = dataset.columns.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
   const activeCount = activeFilterCount(filters, dataset);
 
@@ -98,6 +146,36 @@ export default function FilterPanel({ dataset, filters, onChange, onReset, onClo
       </div>
       <div className="fp-body">
         <input className="fp-search" placeholder="Type to search filters" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <details className="fp-col fp-expr" open={!!exprText}>
+          <summary>
+            <span className="fp-col-name">Expression</span>
+            <span className="fp-type">ƒx</span>
+          </summary>
+          <div className="fp-values">
+            <input
+              className="fp-search fp-expr-input"
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setExprErr(null);
+              }}
+              placeholder='[Sales] > 4000 and [Region] = "West"'
+              aria-label="Filter expression"
+            />
+            <div className="fp-expr-actions">
+              <button type="button" onClick={applyExpression} disabled={!draft.trim()}>
+                Apply
+              </button>
+              {exprText && (
+                <button type="button" onClick={clearExpression}>
+                  Clear
+                </button>
+              )}
+            </div>
+            {exprErr && <div className="fp-expr-note error">{exprErr}</div>}
+            {!exprErr && exprText && <div className="fp-expr-note">Rows where {exprText}</div>}
+          </div>
+        </details>
         {cols.map((col) => {
           const f = filters[col.name];
           if (!f) {
@@ -139,13 +217,17 @@ export default function FilterPanel({ dataset, filters, onChange, onReset, onClo
                         <span className="fp-n">{vc?.get(v)}</span>
                       </label>
                     ))}
+                    <PasteValues
+                      options={Array.from(vc?.keys() ?? [])}
+                      onApply={(values) => onChange(col.name, { kind: 'values', values })}
+                    />
                   </>
                 )}
               </div>
             </details>
           );
         })}
-        <div className="fp-note">Text columns with more than 200 distinct values are filtered with marking instead of a checkbox list.</div>
+        <div className="fp-note">Text columns with more than 200 distinct values are filtered with marking instead of a checkbox list. Hierarchical categories are filtered by combining the parent and child columns (for example Category and Sub-Category) in the same panel.</div>
       </div>
     </aside>
   );

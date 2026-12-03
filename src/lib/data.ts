@@ -1,5 +1,6 @@
 import type { Column, Dataset, FilterMap, Page, Row, VizSpec } from './types';
 import { extent } from './scale';
+import { computeFormula } from './formula';
 
 /* ------------------------------------------------------------------ */
 /* deterministic pseudo-random helpers                                 */
@@ -605,9 +606,15 @@ export function defaultFilters(ds: Dataset): FilterMap {
 
 export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
   const entries = Object.entries(filters);
-  if (!entries.length) return rows;
-  return rows.filter((row) =>
+  const expressions = entries
+    .map(([, f]) => (f.kind === 'expression' ? f.expr.trim() : ''))
+    .filter(Boolean);
+  if (!entries.length || (!expressions.length && entries.every(([, f]) => f.kind === 'expression'))) return rows;
+  const masks = expressions.map((expr) => expressionMask(rows, expr));
+  return rows.filter((row, index) =>
+    masks.every((mask) => mask[index]) &&
     entries.every(([col, f]) => {
+      if (f.kind === 'expression') return true;
       if (f.kind === 'range') {
         const raw = row[col];
         if (raw === null || raw === undefined || raw === '') return f.includeNull !== false;
@@ -620,6 +627,53 @@ export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
       return (!f.from || s >= f.from) && (!f.to || s <= f.to);
     })
   );
+}
+
+/** Expression filters are stored under this key instead of a column name. */
+export const EXPRESSION_FILTER_KEY = '@expression';
+
+/** Column list derived from the rows, so expressions work without the dataset. */
+function rowColumns(rows: Row[]): Column[] {
+  const first = rows[0];
+  if (!first) return [];
+  return Object.keys(first)
+    .filter((name) => name !== '__id')
+    .map((name) => ({ name, type: typeof first[name] === 'number' ? 'number' : 'string' }) as Column);
+}
+
+function expressionMask(rows: Row[], expr: string): boolean[] {
+  if (!rows.length) return [];
+  const result = computeFormula(rows, rowColumns(rows), expr, 'auto');
+  // A broken expression must not silently empty the workspace; it filters nothing.
+  if (result.error) return rows.map(() => true);
+  // computeFormula infers a string column for comparison results, so 'true' and
+  // 'false' arrive as text; numbers, booleans and blanks are handled too.
+  return result.values.map((value) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return Number.isFinite(value) && value !== 0;
+    if (value === null || value === undefined) return false;
+    const text = String(value).trim();
+    if (!text) return false;
+    if (/^(true|false)$/i.test(text)) return text.toLowerCase() === 'true';
+    const numeric = Number(text);
+    if (Number.isFinite(numeric)) return numeric !== 0;
+    return true;
+  });
+}
+
+export function expressionError(rows: Row[], expr: string): string | null {
+  if (!expr.trim() || !rows.length) return null;
+  return computeFormula(rows, rowColumns(rows), expr, 'auto').error ?? null;
+}
+
+/** Comma, semicolon or newline separated values, trimmed and de-duplicated. */
+export function parseValueList(text: string): string[] {
+  const seen = new Set<string>();
+  for (const part of text.split(/[\n,;]+/)) {
+    const value = part.trim();
+    if (value) seen.add(value);
+  }
+  return Array.from(seen);
 }
 
 export function reconcileFilters(ds: Dataset, prev: FilterMap): FilterMap {
@@ -647,12 +701,19 @@ export function reconcileFilters(ds: Dataset, prev: FilterMap): FilterMap {
       next[col.name] = old;
     }
   }
+  for (const [name, f] of Object.entries(prev)) {
+    if (f.kind === 'expression' && f.expr.trim()) next[name] = f;
+  }
   return next;
 }
 
 export function activeFilterCount(filters: FilterMap, ds: Dataset): number {
   let n = 0;
   for (const [name, f] of Object.entries(filters)) {
+    if (f.kind === 'expression') {
+      if (f.expr.trim()) n++;
+      continue;
+    }
     const col = ds.columns.find((c) => c.name === name);
     if (!col) continue;
     if (f.kind === 'values') {

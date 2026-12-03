@@ -21,6 +21,7 @@ import {
 } from './lib/dashboard';
 import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount } from './lib/data';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
+import { useClampPopover } from './lib/useClampPopover';
 import { computeFormula } from './lib/formula';
 import { parseGeoLayer, type MapLayer } from './lib/geo';
 import { toCSV } from './lib/csv';
@@ -78,6 +79,8 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [paramOpen, setParamOpen] = useState(false);
+  const paramPopover = useClampPopover(paramOpen);
+  const bookmarkPopover = useClampPopover(bookmarkOpen);
   const [bookmarkName, setBookmarkName] = useState('');
   const [findOpen, setFindOpen] = useState(false);
   const [focusViz, setFocusViz] = useState<string | null>(null);
@@ -773,7 +776,7 @@ export default function App() {
             ⚙ Parameters {parameters.length ? `(${parameters.length})` : ''}
           </button>
           {paramOpen && (
-            <div className="bm-pop param-pop">
+            <div className="bm-pop param-pop" ref={paramPopover.ref} style={paramPopover.style}>
               <div className="bm-pop-head">
                 <span>Parameters</span>
                 <button className="icon-btn" onClick={() => setParamOpen(false)} title="Close parameters">✕</button>
@@ -818,7 +821,7 @@ export default function App() {
             ◈ Bookmarks {bookmarks.length ? `(${bookmarks.length})` : ''}
           </button>
           {bookmarkOpen && (
-            <div className="bm-pop">
+            <div className="bm-pop" ref={bookmarkPopover.ref} style={bookmarkPopover.style}>
               <div className="bm-pop-head">
                 <span>Bookmarks</span>
                 <button className="icon-btn" onClick={() => setBookmarkOpen(false)} title="Close bookmarks">✕</button>

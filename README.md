@@ -28,6 +28,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Process control** | Individuals (I-MR), X-bar/R and attribute p/c/u control charts with 3σ limits, gap-aware moving ranges and subgroups, phase limits, selectable Nelson rules on every chart, distribution diagnostics, optional specification limits and Cp/Cpk/Pp/Ppk capability |
 | **Interaction** | Cross-visual marking with Shift/Ctrl additive selection, marked-vs-unmarked comparisons and calculations, details-on-demand, drill-down hierarchies with breadcrumb navigation, drill-through from charts into the details table, bookmarks, undo/redo, Find, editing/viewing modes |
 | **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, images, hyperlinks, action buttons (page navigation, panels, marking, filters, parameters), document parameters and a 12-column layout |
+| **Filtering** | Value checkbox lists (or a pasted list), numeric ranges, date windows, formula expressions and several filters at once, applied to every visualization and saved with bookmarks |
 | **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, continuous color, pan/zoom and custom GeoJSON |
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers and bookmarks. Earlier `.dxp` documents open for migration |

@@ -13,6 +13,18 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.0] — 2026-12-03
+
+### Added
+
+- **Filter by expression.** The filter panel has an Expression block that evaluates a formula per row (`[Sales] > 4000 and [Region] = "West"`) and filters the whole workspace with it. An invalid expression shows its parser error and filters nothing; applying one counts toward the active-filter badge and it travels with bookmarks and `.asteron` documents.
+- **Paste a list into a category filter.** Values separated by commas, semicolons or newlines select the matching checkboxes, so a list from a spreadsheet can be applied at once.
+- The filter panel now spells out how hierarchical categories are filtered: combine the parent and child columns (for example Category and Sub-Category) in the same panel.
+
+### Fixed
+
+- The Bookmarks and Parameters popovers opened partly outside the window when their toolbar buttons sat near the left or right edge, leaving their entries unclickable. Both are now measured on open and pinned inside the viewport, and they scroll when the window is short.
+
 ## [2.6.1] — 2026-12-03
 
 ### Fixed

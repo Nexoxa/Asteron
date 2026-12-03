@@ -606,6 +606,35 @@ button, input, select, textarea { font: inherit; color: inherit; }
   font-size: 11px;
 }
 .fp-search:focus { outline: none; border-color: var(--accent-bright); }
+.fp-expr-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: 5px; }
+.fp-expr-actions { display: flex; gap: 5px; }
+.fp-expr-actions button,
+.fp-paste-apply {
+  padding: 2px 8px;
+  font-size: 11px;
+  border: 1px solid #ccd4db;
+  border-radius: 2px;
+  background: #fbfcfd;
+  cursor: pointer;
+}
+.fp-expr-actions button:hover:not(:disabled),
+.fp-paste-apply:hover:not(:disabled) { background: #eef2f5; }
+.fp-expr-actions button:disabled,
+.fp-paste-apply:disabled { color: #9aa3ad; cursor: default; }
+.fp-expr-note { margin-top: 5px; font-size: 10.5px; color: var(--muted); overflow-wrap: anywhere; }
+.fp-expr-note.error { color: #b3261e; }
+.fp-paste { margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e3e9ee; font-size: 11px; }
+.fp-paste summary { cursor: pointer; color: #5c6772; }
+.fp-paste textarea {
+  width: 100%;
+  min-height: 46px;
+  margin: 4px 0;
+  padding: 4px 6px;
+  font-size: 11px;
+  border: 1px solid #ccd4db;
+  border-radius: 2px;
+  resize: vertical;
+}
 .fp-col {
   background: #fff;
   border: 1px solid #dfe4e9;
