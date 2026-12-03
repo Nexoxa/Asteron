@@ -92,7 +92,7 @@ export default function Pareto({ rows, spec, marked, onMark, width, height }: Ch
           const y = Y(item.value);
           const isMarked = item.ids.some((id) => marked.has(id));
           return (
-            <g key={item.label} style={{ cursor: 'pointer' }} {...markProps(`${item.label}: ${fmt(item.value, { compact: true })} · ${item.share.toFixed(1)}% cumulative`, (additive) => mark(item.ids, additive))} onClick={(event) => mark(item.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={item.label} style={{ cursor: 'pointer' }} {...markProps(`${item.label}: ${fmt(item.value, { compact: true })} · ${item.share.toFixed(1)}% cumulative`, (additive) => mark(item.ids, additive))}>
               <title>{`${item.label}: ${fmt(item.value, { compact: true })} · ${item.share.toFixed(1)}% cumulative`}</title>
               <rect
                 x={x}

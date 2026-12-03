@@ -107,7 +107,7 @@ export default function Gantt({ rows, spec, marked, onMark, width, height }: Cha
               style={{ cursor: 'pointer' }}
               opacity={dimmed ? 0.38 : 1}
               {...markProps(`${task.label}: ${new Date(task.start).toISOString().slice(0, 10)} to ${new Date(task.end).toISOString().slice(0, 10)}`, (additive) => onMark([task.id], additive))}
-              onClick={(event) => onMark([task.id], event.shiftKey || event.ctrlKey || event.metaKey)}
+
             >
               <title>{`${task.label}\n${new Date(task.start).toISOString().slice(0, 10)} → ${new Date(task.end).toISOString().slice(0, 10)} · ${days} day${days === 1 ? '' : 's'}`}</title>
               <text

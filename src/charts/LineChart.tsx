@@ -4,7 +4,7 @@ import { pivot } from '../lib/agg';
 import { fmt, linTicks, niceMax } from '../lib/scale';
 import { colorMap } from '../lib/colors';
 import { ChartWrap, Hint, Legend, markProps } from './primitives';
-import ReferenceLines from './ReferenceLines';
+import ReferenceMarks from './ReferenceMarks';
 
 export default function LineChart({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
   const xName = spec.x;
@@ -80,7 +80,6 @@ export default function LineChart({ rows, columns, spec, marked, onMark, width, 
                 fill="transparent"
                 style={{ cursor: 'pointer' }}
                 {...markProps(`${key}: ${fmt(model.series.reduce((a, s) => a + (model.cells[key]?.[s] ?? 0), 0))}`, (additive) => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), additive))}
-                onClick={(event) => onMark(rows.filter((r) => keyOf(r) === key).map((r) => Number(r.__id)), event.shiftKey || event.ctrlKey || event.metaKey)}
               >
                 <title>{`${key}: ${fmt(model.series.reduce((a, s) => a + (model.cells[key]?.[s] ?? 0), 0))}`}</title>
               </rect>
@@ -105,8 +104,9 @@ export default function LineChart({ rows, columns, spec, marked, onMark, width, 
           );
         })}
 
-        <ReferenceLines
+        <ReferenceMarks
           lines={spec.refLines}
+          bands={spec.refBands}
           y={Y}
           plot={{ l: margins.l, t: margins.t, w: pw, h: ph }}
           yDomain={[0, maxVal]}

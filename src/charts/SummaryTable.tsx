@@ -73,7 +73,7 @@ export default function SummaryTable({ rows, spec, marked, onMark, height }: Cha
           {sorted.map((g) => {
             const isMarked = g.ids.some((id) => marked.has(id));
             return (
-              <tr key={g.label} className={isMarked ? 'marked' : ''} {...markProps(`${g.label}: ${g.stats.count} rows`, (additive) => onMark(g.ids, additive), 'row')} onClick={(event) => onMark(g.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+              <tr key={g.label} className={isMarked ? 'marked' : ''} {...markProps(`${g.label}: ${g.stats.count} rows`, (additive) => onMark(g.ids, additive), 'row')}>
                 <td className="dim">{g.label}</td>
                 {columns.map((c) => (
                   <td key={c.key} className="num">

@@ -64,7 +64,7 @@ export default function Pie3D({ rows, spec, marked, onMark, width, height }: Cha
           const isMarked = s.ids.some((id) => marked.has(id));
           const [lx, ly] = P(s.mid, 0.62);
           return (
-            <g key={s.label} style={{ cursor: 'pointer' }} {...markProps(`${s.label}: ${fmt(s.value, { compact: true })} (${(s.share * 100).toFixed(1)}%)`, (additive) => onMark(s.ids, additive))} onClick={(event) => onMark(s.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={s.label} style={{ cursor: 'pointer' }} {...markProps(`${s.label}: ${fmt(s.value, { compact: true })} (${(s.share * 100).toFixed(1)}%)`, (additive) => onMark(s.ids, additive))}>
               <title>{`${s.label}: ${fmt(s.value, { compact: true })} (${(s.share * 100).toFixed(1)}%)`}</title>
               {s.share >= 0.999 ? (
                 <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={colors[s.label]} fillOpacity={marked.size && !isMarked ? 0.35 : 0.93} stroke={isMarked ? '#1c2430' : '#fff'} strokeWidth={isMarked ? 2 : 1} />

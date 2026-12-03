@@ -55,7 +55,7 @@ export default function Pie({ rows, spec, marked, onMark, width, height }: Chart
           const mid = (a0 + a1) / 2;
           const labelR = r * 0.8;
           return (
-            <g key={m.label} style={{ cursor: 'pointer' }} {...markProps(`${m.label}: ${fmt(m.value, { compact: true })} (${(share * 100).toFixed(1)}%)`, (additive) => onMark(ids, additive))} onClick={(event) => onMark(ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={m.label} style={{ cursor: 'pointer' }} {...markProps(`${m.label}: ${fmt(m.value, { compact: true })} (${(share * 100).toFixed(1)}%)`, (additive) => onMark(ids, additive))}>
               <title>{`${m.label}: ${fmt(m.value, { compact: true })} (${(share * 100).toFixed(1)}%)`}</title>
               <path d={arc(cx, cy, r - 6, a0, a1, inner)} fill={colors[m.label]} opacity={marked.size && !isMarked ? 0.35 : 0.92}
                 stroke={isMarked ? '#1c2430' : '#ffffff'} strokeWidth={isMarked ? 2 : 1} />

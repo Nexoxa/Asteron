@@ -1069,6 +1069,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ref-head .tbtn { padding: 2px 7px; font-size: 10px; }
 .ref-empty { color: #8a939d; font-size: 10px; }
 .ref-row { display: grid; grid-template-columns: 104px 92px minmax(100px, 1fr) 30px 22px; gap: 6px; align-items: center; }
+.ref-band-row { grid-template-columns: 104px 88px 88px minmax(80px, 1fr) 30px 22px; }
+.ref-marker-row { grid-template-columns: 92px 92px minmax(100px, 1fr) 30px 22px; }
 .ref-row select, .ref-row input[type="number"], .ref-row input[type="text"], .ref-row .ref-label {
   padding: 3px 6px;
   border: 1px solid #ccd4db;
@@ -1198,9 +1200,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .data-table tr[tabindex]:focus-visible,
 .kpi-bar-row:focus-visible {
   outline: 2px solid #0f766e;
-  outline-offset: 1px;
 }
-.chart-svg [role="button"]:focus-visible { outline-offset: 0; }
 .stat-prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
 .stat-prob-field { display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: #7a838f; min-width: 0; }
 .stat-prob-field:first-child { grid-column: 1 / -1; }

@@ -369,7 +369,6 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
                 {...(region
                   ? markProps(`${f.properties.name} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })}`, (additive) => onMark(region.ids, additive))
                   : {})}
-                onClick={region ? (event) => onMark(region.ids, event.shiftKey || event.ctrlKey || event.metaKey) : undefined}
               >
                 <title>
                   {region

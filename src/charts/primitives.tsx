@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { fmt } from '../lib/scale';
 
 export function GradientLegend({ label, min, max, colors }: { label: string; min: number; max: number; colors: string[] }) {
@@ -32,19 +32,22 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 }
 
 /**
- * Keyboard activation for a mark that already handles clicks: Enter and Space
- * mark it, and Shift/Ctrl/Meta stay additive. One helper keeps every visual's
- * keyboard behaviour identical to its pointer behaviour.
+ * Pointer and keyboard activation for a chart mark: both routes mark the same
+ * rows, and Shift/Ctrl/Meta stay additive. Charts with extra pointer behaviour
+ * (brush guards, stopPropagation) can override the returned onClick.
  */
 export function markProps(label: string, activate: (additive: boolean) => void, role: 'button' | 'row' = 'button') {
+  const additive = (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) =>
+    event.shiftKey || event.ctrlKey || event.metaKey;
   return {
     tabIndex: 0,
     role,
     'aria-label': label,
+    onClick: (event: MouseEvent) => activate(additive(event)),
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      activate(event.shiftKey || event.ctrlKey || event.metaKey);
+      activate(additive(event));
     },
   };
 }

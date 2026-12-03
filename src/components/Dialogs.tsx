@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Column, Dataset, ReferenceLine, VizSpec, VizType, Agg } from '../lib/types';
+import type { Column, Dataset, ReferenceBand, ReferenceLine, ReferenceMarker, VizSpec, VizType, Agg } from '../lib/types';
 import { parseDrillPath } from '../lib/drill';
 import { JOIN_LABELS, joinDatasets, type JoinType } from '../lib/join';
 import { VIZ_CATALOG } from '../charts/registry';
@@ -423,6 +423,12 @@ export function VizDialog({
       out.push('Drill down needs at least two known columns in the drill-down order, e.g. Category > Sub-Category.');
     }
     if (draft.type === 'scatter3d' && (!draft.sizeBy || colType(draft.sizeBy) !== 'number')) out.push('3D scatter needs a numeric Z measure.');
+    for (const band of draft.refBands ?? []) {
+      if (!Number.isFinite(band.from) || !Number.isFinite(band.to)) out.push('Reference bands need numeric start and end values.');
+    }
+    for (const marker of draft.refMarkers ?? []) {
+      if (!Number.isFinite(marker.x) || !Number.isFinite(marker.y)) out.push('Reference markers need numeric X and Y values.');
+    }
     if (draft.type === 'gantt') {
       if (!draft.start) out.push('Choose a start date column.');
       else if (colType(draft.start) !== 'date') out.push('Start must be a date column.');
@@ -446,20 +452,30 @@ export function VizDialog({
   const set = (patch: Partial<VizSpec>) => setDraft((d) => ({ ...d, ...patch }));
   const supportsReference = ['scatter', 'bubble', 'line', 'area'].includes(draft.type);
   const refAxes: ('x' | 'y')[] = ['scatter', 'bubble'].includes(draft.type) ? ['x', 'y'] : ['y'];
+  const refId = (prefix: string) => `ref-${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const setRef = (id: string, patch: Partial<ReferenceLine>) =>
     set({ refLines: (draft.refLines ?? []).map((line) => (line.id === id ? { ...line, ...patch } : line)) });
   const addRef = () =>
     set({
       refLines: [
         ...(draft.refLines ?? []),
-        {
-          id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          axis: refAxes[0],
-          value: 0,
-          label: '',
-          color: '#b03a2e',
-        },
+        { id: refId('line'), axis: refAxes[0], value: 0, label: '', color: '#b03a2e' },
       ],
+    });
+  const setBand = (id: string, patch: Partial<ReferenceBand>) =>
+    set({ refBands: (draft.refBands ?? []).map((band) => (band.id === id ? { ...band, ...patch } : band)) });
+  const addBand = () =>
+    set({
+      refBands: [
+        ...(draft.refBands ?? []),
+        { id: refId('band'), axis: refAxes[0], from: 0, to: 1, label: '', color: '#b03a2e' },
+      ],
+    });
+  const setMarker = (id: string, patch: Partial<ReferenceMarker>) =>
+    set({ refMarkers: (draft.refMarkers ?? []).map((marker) => (marker.id === id ? { ...marker, ...patch } : marker)) });
+  const addMarker = () =>
+    set({
+      refMarkers: [...(draft.refMarkers ?? []), { id: refId('marker'), x: 0, y: 0, label: '', color: '#8e44ad' }],
     });
 
   const pickType = (type: VizType) => {
@@ -470,6 +486,8 @@ export function VizDialog({
       ...suggest(type, columns, {}),
       title: meta.label,
       refLines: (d.refLines ?? []).filter((line) => line.axis === 'y' || allowX),
+      refBands: (d.refBands ?? []).filter((band) => band.axis === 'y' || allowX),
+      refMarkers: allowX ? d.refMarkers : undefined,
     }));
   };
 
@@ -673,12 +691,49 @@ export function VizDialog({
                   <select value={line.axis} onChange={(e) => setRef(line.id, { axis: e.target.value as 'x' | 'y' })} disabled={refAxes.length === 1}>
                     {refAxes.map((axis) => <option key={axis} value={axis}>{axis === 'x' ? `X · ${draft.x ?? 'axis'}` : `Y · ${draft.y ?? 'measure'}`}</option>)}
                   </select>
-                  <input type="number" step="any" value={line.value} onChange={(e) => setRef(line.id, { value: Number(e.target.value) })} />
-                  <input className="ref-label" value={line.label ?? ''} placeholder="Label (optional)" onChange={(e) => setRef(line.id, { label: e.target.value })} />
+                  <input type="number" step="any" value={line.value} onChange={(e) => setRef(line.id, { value: Number(e.target.value) })} aria-label="Line value" />
+                  <input className="ref-label" value={line.label ?? ''} placeholder="Label (optional)" onChange={(e) => setRef(line.id, { label: e.target.value })} aria-label="Line label" />
                   <input type="color" value={line.color ?? '#b03a2e'} onChange={(e) => setRef(line.id, { color: e.target.value })} title="Line color" />
                   <button type="button" className="icon-btn" onClick={() => set({ refLines: (draft.refLines ?? []).filter((row) => row.id !== line.id) })} title="Remove reference line">✕</button>
                 </div>
               ))}
+
+              <div className="ref-head">
+                <span>Reference bands</span>
+                <button type="button" className="tbtn" onClick={addBand}>＋ Add band</button>
+              </div>
+              {!draft.refBands?.length && <div className="ref-empty">Shade a value range; reversed ends are accepted.</div>}
+              {draft.refBands?.map((band) => (
+                <div className="ref-row ref-band-row" key={band.id}>
+                  <select value={band.axis} onChange={(e) => setBand(band.id, { axis: e.target.value as 'x' | 'y' })} disabled={refAxes.length === 1} aria-label="Band axis">
+                    {refAxes.map((axis) => <option key={axis} value={axis}>{axis === 'x' ? `X · ${draft.x ?? 'axis'}` : `Y · ${draft.y ?? 'measure'}`}</option>)}
+                  </select>
+                  <input type="number" step="any" value={band.from} onChange={(e) => setBand(band.id, { from: Number(e.target.value) })} aria-label="Band start" title="Band start" />
+                  <input type="number" step="any" value={band.to} onChange={(e) => setBand(band.id, { to: Number(e.target.value) })} aria-label="Band end" title="Band end" />
+                  <input className="ref-label" value={band.label ?? ''} placeholder="Label (optional)" onChange={(e) => setBand(band.id, { label: e.target.value })} aria-label="Band label" />
+                  <input type="color" value={band.color ?? '#b03a2e'} onChange={(e) => setBand(band.id, { color: e.target.value })} title="Band color" />
+                  <button type="button" className="icon-btn" onClick={() => set({ refBands: (draft.refBands ?? []).filter((row) => row.id !== band.id) })} title="Remove reference band">✕</button>
+                </div>
+              ))}
+
+              {['scatter', 'bubble'].includes(draft.type) && (
+                <>
+                  <div className="ref-head">
+                    <span>Reference markers</span>
+                    <button type="button" className="tbtn" onClick={addMarker}>＋ Add marker</button>
+                  </div>
+                  {!draft.refMarkers?.length && <div className="ref-empty">Pin a labelled point at an X and Y value.</div>}
+                  {draft.refMarkers?.map((marker) => (
+                    <div className="ref-row ref-marker-row" key={marker.id}>
+                      <input type="number" step="any" value={marker.x} onChange={(e) => setMarker(marker.id, { x: Number(e.target.value) })} aria-label="Marker X" title="Marker X" />
+                      <input type="number" step="any" value={marker.y} onChange={(e) => setMarker(marker.id, { y: Number(e.target.value) })} aria-label="Marker Y" title="Marker Y" />
+                      <input className="ref-label" value={marker.label ?? ''} placeholder="Label (optional)" onChange={(e) => setMarker(marker.id, { label: e.target.value })} aria-label="Marker label" />
+                      <input type="color" value={marker.color ?? '#8e44ad'} onChange={(e) => setMarker(marker.id, { color: e.target.value })} title="Marker color" />
+                      <button type="button" className="icon-btn" onClick={() => set({ refMarkers: (draft.refMarkers ?? []).filter((row) => row.id !== marker.id) })} title="Remove reference marker">✕</button>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           )}
 
@@ -709,7 +764,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.7.4</h3>
+          <h3>Asteron 2.7.5</h3>
           <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, drill-down hierarchies with breadcrumbs, drill-through into the details table, a raw data table, missing-data and date-cadence profiling, calculated columns, keyed joins with reference tables, process control charts (I-MR, X-bar/R and attribute p/c/u) with phase limits and capability indices, what-if scenario comparison, bookmarks, document undo/redo, Find, editing and viewing modes, twenty-nine chart types driven by a shared in-memory aggregation engine, and keyboard-operable marks that mirror click-to-mark in every visualization. Dashboard pages can also carry images, hyperlinks and action buttons that open a page, step between pages, open a side panel, clear the marking, reset the filters or set a document parameter, and authored text can reference those parameters as {'{{name}}'}.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
           <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Maps switch between marker, heat and choropleth layers over the bundled basemaps or a custom GeoJSON layer, and zoom with the wheel and pan by dragging. The Statistics panel also fits probability distributions and compares the marked and unmarked distributions.</p>

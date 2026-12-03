@@ -54,7 +54,15 @@ export default function Table({ rows, columns, marked, onMark, height }: ChartPr
           {visible.map((r, i) => {
             const id = Number(r.__id);
             return (
-              <tr key={id} className={marked.has(id) ? 'marked' : ''} {...markProps(`Row ${i + 1}`, (additive) => onMark([id], additive), 'row')} onClick={(e) => onMark([id], e.shiftKey || e.ctrlKey || e.metaKey)}>
+              <tr
+                key={id}
+                className={marked.has(id) ? 'marked' : ''}
+                {...markProps(
+                  columns.slice(0, 3).map((c) => `${c.name} ${cell(r[c.name], c.type)}`).join(', ') || `Row ${i + 1}`,
+                  (additive) => onMark([id], additive),
+                  'row'
+                )}
+              >
                 <td className="rownum">{i + 1}</td>
                 {columns.map((c) => (
                   <td key={c.name} className={c.type === 'number' ? 'num' : ''} title={String(r[c.name] ?? '')}>

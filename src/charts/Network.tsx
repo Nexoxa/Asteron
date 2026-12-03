@@ -101,7 +101,7 @@ export default function Network({ rows, spec, marked, onMark, width, height }: C
           const w = 0.8 + (e.weight / maxEdge) * 4.5;
           const isMarked = e.ids.some((id) => marked.has(id));
           return (
-            <g key={`${e.s}-${e.t}-${i}`} style={{ cursor: 'pointer' }} {...markProps(`${e.s} to ${e.t}: ${fmt(e.weight, { compact: true })}`, (additive) => onMark(e.ids, additive))} onClick={(event) => onMark(e.ids, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={`${e.s}-${e.t}-${i}`} style={{ cursor: 'pointer' }} {...markProps(`${e.s} to ${e.t}: ${fmt(e.weight, { compact: true })}`, (additive) => onMark(e.ids, additive))}>
               <path
                 d={`M${a.x + a.r},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x - b.r},${b.y}`}
                 fill="none"
@@ -122,7 +122,7 @@ export default function Network({ rows, spec, marked, onMark, width, height }: C
         {[...sources, ...targets].map((n) => {
           const isMarked = Array.from(n.ids).some((id) => marked.has(id));
           return (
-            <g key={`${n.side}:${n.label}`} style={{ cursor: 'pointer' }} {...markProps(`${n.label}: ${fmt(n.weight, { compact: true })}`, (additive) => onMark(Array.from(n.ids), additive))} onClick={(event) => onMark(Array.from(n.ids), event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={`${n.side}:${n.label}`} style={{ cursor: 'pointer' }} {...markProps(`${n.label}: ${fmt(n.weight, { compact: true })}`, (additive) => onMark(Array.from(n.ids), additive))}>
               <title>{`${n.label}\n${fmt(n.weight, { compact: true })} ${weightName ? `${spec.agg ?? 'sum'}(${weightName})` : 'rows'}`}</title>
               <circle cx={n.x} cy={n.y} r={isMarked ? n.r + 1.6 : n.r} fill={n.side === 's' ? '#2ba3ae' : '#e8388f'}
                 fillOpacity={marked.size && !isMarked ? 0.28 : 0.85} stroke={isMarked ? '#1c2430' : '#ffffff'} strokeWidth={isMarked ? 1.8 : 1} />

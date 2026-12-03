@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.5] — 2026-12-03
+
+### Added
+
+- **Reference bands and reference markers.** Scatter and bubble charts, plus line and area charts for Y bands, can now shade a value range and pin a labelled X/Y point alongside the existing reference lines. Bands accept reversed ends, clip to the visible domain, follow log axes and carry their own label and color; markers are skipped when they fall outside the domain. Both are edited in the visualization dialog and stored in the document (`refBands`, `refMarkers`). See `docs/adr/0002-chart-annotations.md`.
+- `test/annotations.test.ts` covers band ordering, domain clipping and marker inclusion.
+
+### Changed
+
+- `markProps` now owns pointer activation as well as keyboard activation, removing 22 duplicated click handlers and repeated modifier checks from the chart renderers. Table rows announce their leading cell values instead of "Row N", parallel-coordinate lines announce up to three axis values, and the focus-outline rules were consolidated.
+
 ## [2.7.4] — 2026-12-03
 
 ### Added

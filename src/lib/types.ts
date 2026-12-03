@@ -59,6 +59,23 @@ export type ReferenceLine = {
   color?: string;
 };
 
+export type ReferenceBand = {
+  id: string;
+  axis: 'x' | 'y';
+  from: number;
+  to: number;
+  label?: string;
+  color?: string;
+};
+
+export type ReferenceMarker = {
+  id: string;
+  x: number;
+  y: number;
+  label?: string;
+  color?: string;
+};
+
 export type VizSpec = {
   id: string;
   type: VizType;
@@ -71,6 +88,8 @@ export type VizSpec = {
   sizeBy?: string;
   panelBy?: string;
   refLines?: ReferenceLine[];
+  refBands?: ReferenceBand[];
+  refMarkers?: ReferenceMarker[];
   agg?: Agg;
   stacked?: boolean;
   horizontal?: boolean;

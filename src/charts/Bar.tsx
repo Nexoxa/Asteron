@@ -94,7 +94,7 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
           const isMarkedRow = rows.some((r) => String(r[xName]) === rowKey && marked.has(Number(r.__id)));
           let acc = 0;
           return (
-            <g key={rowKey} style={{ cursor: 'pointer' }} {...markProps(`${rowKey}: ${fmt(model.rowTotals[rowKey] ?? 0, { compact: true })}`, (additive) => toggle(rowKey, additive))} onClick={(event) => toggle(rowKey, event.shiftKey || event.ctrlKey || event.metaKey)}>
+            <g key={rowKey} style={{ cursor: 'pointer' }} {...markProps(`${rowKey}: ${fmt(model.rowTotals[rowKey] ?? 0, { compact: true })}`, (additive) => toggle(rowKey, additive))}>
               <title>{`${rowKey}: ${fmt(model.rowTotals[rowKey] ?? 0, { compact: true })}`}</title>
               {model.series.map((s, si) => {
                 const v = model.cells[rowKey]?.[s] ?? 0;

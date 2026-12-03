@@ -69,14 +69,12 @@ export default function Parallel({ rows, columns, spec, marked, onMark, width, h
             return Number.isFinite(v) ? `${X(i)},${Y(i, v)}` : null;
           });
           if (pts.some((p) => !p)) return null;
-          const label = `${colorName ? `${r[colorName]} · ` : ''}${axes[0]}: ${fmt(Number(r[axes[0]]))}`;
+          const label = `${colorName ? `${r[colorName]} · ` : ''}${axes
+            .slice(0, 3)
+            .map((a) => `${a} ${fmt(Number(r[a]))}`)
+            .join(', ')}`;
           return (
-            <g
-              key={r.__id}
-              style={{ cursor: 'pointer' }}
-              {...markProps(label, (additive) => onMark([id], additive))}
-              onClick={(event) => onMark([id], event.shiftKey || event.ctrlKey || event.metaKey)}
-            >
+            <g key={r.__id} style={{ cursor: 'pointer' }} {...markProps(label, (additive) => onMark([id], additive))}>
               <title>{label}</title>
               <polyline
                 points={pts.join(' ')}
@@ -91,7 +89,6 @@ export default function Parallel({ rows, columns, spec, marked, onMark, width, h
                 stroke="transparent"
                 strokeWidth={8}
                 pointerEvents="stroke"
-                onClick={(event) => onMark([id], event.shiftKey || event.ctrlKey || event.metaKey)}
               />
             </g>
           );

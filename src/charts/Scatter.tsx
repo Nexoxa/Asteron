@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { extent, fmt, linTicks, logTicks } from '../lib/scale';
 import { colorMap, continuousRamp, CONTINUOUS_COLORS } from '../lib/colors';
 import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
-import ReferenceLines from './ReferenceLines';
+import ReferenceMarks from './ReferenceMarks';
 
 type Pt = { id: number; x: number; y: number; c: string; cv: number; s: number };
 
@@ -120,8 +120,10 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
         {yTicks.map((t) => (
           <line key={`gy${t}`} x1={margins.l} x2={margins.l + pw} y1={Y(t)} y2={Y(t)} stroke="#eceef2" />
         ))}
-        <ReferenceLines
+        <ReferenceMarks
           lines={spec.refLines}
+          bands={spec.refBands}
+          markers={spec.refMarkers}
           x={X}
           y={Y}
           plot={{ l: margins.l, t: margins.t, w: pw, h: ph }}
