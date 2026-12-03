@@ -108,6 +108,7 @@ export type PageComponent = {
   action?: DashboardAction;
   primary?: boolean;
   width?: number; // grid columns out of 12
+  height?: number; // px; component cards need an explicit height for the page grid
 };
 
 export type DocumentParameter = { name: string; value: string };

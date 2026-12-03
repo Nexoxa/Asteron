@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.6.1] — 2026-12-03
+
+### Fixed
+
+- Dashboard component cards collapsed to their header (about 2 px) and overlapped the cards below, because the page grid sized their rows from a content-height flex body with a zero basis. Components now carry an explicit height (defaults: image 180 px, hyperlink 110 px, button 84 px, editable in the component dialog), so each card and every card after it lays out at its real size; components saved without a height use the defaults.
+
 ## [2.6.0] — 2026-12-03
 
 ### Added

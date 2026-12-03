@@ -126,6 +126,21 @@ export function componentColumns(component: PageComponent): number {
   return Math.min(12, Math.max(2, Math.round(width)));
 }
 
+export const DEFAULT_COMPONENT_HEIGHTS: Record<PageComponent['type'], number> = {
+  image: 180,
+  link: 110,
+  button: 84,
+};
+
+/**
+ * Component cards sit in the page grid, whose auto rows collapse for content-sized
+ * flex items; an explicit height keeps the card and every following row intact.
+ */
+export function componentHeight(component: PageComponent): number {
+  const height = component.height ?? DEFAULT_COMPONENT_HEIGHTS[component.type];
+  return Math.min(600, Math.max(60, Math.round(height)));
+}
+
 function isSafeLink(href: string): boolean {
   const value = href.trim().toLowerCase();
   return value.startsWith('http://') || value.startsWith('https://') || value.startsWith('mailto:');

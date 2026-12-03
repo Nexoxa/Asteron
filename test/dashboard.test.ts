@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   actionSummary,
   componentColumns,
+  componentHeight,
   normalizeParameters,
   pageComponents,
   parameterValue,
@@ -160,5 +161,14 @@ describe('dashboard components', () => {
     expect(componentColumns({ id: 'a', type: 'button', title: 'Go', width: 99 })).toBe(12);
     expect(componentColumns({ id: 'a', type: 'button', title: 'Go', width: 1 })).toBe(2);
     expect(componentColumns({ id: 'a', type: 'button', title: 'Go' })).toBe(4);
+  });
+
+  it('gives every component type an explicit, clamped card height', () => {
+    expect(componentHeight({ id: 'a', type: 'button', title: 'Go' })).toBe(84);
+    expect(componentHeight({ id: 'a', type: 'image', title: 'Logo' })).toBe(180);
+    expect(componentHeight({ id: 'a', type: 'link', title: 'Docs' })).toBe(110);
+    expect(componentHeight({ id: 'a', type: 'button', title: 'Go', height: 999 })).toBe(600);
+    expect(componentHeight({ id: 'a', type: 'button', title: 'Go', height: 10 })).toBe(60);
+    expect(componentHeight({ id: 'a', type: 'image', title: 'Logo', height: 212.4 })).toBe(212);
   });
 });

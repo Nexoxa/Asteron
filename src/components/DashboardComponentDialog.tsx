@@ -3,8 +3,10 @@ import type { DashboardAction, Page, PageComponent, SideTab } from '../lib/types
 import {
   ACTION_LABELS,
   COMPONENT_LABELS,
+  DEFAULT_COMPONENT_HEIGHTS,
   PANEL_LABELS,
   actionSummary,
+  componentHeight,
   newComponentId,
   validateComponent,
 } from '../lib/dashboard';
@@ -36,6 +38,7 @@ function draftFor(pages: Page[], initial?: PageComponent): PageComponent {
     src: '',
     text: '',
     width: 4,
+    height: DEFAULT_COMPONENT_HEIGHTS.image,
     action: { kind: 'go-to-page', pageId: pages[0]?.id ?? '' },
   };
 }
@@ -60,6 +63,7 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
         next.title = 'Action';
       }
       if (type === 'button' && !current.text) next.text = '';
+      if (type !== current.type) next.height = DEFAULT_COMPONENT_HEIGHTS[type];
       return next;
     });
   };
@@ -115,6 +119,17 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
                   <option key={width} value={width}>{width} / 12</option>
                 ))}
               </select>
+            </label>
+            <label className="field">
+              <span>Height (px)</span>
+              <input
+                type="number"
+                min={60}
+                max={600}
+                step={20}
+                value={draft.height ?? componentHeight(draft)}
+                onChange={(e) => set({ height: Number(e.target.value) })}
+              />
             </label>
           </div>
 
@@ -293,6 +308,7 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
                 ...draft,
                 title: draft.title.trim() || COMPONENT_LABELS[draft.type],
                 text: (draft.text ?? '').trim() || undefined,
+                height: componentHeight(draft),
               })
             }
           >

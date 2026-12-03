@@ -1,5 +1,5 @@
 import type { DashboardAction, DocumentParameter, Page, PageComponent } from '../lib/types';
-import { actionSummary, componentColumns, substituteParameters } from '../lib/dashboard';
+import { actionSummary, componentColumns, componentHeight, substituteParameters } from '../lib/dashboard';
 
 type Props = {
   component: PageComponent;
@@ -26,7 +26,7 @@ export default function ComponentCard({
   return (
     <section
       className={`viz-card comp-card comp-${component.type}`}
-      style={{ gridColumn: `span ${componentColumns(component)}` }}
+      style={{ gridColumn: `span ${componentColumns(component)}`, height: componentHeight(component) }}
     >
       <header className="viz-head">
         <span className="viz-title" title={title}>
