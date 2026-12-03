@@ -79,7 +79,7 @@ export type VizSpec = {
   trend?: boolean;
   bins?: number;
   showLabels?: boolean;
-  mapMode?: 'markers' | 'heat';
+  mapMode?: 'markers' | 'heat' | 'choropleth';
   drillPath?: string[];
   clickAction?: 'mark' | 'drill' | 'drillthrough';
   width?: number; // grid columns out of 12

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { rowsInScope, type SelectionScope } from '../lib/selection';
 import type { Column, Row, SideTab } from '../lib/types';
 import {
@@ -12,6 +12,22 @@ import {
   numericValues,
   strongestPairs,
 } from '../lib/stats';
+import {
+  binomialCdf,
+  binomialPmf,
+  exponentialCdf,
+  exponentialPdf,
+  fitNormal,
+  kernelDensity,
+  ksComparison,
+  normalCdf,
+  normalPdf,
+  normalQq,
+  poissonCdf,
+  poissonPmf,
+  weibullCdf,
+  weibullPdf,
+} from '../lib/distribution';
 import SideTabs from './SideTabs';
 
 type Props = {
@@ -71,6 +87,99 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
   );
   const pairs = useMemo(() => strongestPairs(matrix, 4), [matrix]);
   const maxBin = Math.max(1, ...bins.map((bin) => bin.count));
+
+  const qqClipId = `qq-clip-${useId().replace(/:/g, '')}`;
+  const [distribution, setDistribution] = useState<'normal' | 'binomial' | 'poisson' | 'exponential' | 'weibull'>('normal');
+  const [atInput, setAtInput] = useState('');
+  const [params, setParams] = useState({ n: '10', p: '0.5', lambda: '2', rate: '1', shape: '2', scale: '1' });
+  const setParam = (key: keyof typeof params, value: string) => setParams((prev) => ({ ...prev, [key]: value }));
+  const fit = useMemo(() => fitNormal(values), [values]);
+  const density = useMemo(() => kernelDensity(values), [values]);
+  const qq = useMemo(() => {
+    const all = normalQq(values);
+    const step = Math.max(1, Math.ceil(all.length / 160));
+    return all.filter((_, index) => index % step === 0 || index === all.length - 1);
+  }, [values]);
+
+  const probability = useMemo(() => {
+    const typed = Number(atInput);
+    const explicit = atInput.trim() !== '' && Number.isFinite(typed);
+    switch (distribution) {
+      case 'binomial': {
+        const n = Math.max(0, Math.round(Number(params.n) || 0));
+        const p = Math.min(1, Math.max(0, Number(params.p) || 0));
+        const k = Math.max(0, Math.min(n, Math.round(explicit ? typed : n * p)));
+        return { at: k, lower: binomialCdf(k, n, p), upper: 1 - binomialCdf(k - 1, n, p), density: binomialPmf(k, n, p), label: `P(X = ${k})` };
+      }
+      case 'poisson': {
+        const lambda = Math.max(0, Number(params.lambda) || 0);
+        const k = Math.max(0, Math.round(explicit ? typed : lambda));
+        return { at: k, lower: poissonCdf(k, lambda), upper: 1 - poissonCdf(k - 1, lambda), density: poissonPmf(k, lambda), label: `P(X = ${k})` };
+      }
+      case 'exponential': {
+        const rate = Number(params.rate) || 1;
+        const x = explicit ? typed : 1 / Math.max(1e-9, rate);
+        return { at: x, lower: exponentialCdf(x, rate), upper: 1 - exponentialCdf(x, rate), density: exponentialPdf(x, rate), label: 'Density at x' };
+      }
+      case 'weibull': {
+        const shape = Math.max(1e-6, Number(params.shape) || 1);
+        const scale = Math.max(1e-6, Number(params.scale) || 1);
+        const x = explicit ? typed : scale;
+        return { at: x, lower: weibullCdf(x, shape, scale), upper: 1 - weibullCdf(x, shape, scale), density: weibullPdf(x, shape, scale), label: 'Density at x' };
+      }
+      default: {
+        const sd = fit.sd > 0 ? fit.sd : 1;
+        const x = explicit ? typed : fit.mean;
+        return { at: x, lower: normalCdf(x, fit.mean, sd), upper: 1 - normalCdf(x, fit.mean, sd), density: normalPdf(x, fit.mean, sd), label: 'Density at x' };
+      }
+    }
+  }, [distribution, atInput, params, fit]);
+
+  const markedRows = useMemo(() => rows.filter((row) => marked.has(Number(row.__id))), [rows, marked]);
+  const unmarkedRows = useMemo(() => rows.filter((row) => !marked.has(Number(row.__id))), [rows, marked]);
+  const comparison = useMemo(
+    () => ksComparison(numericValues(markedRows, active), numericValues(unmarkedRows, active)),
+    [markedRows, unmarkedRows, active]
+  );
+
+  const plot = useMemo(() => {
+    if (bins.length < 1 || values.length < 2) return null;
+    const width = 300;
+    const height = 132;
+    const pad = 16;
+    const lo = bins[0].lo;
+    const hi = bins[bins.length - 1].hi;
+    const binWidth = (hi - lo) / bins.length;
+    const top = Math.max(1, ...bins.map((bin) => bin.count), ...density.map((point) => point.y * values.length * binWidth));
+    const px = (x: number) => pad + ((x - lo) / (hi - lo || 1)) * (width - pad * 2);
+    const py = (count: number) => height - 22 - (count / top) * (height - 38);
+    const curve = (points: { x: number; y: number }[]) =>
+      points.map((point, index) => `${index ? 'L' : 'M'}${px(point.x).toFixed(1)},${py(point.y).toFixed(1)}`).join(' ');
+    const normalPoints = Array.from({ length: 60 }, (_, index) => {
+      const x = lo + ((hi - lo) * index) / 59;
+      return { x, y: fit.sd > 0 ? normalPdf(x, fit.mean, fit.sd) * values.length * binWidth : 0 };
+    });
+    const kdePoints = density.map((point) => ({ x: point.x, y: point.y * values.length * binWidth }));
+    return { width, height, pad, lo, hi, px, py, curve, normalPoints, kdePoints };
+  }, [bins, values, fit, density]);
+
+  const qqPlot = useMemo(() => {
+    if (qq.length < 3) return null;
+    const size = 132;
+    const pad = 16;
+    const theoretical = qq.map((point) => point.theoretical);
+    const samples = qq.map((point) => point.sample);
+    const t0 = Math.min(...theoretical);
+    const t1 = Math.max(...theoretical);
+    const s0 = Math.min(...samples);
+    const s1 = Math.max(...samples);
+    const px = (t: number) => pad + ((t - t0) / (t1 - t0 || 1)) * (size - pad * 2);
+    const py = (s: number) => size - pad - ((s - s0) / (s1 - s0 || 1)) * (size - pad * 2);
+    const line = fit.sd > 0
+      ? `M${px(t0)},${py(fit.mean + fit.sd * t0)} L${px(t1)},${py(fit.mean + fit.sd * t1)}`
+      : '';
+    return { size, pad, px, py, line };
+  }, [qq, fit]);
 
   const measures: { label: string; value: string }[] = [
     { label: 'Rows', value: num(summary.count, 0) },
@@ -156,6 +265,116 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
               {!bins.length && <div className="data-empty">No numeric values in the current selection.</div>}
             </div>
 
+            <div className="stat-heading">Probability &amp; fit</div>
+            <div className="stat-prob-grid">
+              <label className="stat-prob-field">
+                <span>Distribution</span>
+                <select
+                  value={distribution}
+                  onChange={(event) => setDistribution(event.target.value as typeof distribution)}
+                  aria-label="Probability distribution"
+                >
+                  <option value="normal">Normal (fitted)</option>
+                  <option value="binomial">Binomial</option>
+                  <option value="poisson">Poisson</option>
+                  <option value="exponential">Exponential</option>
+                  <option value="weibull">Weibull</option>
+                </select>
+              </label>
+              {distribution === 'binomial' && (
+                <>
+                  <label className="stat-prob-field"><span>Trials (n)</span><input type="number" min={0} max={10000} step={1} value={params.n} onChange={(event) => setParam('n', event.target.value)} aria-label="Binomial trials" /></label>
+                  <label className="stat-prob-field"><span>Success p</span><input type="number" min={0} max={1} step={0.05} value={params.p} onChange={(event) => setParam('p', event.target.value)} aria-label="Binomial success probability" /></label>
+                </>
+              )}
+              {distribution === 'poisson' && (
+                <label className="stat-prob-field"><span>Rate (λ)</span><input type="number" min={0} step={0.5} value={params.lambda} onChange={(event) => setParam('lambda', event.target.value)} aria-label="Poisson rate" /></label>
+              )}
+              {distribution === 'exponential' && (
+                <label className="stat-prob-field"><span>Rate (λ)</span><input type="number" min={0} step={0.5} value={params.rate} onChange={(event) => setParam('rate', event.target.value)} aria-label="Exponential rate" /></label>
+              )}
+              {distribution === 'weibull' && (
+                <>
+                  <label className="stat-prob-field"><span>Shape (k)</span><input type="number" min={0} step={0.5} value={params.shape} onChange={(event) => setParam('shape', event.target.value)} aria-label="Weibull shape" /></label>
+                  <label className="stat-prob-field"><span>Scale (λ)</span><input type="number" min={0} step={0.5} value={params.scale} onChange={(event) => setParam('scale', event.target.value)} aria-label="Weibull scale" /></label>
+                </>
+              )}
+              <label className="stat-prob-field">
+                <span>{distribution === 'binomial' || distribution === 'poisson' ? 'k' : 'x'}</span>
+                <input type="number" step="any" value={atInput} placeholder={distribution === 'normal' ? num(fit.mean) : 'centre'} onChange={(event) => setAtInput(event.target.value)} aria-label="Probability point" />
+              </label>
+            </div>
+            <div className="stat-grid stat-prob-values">
+              <div className="stat-cell"><span className="stat-label">P(X ≤ {num(probability.at, 2)})</span><span className="stat-value">{probability.lower.toFixed(4)}</span></div>
+              <div className="stat-cell"><span className="stat-label">P(X ≥ {num(probability.at, 2)})</span><span className="stat-value">{probability.upper.toFixed(4)}</span></div>
+              <div className="stat-cell"><span className="stat-label">{probability.label}</span><span className="stat-value">{probability.density.toFixed(4)}</span></div>
+            </div>
+            {distribution === 'normal' && (
+              <div className="stat-fit-note">
+                Fitted normal: mean {num(fit.mean)} · sd {num(fit.sd)} · {fit.count.toLocaleString()} values
+                {fit.sd === 0 && ' · no spread to fit'}
+              </div>
+            )}
+
+            {plot ? (
+              <div className="stat-charts">
+                <figure className="stat-chart">
+                  <figcaption>Histogram · kernel density{distribution === 'normal' ? ' · fitted normal' : ''}</figcaption>
+                  <svg viewBox={`0 0 ${plot.width} ${plot.height}`} role="img" aria-label="Histogram with density and fitted normal curve">
+                    {bins.map((bin) => (
+                      <rect
+                        key={bin.label}
+                        x={plot.px(bin.lo) + 0.5}
+                        y={plot.py(bin.count)}
+                        width={Math.max(0.5, plot.px(bin.hi) - plot.px(bin.lo) - 1)}
+                        height={Math.max(1, plot.py(0) - plot.py(bin.count))}
+                        fill="#c9d8dd"
+                      />
+                    ))}
+                    <path d={plot.curve(plot.kdePoints)} fill="none" stroke="#2ba3ae" strokeWidth={1.4} />
+                    {distribution === 'normal' && plot.normalPoints.some((point) => point.y > 0) && (
+                      <path d={plot.curve(plot.normalPoints)} fill="none" stroke="#b03a2e" strokeWidth={1.2} strokeDasharray="4 3" />
+                    )}
+                    <line x1={plot.pad} x2={plot.width - plot.pad} y1={plot.height - 22} y2={plot.height - 22} stroke="#d5dbe1" />
+                    <text x={plot.pad} y={plot.height - 7} fontSize={8.5} fill="#7a838f">{num(plot.lo)}</text>
+                    <text x={plot.width - plot.pad} y={plot.height - 7} fontSize={8.5} fill="#7a838f" textAnchor="end">{num(plot.hi)}</text>
+                  </svg>
+                </figure>
+                {qqPlot && (
+                  <figure className="stat-chart">
+                    <figcaption>Normal Q-Q</figcaption>
+                    <svg viewBox={`0 0 ${qqPlot.size} ${qqPlot.size}`} role="img" aria-label="Normal quantile-quantile plot">
+                      <defs>
+                        <clipPath id={qqClipId}>
+                          <rect x={qqPlot.pad} y={qqPlot.pad} width={qqPlot.size - qqPlot.pad * 2} height={qqPlot.size - qqPlot.pad * 2} />
+                        </clipPath>
+                      </defs>
+                      <rect x={qqPlot.pad} y={qqPlot.pad} width={qqPlot.size - qqPlot.pad * 2} height={qqPlot.size - qqPlot.pad * 2} fill="#fbfcfd" stroke="#e1e4e9" />
+                      {qqPlot.line && <path d={qqPlot.line} fill="none" stroke="#b03a2e" strokeWidth={1} strokeDasharray="4 3" clipPath={`url(#${qqClipId})`} />}
+                      {qq.map((point, index) => (
+                        <circle key={index} cx={qqPlot.px(point.theoretical)} cy={qqPlot.py(point.sample)} r={1.8} fill="#2ba3ae" fillOpacity={0.7} />
+                      ))}
+                    </svg>
+                  </figure>
+                )}
+              </div>
+            ) : (
+              <div className="stat-empty-note">Add at least two numeric values to fit a distribution.</div>
+            )}
+
+            <div className="stat-heading">Distribution comparison</div>
+            {comparison.n1 && comparison.n2 ? (
+              <div className="stat-compare">
+                <span>Marked vs unmarked · KS D {comparison.d.toFixed(3)} · 5% critical {comparison.critical.toFixed(3)}</span>
+                <span className={comparison.significant ? 'stat-compare-diff' : 'stat-compare-same'}>
+                  {comparison.significant ? 'distributions differ' : 'no significant difference'}
+                </span>
+                <span className="muted">{comparison.n1.toLocaleString()} vs {comparison.n2.toLocaleString()} values</span>
+              </div>
+            ) : (
+              <div className="stat-empty-note">Mark rows to compare their {active || 'numeric'} distribution with the unmarked remainder.</div>
+            )}
+
             <div className="stat-heading">
               Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
             </div>
@@ -216,6 +435,9 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
               Pearson correlation, computed per column pair on rows where both values are present. Variance and standard
               deviation use the sample denominator (n − 1); skewness and kurtosis are population moments. Statistics follow the
               active filters; the scope switches the whole panel between all rows, the marked selection or the unmarked remainder.
+              The normal curve uses the method-of-moments fit and the density uses Silverman's rule of thumb; the Q-Q plot uses
+              standard-normal quantiles. Distribution comparison is a two-sample Kolmogorov–Smirnov test at the 5% asymptotic
+              critical value.
             </div>
           </>
         )}

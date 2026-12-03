@@ -404,6 +404,7 @@ export function VizDialog({
   const dateCols = columns.filter((c) => c.type === 'date').map((c) => c.name);
   const allCols = columns.map((c) => c.name);
   const colType = (n?: string) => columns.find((c) => c.name === n)?.type;
+  const regionCols = columns.filter((c) => /^(state|province|country|county|state name|country name)$/i.test(c.name));
   const needsX = !['parallel', 'kpi', 'gauge', 'table'].includes(draft.type);
   const needsY = !['parallel', 'table', 'gantt'].includes(draft.type);
   const drillPath = parseDrillPath(drillText, columns.map((column) => column.name));
@@ -416,6 +417,7 @@ export function VizDialog({
     if (xNumericRequired && draft.x && colType(draft.x) !== 'number') out.push('X must be a numeric column for this chart type.');
     if (needsY && draft.y && colType(draft.y) !== 'number' && draft.agg !== 'count' && draft.type !== 'network') out.push('Y must be a numeric column.');
     if (draft.type === 'map' && (!draft.x || !draft.y)) out.push('Map needs numeric latitude and longitude columns.');
+    if (draft.type === 'map' && draft.mapMode === 'choropleth' && !draft.colorBy) out.push('Choropleth needs a region column (Color by), such as State.');
     if (draft.type === 'combo' && !draft.sizeBy) out.push('Combination charts need a line measure (Size by).');
     if (draft.clickAction === 'drill' && drillPath.length < 2) {
       out.push('Drill down needs at least two known columns in the drill-down order, e.g. Category > Sub-Category.');
@@ -543,7 +545,7 @@ export function VizDialog({
 
             {catalog?.roles.includes('colorBy') && (
               <label className="field">
-                <span>Color by</span>
+                <span>{draft.type === 'map' && draft.mapMode === 'choropleth' ? 'Region column' : 'Color by'}</span>
                 <select value={draft.colorBy ?? ''} onChange={(e) => set({ colorBy: e.target.value || undefined })}>
                   <option value="">— single color —</option>
                   {allCols.filter((c) => c !== draft.x && c !== draft.y && c !== draft.start && c !== draft.end).map((c) => <option key={c} value={c}>{c}</option>)}
@@ -588,7 +590,7 @@ export function VizDialog({
             {catalog?.roles.includes('sizeBy') && (
               <label className="field">
                 <span>
-                  {draft.type === 'scatter3d' ? 'Z axis (size by)' : draft.type === 'combo' ? 'Line measure (size by)' : draft.type === 'bullet' ? 'Target measure (size by)' : draft.type === 'map' ? 'Bubble size (size by)' : draft.type === 'network' ? 'Link weight (size by)' : 'Size by'}
+                  {draft.type === 'scatter3d' ? 'Z axis (size by)' : draft.type === 'combo' ? 'Line measure (size by)' : draft.type === 'bullet' ? 'Target measure (size by)' : draft.type === 'map' ? (draft.mapMode === 'choropleth' ? 'Measure (shade by)' : 'Bubble size (size by)') : draft.type === 'network' ? 'Link weight (size by)' : 'Size by'}
                 </span>
                 <select value={draft.sizeBy ?? ''} onChange={(e) => set({ sizeBy: e.target.value || undefined })}>
                   <option value="">— none —</option>
@@ -622,8 +624,29 @@ export function VizDialog({
             )}
             {draft.type === 'map' && (
               <>
-                <label><input type="checkbox" checked={draft.mapMode === 'heat'} onChange={(e) => set({ mapMode: e.target.checked ? 'heat' : 'markers' })} /> Heat / density layer</label>
-                <span className="muted small">Numeric color columns render a continuous scale.</span>
+                <label className="field">
+                  <span>Map layer</span>
+                  <select
+                    value={draft.mapMode ?? 'markers'}
+                    onChange={(e) => {
+                      const mapMode = e.target.value as VizSpec['mapMode'];
+                      const patch: Partial<VizSpec> = { mapMode };
+                      if (mapMode === 'choropleth' && !regionCols.some((c) => c.name === draft.colorBy)) {
+                        patch.colorBy = regionCols[0]?.name;
+                      }
+                      set(patch);
+                    }}
+                  >
+                    <option value="markers">Markers</option>
+                    <option value="heat">Heat / density</option>
+                    <option value="choropleth">Choropleth (shade regions)</option>
+                  </select>
+                </label>
+                <span className="muted small">
+                  {draft.mapMode === 'choropleth'
+                    ? 'Shades each basemap region by the measure, joined on the region column (State matches USPS codes and names).'
+                    : 'Numeric color columns render a continuous scale.'}
+                </span>
               </>
             )}
             {['scatter', 'bubble', 'line', 'area'].includes(draft.type) && colType(draft.colorBy ?? '') === 'number' && (
@@ -686,10 +709,10 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.7.2</h3>
+          <h3>Asteron 2.7.3</h3>
           <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, drill-down hierarchies with breadcrumbs, drill-through into the details table, a raw data table, missing-data and date-cadence profiling, calculated columns, keyed joins with reference tables, process control charts (I-MR, X-bar/R and attribute p/c/u) with phase limits and capability indices, what-if scenario comparison, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-nine chart types driven by a shared in-memory aggregation engine. Dashboard pages can also carry images, hyperlinks and action buttons that open a page, step between pages, open a side panel, clear the marking, reset the filters or set a document parameter, and authored text can reference those parameters as {'{{name}}'}.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
-          <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Custom GeoJSON basemap layers can be loaded, and maps zoom with the wheel and pan by dragging.</p>
+          <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Maps switch between marker, heat and choropleth layers over the bundled basemaps or a custom GeoJSON layer, and zoom with the wheel and pan by dragging. The Statistics panel also fits probability distributions and compares the marked and unmarked distributions.</p>
         </div>
         <div className="modal-foot">
           <button className="tbtn primary" onClick={onClose}>Close</button>

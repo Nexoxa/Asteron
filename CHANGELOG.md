@@ -13,6 +13,21 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.3] — 2026-12-03
+
+### Added
+
+- **Choropleth map layer.** Maps gain a third layer beside markers and heat: each basemap region is shaded by an aggregated measure joined on a region column. USPS state codes match the bundled US geometry (`NY` reads as `New York`), a continuous legend states the measure's range, hovering names the region's aggregation and row count, and clicking a region marks its rows. The visualization dialog offers Markers, Heat and Choropleth and preselects a State-like column when Choropleth is chosen.
+- **Probability and distribution analysis in the Statistics panel.** Normal, binomial, Poisson, exponential and Weibull probabilities report P(X ≤ x), P(X ≥ x) and the density or point mass. The active numeric column also gets a method-of-moments normal fit with a histogram, a kernel-density estimate and the fitted curve, a normal Q-Q plot, and a two-sample Kolmogorov–Smirnov comparison of the marked and unmarked distributions at the 5% critical value.
+
+### Fixed
+
+- Parallel-coordinates axes printed ranges as `k4–1311`; they now use compact formatting such as `4.03–1.3k`.
+
+### Changed
+
+- `applyFilters` builds its column conditions and expression filters in a single pass instead of filtering the entry list and mapping it again.
+
 ## [2.7.2] — 2026-12-03
 
 ### Changed

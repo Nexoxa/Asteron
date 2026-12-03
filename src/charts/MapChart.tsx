@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { colorMap, continuousRamp, heatRamp, CONTINUOUS_COLORS, HEAT_COLORS } from '../lib/colors';
 import { extent, fmt, median } from '../lib/scale';
 import { stdDev, variance } from '../lib/stats';
-import { featureRings, loadBasemap, mercator, type GeoFeature } from '../lib/geo';
+import { featureRings, loadBasemap, mercator, regionKey, type GeoFeature } from '../lib/geo';
 import { ChartWrap, GradientLegend, Hint, Legend } from './primitives';
 
 type Group = { lat: number; lon: number; c: string; cv: number; ids: number[]; value: number; count: number };
@@ -42,7 +42,10 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
   const colorName = spec.colorBy;
   const colorIsNumeric = !!colorName && columns.find((c) => c.name === colorName)?.type === 'number';
   const sizeName = spec.sizeBy;
-  const heat = spec.mapMode === 'heat';
+  const mode = spec.mapMode ?? 'markers';
+  const heat = mode === 'heat';
+  const choropleth = mode === 'choropleth';
+  const regionName = choropleth ? colorName : undefined;
   const agg = spec.agg ?? 'sum';
   const clipId = `map-clip-${useId().replace(/:/g, '')}`;
   const heatId = `map-heat-${useId().replace(/:/g, '')}`;
@@ -130,6 +133,31 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
     setView({ k: 1, tx: 0, ty: 0 });
   }, [mapLayer?.name, isUS]);
 
+  const regions = useMemo(() => {
+    const out = new Map<string, { ids: number[]; value: number }>();
+    if (!regionName) return out;
+    const grouped = new Map<string, { vals: number[]; ids: number[] }>();
+    for (const r of rows) {
+      const key = regionKey(String(r[regionName] ?? ''));
+      if (!key) continue;
+      let g = grouped.get(key);
+      if (!g) {
+        g = { vals: [], ids: [] };
+        grouped.set(key, g);
+      }
+      g.ids.push(Number(r.__id));
+      if (sizeName) {
+        const v = Number(r[sizeName]);
+        if (Number.isFinite(v)) g.vals.push(v);
+      }
+    }
+    for (const [key, g] of grouped) out.set(key, { ids: g.ids, value: sizeName ? aggNumbers(g.vals, agg) : g.ids.length });
+    return out;
+  }, [rows, regionName, sizeName, agg]);
+  const regionValues = Array.from(regions.values()).map((r) => r.value);
+  const [regionMin, regionMax] = extent(regionValues);
+  const regionColor = (value: number) => continuousRamp((value - regionMin) / (regionMax - regionMin || 1));
+
   const colors = colorMap(Array.from(new Set(data.map((d) => d.c))));
   const legend = colorName && !colorIsNumeric
     ? Object.keys(colors).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((label) => ({ label, color: colors[label] }))
@@ -140,7 +168,7 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
   const colorFor = (g: Group) =>
     colorIsNumeric ? continuousRamp((g.cv - colorMin) / (colorMax - colorMin || 1)) : colorName ? colors[g.c] : '#2ba3ae';
   const maxCount = Math.max(1, ...groups.map((g) => g.count));
-  const margins = { l: 20, r: heat || colorName ? 118 : 16, t: 18, b: 24 };
+  const margins = { l: 20, r: heat || colorName || choropleth ? 118 : 16, t: 18, b: 24 };
   const pw = Math.max(20, width - margins.l - margins.r);
   const ph = Math.max(20, height - margins.t - margins.b);
 
@@ -275,6 +303,8 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
       legend={
         heat ? (
           <GradientLegend label="Density" min={0} max={maxCount} colors={HEAT_COLORS} />
+        ) : choropleth ? (
+          <GradientLegend label={sizeName ?? 'Rows'} min={regionMin} max={regionMax} colors={CONTINUOUS_COLORS} />
         ) : colorIsNumeric ? (
           <GradientLegend label={colorName!} min={colorMin} max={colorMax} colors={CONTINUOUS_COLORS} />
         ) : (
@@ -323,20 +353,29 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
         </defs>
         <rect x={margins.l} y={margins.t} width={pw} height={ph} fill="#eaf3f6" stroke="#d5dee4" />
         <g clipPath={`url(#${clipId})`}>
-          {polygons.map((f, i) => (
-            <path
-              key={`${f.properties.name ?? 'f'}-${i}`}
-              d={featurePath(f)}
-              fill={mapLayer ? '#e9a3ba' : '#f6f8f9'}
-              fillOpacity={mapLayer ? 0.55 : 1}
-              fillRule="evenodd"
-              stroke={mapLayer ? '#c77f98' : '#cdd8de'}
-              strokeWidth={0.9 / Math.sqrt(view.k)}
-              strokeLinejoin="round"
-            >
-              <title>{f.properties.name}</title>
-            </path>
-          ))}
+          {polygons.map((f, i) => {
+            const region = choropleth ? regions.get(regionKey(f.properties.name ?? '')) : undefined;
+            return (
+              <path
+                key={`${f.properties.name ?? 'f'}-${i}`}
+                d={featurePath(f)}
+                fill={region ? regionColor(region.value) : mapLayer ? '#e9a3ba' : '#f6f8f9'}
+                fillOpacity={mapLayer && !choropleth ? 0.55 : 1}
+                fillRule="evenodd"
+                stroke={mapLayer ? '#c77f98' : '#cdd8de'}
+                strokeWidth={0.9 / Math.sqrt(view.k)}
+                strokeLinejoin="round"
+                style={{ cursor: region ? 'pointer' : undefined }}
+                onClick={region ? (event) => onMark(region.ids, event.shiftKey || event.ctrlKey || event.metaKey) : undefined}
+              >
+                <title>
+                  {region
+                    ? `${f.properties.name} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })} · ${region.ids.length} row${region.ids.length === 1 ? '' : 's'}`
+                    : `${f.properties.name} · no data`}
+                </title>
+              </path>
+            );
+          })}
 
           {heatCells.length > 0 && (
             <g filter={heat ? `url(#${heatId})` : undefined}>
@@ -346,7 +385,7 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
             </g>
           )}
 
-          {groups.map((g, i) => {
+          {!choropleth && groups.map((g, i) => {
             const isMarked = g.ids.some((id) => marked.has(id));
             const r = heat ? 1.6 : radius(g.value);
             const off = heat ? [0, 0] : offsets.get(g) ?? [0, 0];
@@ -393,11 +432,15 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
         })}
 
         <text x={margins.l + 6} y={margins.t - 5} fontSize={8.5} fill="#8a939d" textAnchor="start">
-          {mapLayer
-            ? `Basemap: ${mapLayer.name} (GeoJSON) · ${groups.length} locations · ×${view.k.toFixed(1)}`
-            : features === null
+          {choropleth
+            ? features === null && !mapLayer
               ? 'Loading basemap…'
-              : `Basemap: ${isUS ? 'US states' : 'world countries'} · ${groups.length} locations · ×${view.k.toFixed(1)}`}
+              : `Choropleth: ${mapLayer ? mapLayer.name : isUS ? 'US states' : 'world countries'} · ${regions.size} regions matched · ×${view.k.toFixed(1)}`
+            : mapLayer
+              ? `Basemap: ${mapLayer.name} (GeoJSON) · ${groups.length} locations · ×${view.k.toFixed(1)}`
+              : features === null
+                ? 'Loading basemap…'
+                : `Basemap: ${isUS ? 'US states' : 'world countries'} · ${groups.length} locations · ×${view.k.toFixed(1)}`}
         </text>
 
         {!data.length && (

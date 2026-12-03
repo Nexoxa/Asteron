@@ -606,15 +606,17 @@ export function defaultFilters(ds: Dataset): FilterMap {
 
 type ColumnFilter = Exclude<Filter, { kind: 'expression' }>;
 
-const isColumnFilter = (entry: [string, Filter]): entry is [string, ColumnFilter] =>
-  entry[1].kind !== 'expression';
-
 export function applyFilters(rows: Row[], filters: FilterMap): Row[] {
-  const entries = Object.entries(filters);
-  const conditions = entries.filter(isColumnFilter);
-  const expressions = entries
-    .map(([, f]) => (f.kind === 'expression' ? f.expr.trim() : ''))
-    .filter(Boolean);
+  const conditions: [string, ColumnFilter][] = [];
+  const expressions: string[] = [];
+  for (const [name, filter] of Object.entries(filters)) {
+    if (filter.kind === 'expression') {
+      const expr = filter.expr.trim();
+      if (expr) expressions.push(expr);
+    } else {
+      conditions.push([name, filter]);
+    }
+  }
   if (!conditions.length && !expressions.length) return rows;
   const masks = expressions.map((expr) => expressionMask(rows, expr));
   return rows.filter((row, index) =>

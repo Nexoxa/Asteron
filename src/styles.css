@@ -1193,6 +1193,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-bar-fill { display: block; height: 100%; background: var(--accent-bright); border-radius: 2px; }
 .stat-bar-count { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
 .stat-matrix-wrap { overflow-x: auto; }
+.stat-prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+.stat-prob-field { display: flex; flex-direction: column; gap: 2px; font-size: 9px; color: #7a838f; min-width: 0; }
+.stat-prob-field:first-child { grid-column: 1 / -1; }
+.stat-prob-field select,
+.stat-prob-field input {
+  width: 100%; padding: 2px 5px; font-size: 10px; color: #2c353e;
+  background: #fff; border: 1px solid #d7e2e5; border-radius: 3px;
+}
+.stat-prob-values { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
+.stat-fit-note { font-size: 9.5px; color: #6b7680; margin: -2px 0 2px; }
+.stat-charts { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6px; margin-top: 4px; }
+.stat-chart { margin: 0; min-width: 0; }
+.stat-chart figcaption { font-size: 8.5px; color: #8a939d; margin-bottom: 2px; }
+.stat-chart svg { display: block; width: 100%; height: auto; }
+.stat-compare { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: #5c6772; }
+.stat-compare-diff { color: #b3261e; font-weight: 600; }
+.stat-compare-same { color: #2b7f87; font-weight: 600; }
 .stat-matrix { border-collapse: collapse; font-size: 9px; }
 .stat-matrix th {
   font-weight: 600;

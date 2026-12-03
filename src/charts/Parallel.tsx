@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ChartProps } from '../lib/types';
-import { extent } from '../lib/scale';
+import { extent, fmt } from '../lib/scale';
 import { colorMap } from '../lib/colors';
 import { ChartWrap, Hint, Legend } from './primitives';
 
@@ -57,7 +57,7 @@ export default function Parallel({ rows, columns, spec, marked, width, height }:
               transform={`rotate(-24, ${X(i)}, ${margins.t - 10})`}>
               {a.length > 14 ? a.slice(0, 13) + '…' : a}
             </text>
-            <text x={X(i)} y={margins.t + ph + 13} textAnchor="middle" fontSize={8.5} fill="#8a919b">{`${(Math.abs(bounds[i][1]) >= 1000 ? 'k' : '')}${Math.round(bounds[i][0])}–${Math.round(bounds[i][1])}`}</text>
+            <text x={X(i)} y={margins.t + ph + 13} textAnchor="middle" fontSize={8.5} fill="#8a919b">{`${fmt(bounds[i][0], { compact: true })}–${fmt(bounds[i][1], { compact: true })}`}</text>
           </g>
         ))}
         {data.map((r) => {

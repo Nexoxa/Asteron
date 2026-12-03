@@ -12,6 +12,30 @@ export type GeoCollection = { type: 'FeatureCollection'; features: GeoFeature[] 
 
 export type MapLayer = { name: string; features: GeoFeature[] };
 
+/** USPS code to the full state name used by the bundled US basemap. */
+const US_STATE_NAMES: Record<string, string> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California',
+  CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia',
+  FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois',
+  IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana',
+  ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada',
+  NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
+  NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon',
+  PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota',
+  TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+  WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
+
+/**
+ * Normalizes a region value for matching against basemap feature names, so a
+ * `State` column holding `NY` joins the `New York` polygon.
+ */
+export function regionKey(value: string): string {
+  const text = value.trim();
+  return (US_STATE_NAMES[text.toUpperCase()] ?? text).toLowerCase();
+}
+
 const cache = new Map<string, Promise<GeoCollection | null>>();
 
 /** Loads a bundled basemap (US states or world countries). Cached for the session. */
