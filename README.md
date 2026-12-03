@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.5.3`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.6.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -27,7 +27,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **What-if** | Base and two parameter scenarios over the filtered rows — multiply or offset any numeric driver, measure any numeric column, compare categories and threshold counts, with signed deltas and percentages |
 | **Process control** | Individuals (I-MR), X-bar/R and attribute p/c/u control charts with 3σ limits, gap-aware moving ranges and subgroups, phase limits, selectable Nelson rules on every chart, distribution diagnostics, optional specification limits and Cp/Cpk/Pp/Ppk capability |
 | **Interaction** | Cross-visual marking with Shift/Ctrl additive selection, marked-vs-unmarked comparisons and calculations, details-on-demand, drill-down hierarchies with breadcrumb navigation, drill-through from charts into the details table, bookmarks, undo/redo, Find, editing/viewing modes |
-| **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, page navigation and a 12-column layout |
+| **Dashboards** | Multiple pages, authored text areas, resizable visualization cards, images, hyperlinks, action buttons (page navigation, panels, marking, filters, parameters), document parameters and a 12-column layout |
 | **Maps** | Bundled US and world geometry, point and bubble layers, heat/density display, continuous color, pan/zoom and custom GeoJSON |
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers and bookmarks. Earlier `.dxp` documents open for migration |

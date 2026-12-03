@@ -1,10 +1,16 @@
 import { useReducer, useRef, useState } from 'react';
-import type { Dataset, Page } from './types';
+import type { Dataset, DocumentParameter, Page } from './types';
 
-export type DocSnapshot = { dataset: Dataset; pages: Page[] };
+export type DocSnapshot = { dataset: Dataset; pages: Page[]; parameters: DocumentParameter[] };
 
-export function useDocHistory(initial: DocSnapshot) {
-  const [doc, setDoc] = useState(initial);
+type SnapshotInput = { dataset: Dataset; pages: Page[]; parameters?: DocumentParameter[] };
+
+function withDefaults(snapshot: SnapshotInput): DocSnapshot {
+  return { dataset: snapshot.dataset, pages: snapshot.pages, parameters: snapshot.parameters ?? [] };
+}
+
+export function useDocHistory(initial: SnapshotInput) {
+  const [doc, setDoc] = useState<DocSnapshot>(() => withDefaults(initial));
   const docRef = useRef(doc);
   const undoRef = useRef<DocSnapshot[]>([]);
   const redoRef = useRef<DocSnapshot[]>([]);
@@ -18,8 +24,18 @@ export function useDocHistory(initial: DocSnapshot) {
 
   const commit = (patch: Partial<DocSnapshot>, key?: string) => {
     const prev = docRef.current;
-    const next = { dataset: patch.dataset ?? prev.dataset, pages: patch.pages ?? prev.pages };
-    if (next.dataset === prev.dataset && next.pages === prev.pages) return false;
+    const next = withDefaults({
+      dataset: patch.dataset ?? prev.dataset,
+      pages: patch.pages ?? prev.pages,
+      parameters: patch.parameters ?? prev.parameters,
+    });
+    if (
+      next.dataset === prev.dataset &&
+      next.pages === prev.pages &&
+      next.parameters === prev.parameters
+    ) {
+      return false;
+    }
     const now = Date.now();
     const coalesce = !!key && lastKeyRef.current?.key === key && now - lastKeyRef.current.at < 800;
     if (!coalesce) {
@@ -38,11 +54,11 @@ export function useDocHistory(initial: DocSnapshot) {
     return commit({ pages: next }, key);
   };
 
-  const reset = (next: DocSnapshot) => {
+  const reset = (next: SnapshotInput) => {
     undoRef.current = [];
     redoRef.current = [];
     lastKeyRef.current = null;
-    apply(next);
+    apply(withDefaults(next));
     bump();
   };
 

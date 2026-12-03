@@ -86,7 +86,33 @@ export type VizSpec = {
   height?: number; // px
 };
 
-export type Page = { id: string; title: string; text: string; vizzes: VizSpec[] };
+export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif';
+
+export type DashboardAction =
+  | { kind: 'go-to-page'; pageId: string }
+  | { kind: 'page-step'; delta: 1 | -1 }
+  | { kind: 'show-panel'; panel: SideTab }
+  | { kind: 'clear-marking' }
+  | { kind: 'reset-filters' }
+  | { kind: 'set-parameter'; name: string; value: string };
+
+// One dashboard component per card. The shape is flat so older documents can be
+// read without a migration, and validateComponent() enforces what each type needs.
+export type PageComponent = {
+  id: string;
+  type: 'image' | 'link' | 'button';
+  title: string;
+  src?: string;
+  href?: string;
+  text?: string;
+  action?: DashboardAction;
+  primary?: boolean;
+  width?: number; // grid columns out of 12
+};
+
+export type DocumentParameter = { name: string; value: string };
+
+export type Page = { id: string; title: string; text: string; vizzes: VizSpec[]; components?: PageComponent[] };
 
 export type Filter =
   // includeNull / includeEmpty keep rows whose value is missing; an explicitly
@@ -97,8 +123,6 @@ export type Filter =
 
 export type FilterMap = Record<string, Filter>;
 
-export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif';
-
 export type Bookmark = {
   id: string;
   name: string;
@@ -107,6 +131,7 @@ export type Bookmark = {
   pages: Page[];
   filters: FilterMap;
   marked: number[];
+  parameters?: DocumentParameter[];
 };
 
 export type ChartProps = {

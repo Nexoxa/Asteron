@@ -1,6 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Bookmark, Dataset, FilterMap, Page, SideTab, VizSpec } from './lib/types';
+import type {
+  Bookmark,
+  DashboardAction,
+  Dataset,
+  DocumentParameter,
+  FilterMap,
+  Page,
+  PageComponent,
+  SideTab,
+  VizSpec,
+} from './lib/types';
 import { pushDrill, type DrillLevel } from './lib/drill';
+import {
+  COMPONENT_LABELS,
+  normalizeParameters,
+  pageComponents,
+  setParameter,
+  stepPage,
+  substituteParameters,
+} from './lib/dashboard';
 import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount } from './lib/data';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { computeFormula } from './lib/formula';
@@ -15,6 +33,8 @@ import ProcessPanel from './components/ProcessPanel';
 import ScenarioPanel from './components/ScenarioPanel';
 import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
+import ComponentCard from './components/ComponentCard';
+import DashboardComponentDialog from './components/DashboardComponentDialog';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
@@ -22,14 +42,28 @@ import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './componen
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
 
-type DialogState = { kind: 'data' } | { kind: 'join' } | { kind: 'viz'; viz?: VizSpec } | { kind: 'calc' } | { kind: 'about' } | null;
+type DialogState =
+  | { kind: 'data' }
+  | { kind: 'join' }
+  | { kind: 'viz'; viz?: VizSpec }
+  | { kind: 'calc' }
+  | { kind: 'component'; component?: PageComponent }
+  | { kind: 'about' }
+  | null;
+
+// Pages written before dashboard components existed simply have no list, and an
+// empty list is dropped again so saved documents stay clean.
+const normalizePageComponents = (page: Page): Page => {
+  const components = pageComponents(page);
+  return { ...page, components: components.length ? components : undefined };
+};
 
 export default function App() {
   const { doc, commit, commitPages, reset, undo, redo, canUndo, canRedo } = useDocHistory({
     dataset: INITIAL_DATASET,
     pages: INITIAL_PAGES,
   });
-  const { dataset, pages } = doc;
+  const { dataset, pages, parameters } = doc;
   const [filters, setFilters] = useState<FilterMap>(() => defaultFilters(INITIAL_DATASET));
   const [activePageId, setActivePageId] = useState<string>(() => INITIAL_PAGES[0]?.id ?? '');
   const [marked, setMarked] = useState<Set<number>>(new Set());
@@ -43,6 +77,7 @@ export default function App() {
   const [mapLayer, setMapLayer] = useState<MapLayer | null>(null);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
+  const [paramOpen, setParamOpen] = useState(false);
   const [bookmarkName, setBookmarkName] = useState('');
   const [findOpen, setFindOpen] = useState(false);
   const [focusViz, setFocusViz] = useState<string | null>(null);
@@ -68,7 +103,7 @@ export default function App() {
 
   const loadDataset = (ds: Dataset) => {
     const next = analysisFor(ds);
-    reset({ dataset: ds, pages: next });
+    reset({ dataset: ds, pages: next, parameters: [] });
     setFilters(defaultFilters(ds));
     setActivePageId(next[0]?.id ?? '');
     setMarked(new Set());
@@ -76,6 +111,7 @@ export default function App() {
     setMapLayer(null);
     setBookmarks([]);
     setBookmarkOpen(false);
+    setParamOpen(false);
     setSideTab('filters');
     setDialog(null);
   };
@@ -131,6 +167,7 @@ export default function App() {
       pages,
       filters,
       marked: Array.from(marked),
+      parameters,
     };
     setBookmarks((prev) => [...prev, bm]);
     setBookmarkName('');
@@ -138,7 +175,7 @@ export default function App() {
   };
 
   const applyBookmark = (bm: Bookmark) => {
-    reset({ dataset, pages: bm.pages });
+    reset({ dataset, pages: bm.pages, parameters: bm.parameters ?? [] });
     setActivePageId(bm.pageId || bm.pages[0]?.id || '');
     setFilters(bm.filters);
     setMarked(new Set(bm.marked));
@@ -148,6 +185,91 @@ export default function App() {
   };
 
   const removeBookmark = (id: string) => setBookmarks((prev) => prev.filter((b) => b.id !== id));
+
+  const addParameter = () => {
+    let index = parameters.length + 1;
+    while (parameters.some((parameter) => parameter.name.trim().toLowerCase() === `param${index}`)) index += 1;
+    commit({ parameters: [...parameters, { name: `param${index}`, value: '' }] }, 'parameters');
+    setParamOpen(true);
+  };
+
+  const patchParameter = (index: number, patch: Partial<DocumentParameter>) => {
+    const next = parameters.map((parameter, at) => (at === index ? { ...parameter, ...patch } : parameter));
+    commit({ parameters: next }, 'parameters');
+  };
+
+  const removeParameter = (index: number) =>
+    commit({ parameters: parameters.filter((_, at) => at !== index) });
+
+  const runDashboardAction = (action: DashboardAction) => {
+    switch (action.kind) {
+      case 'go-to-page': {
+        const target = pages.find((page) => page.id === action.pageId);
+        if (target) {
+          setActivePageId(target.id);
+          flash(`Opened page "${target.title}".`);
+        } else {
+          flash('That page no longer exists.');
+        }
+        break;
+      }
+      case 'page-step': {
+        const target = stepPage(pages, activePageId, action.delta);
+        if (target) {
+          setActivePageId(target.id);
+          flash(`Opened page "${target.title}".`);
+        }
+        break;
+      }
+      case 'show-panel':
+        setShowFilters(true);
+        setSideTab(action.panel);
+        break;
+      case 'clear-marking':
+        setMarked(new Set());
+        flash('Cleared the marking.');
+        break;
+      case 'reset-filters':
+        resetFilters();
+        flash('Reset all filters.');
+        break;
+      case 'set-parameter': {
+        const next = setParameter(parameters, action.name, action.value);
+        if (next === parameters) {
+          flash('That button needs a named parameter.');
+          break;
+        }
+        commit({ parameters: next });
+        flash(`Parameter "${action.name.trim()}" set to "${action.value}".`);
+        break;
+      }
+    }
+  };
+
+  const saveComponent = (component: PageComponent) => {
+    commitPages((prev) =>
+      prev.map((page) => {
+        if (page.id !== activePageId) return page;
+        const existing = pageComponents(page);
+        const components = existing.some((candidate) => candidate.id === component.id)
+          ? existing.map((candidate) => (candidate.id === component.id ? component : candidate))
+          : [...existing, component];
+        return { ...page, components };
+      })
+    );
+    setDialog(null);
+    flash(`${COMPONENT_LABELS[component.type]} "${component.title}" saved.`);
+  };
+
+  const removeComponent = (id: string) => {
+    commitPages((prev) =>
+      prev.map((page) =>
+        page.id === activePageId
+          ? { ...page, components: pageComponents(page).filter((component) => component.id !== id) }
+          : page
+      )
+    );
+  };
 
   const saveViz = (spec: VizSpec) => {
     commitPages((prev) =>
@@ -309,10 +431,11 @@ export default function App() {
     try {
       const payloadText = JSON.stringify({
         app: 'asteron',
-        version: 5,
+        version: 6,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
+        parameters,
         filters,
         mapLayer,
         bookmarks,
@@ -342,12 +465,18 @@ export default function App() {
       if (!data?.dataset?.columns || !Array.isArray(data?.dataset?.rows) || !Array.isArray(data?.pages)) {
         throw new Error('this is not a saved analysis file');
       }
-      reset({ dataset: data.dataset, pages: data.pages });
-      setActivePageId(data.pages[0]?.id ?? '');
+      const openingPages: Page[] = data.pages.map(normalizePageComponents);
+      reset({
+        dataset: data.dataset,
+        pages: openingPages,
+        parameters: normalizeParameters(data.parameters),
+      });
+      setActivePageId(openingPages[0]?.id ?? '');
       setFilters(data.filters ?? defaultFilters(data.dataset));
       setMapLayer(data.mapLayer ?? null);
       setBookmarks(Array.isArray(data.bookmarks) ? data.bookmarks : []);
       setBookmarkOpen(false);
+      setParamOpen(false);
       setDialog(null);
       setMarked(new Set());
       setSideTab('filters');
@@ -497,6 +626,7 @@ export default function App() {
       { label: 'Add visualization…', detail: 'Insert a chart into the active page', run: () => setDialog({ kind: 'viz' }) },
       { label: 'Add calculated column…', detail: 'Create a formula-backed column', run: () => setDialog({ kind: 'calc' }) },
       { label: 'Add page', detail: 'Create a new analysis page', run: addPage },
+    { label: 'Add dashboard component…', detail: 'Image, hyperlink or action button', run: () => setDialog({ kind: 'component' }) },
       { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
       { label: 'Join tables…', detail: 'Combine the data with a reference table on a key', run: () => setDialog({ kind: 'join' }) },
     ] : []),
@@ -544,6 +674,7 @@ export default function App() {
         { label: 'Process control', action: () => { setShowFilters(true); setSideTab('process'); } },
         { label: 'What-if scenarios', action: () => { setShowFilters(true); setSideTab('whatif'); } },
         { label: showText ? 'Hide text area' : 'Show text area', action: () => setShowText((v) => !v) },
+        { label: paramOpen ? 'Hide parameters' : 'Parameters…', action: () => setParamOpen((v) => !v), hint: `${parameters.length} defined` },
         { separator: true },
         { label: editing ? 'Switch to viewing mode' : 'Switch to editing mode', action: () => setEditing((v) => !v) },
       ],
@@ -553,6 +684,7 @@ export default function App() {
           label: 'Insert',
           items: [
             { label: 'Add visualization…', action: () => setDialog({ kind: 'viz' }) },
+            { label: 'Add dashboard component…', action: () => setDialog({ kind: 'component' }), hint: 'Image · link · button' },
             { label: 'Add page', action: addPage },
           ],
         }]
@@ -581,6 +713,7 @@ export default function App() {
       <div className="toolbar">
         <button className="tbtn" onClick={() => setDialog({ kind: 'data' })} title="Open CSV, JSON or endpoint data" disabled={!editing}>▤ Data source</button>
         <button className="tbtn primary" onClick={() => setDialog({ kind: 'viz' })} title="Insert a new visualization" disabled={!editing}>＋ Add visualization</button>
+        <button className="tbtn" onClick={() => setDialog({ kind: 'component' })} title="Add an image, hyperlink or action button to this page" disabled={!editing}>▣ Component</button>
         <button className="tbtn icon-tbtn" onClick={undoDoc} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
         <button className="tbtn icon-tbtn" onClick={redoDoc} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">↷</button>
         <button className="tbtn" onClick={exportCSV} title="Download the filtered rows as CSV">⇩ Export CSV</button>
@@ -631,6 +764,55 @@ export default function App() {
           </button>
         )}
         <span className="tb-sep" />
+        <div className="bm-wrap">
+          <button
+            className={`tbtn ${paramOpen ? 'on' : ''}`}
+            onClick={() => setParamOpen((v) => !v)}
+            title="Document parameters used by text areas and action buttons"
+          >
+            ⚙ Parameters {parameters.length ? `(${parameters.length})` : ''}
+          </button>
+          {paramOpen && (
+            <div className="bm-pop param-pop">
+              <div className="bm-pop-head">
+                <span>Parameters</span>
+                <button className="icon-btn" onClick={() => setParamOpen(false)} title="Close parameters">✕</button>
+              </div>
+              {parameters.length === 0 ? (
+                <p className="bm-empty">
+                  Add a named value here, then reference it as {'{{param1}}'} in page text, component titles,
+                  captions and button labels. Action buttons can set it too.
+                </p>
+              ) : (
+                <div className="param-list">
+                  {parameters.map((parameter, index) => (
+                    <div className="param-row" key={index}>
+                      <input
+                        className="param-name"
+                        value={parameter.name}
+                        onChange={(e) => patchParameter(index, { name: e.target.value })}
+                        placeholder="Name"
+                        aria-label={`Parameter ${index + 1} name`}
+                      />
+                      <span className="param-eq" aria-hidden>=</span>
+                      <input
+                        className="param-value"
+                        value={parameter.value}
+                        onChange={(e) => patchParameter(index, { value: e.target.value })}
+                        placeholder="Value"
+                        aria-label={`Parameter ${index + 1} value`}
+                      />
+                      <button className="icon-btn" onClick={() => removeParameter(index)} title="Delete parameter">✕</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="bm-add">
+                <button className="tbtn primary" onClick={addParameter} disabled={!editing}>Add parameter</button>
+              </div>
+            </div>
+          )}
+        </div>
         <div className="bm-wrap">
           <button className={`tbtn ${bookmarkOpen ? 'on' : ''}`} onClick={() => setBookmarkOpen((v) => !v)} title="Capture and apply analysis bookmarks">
             ◈ Bookmarks {bookmarks.length ? `(${bookmarks.length})` : ''}
@@ -730,11 +912,24 @@ export default function App() {
         <main className="canvas">
           {showText && activePage && (
             <TextAreaCard
-              text={activePage.text}
+              text={editing ? activePage.text : substituteParameters(activePage.text, parameters)}
               editing={editing}
               onChange={(v) => patchPage(activePage.id, { text: v }, `text:${activePage.id}`)}
             />
           )}
+          {activePage &&
+            pageComponents(activePage).map((component) => (
+              <ComponentCard
+                key={component.id}
+                component={component}
+                parameters={parameters}
+                pages={pages}
+                editing={editing}
+                onAction={runDashboardAction}
+                onEdit={() => setDialog({ kind: 'component', component })}
+                onRemove={() => removeComponent(component.id)}
+              />
+            ))}
           {activePage?.vizzes.map((v) => (
             <VizFrame
               key={v.id}
@@ -754,7 +949,7 @@ export default function App() {
               onRemove={() => removeViz(v.id)}
             />
           ))}
-          {activePage && activePage.vizzes.length === 0 && (
+          {activePage && activePage.vizzes.length === 0 && pageComponents(activePage).length === 0 && (
             <div className="empty-page">
               <p>This page has no visualizations yet.</p>
               {editing && <button className="tbtn primary" onClick={() => setDialog({ kind: 'viz' })}>＋ Add visualization</button>}
@@ -889,6 +1084,14 @@ export default function App() {
           columns={dataset.columns}
           rows={dataset.rows}
           onSave={addCalculatedColumn}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'component' && (
+        <DashboardComponentDialog
+          pages={pages}
+          initial={dialog.component}
+          onSave={saveComponent}
           onClose={() => setDialog(null)}
         />
       )}

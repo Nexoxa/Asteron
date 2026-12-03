@@ -13,6 +13,19 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.6.0] — 2026-12-03
+
+### Added
+
+- Dashboard components on any page: an image (a URL or a local file stored in the document), a hyperlink that opens in a new tab, and an action button. Buttons open a page, step to the next or previous page, open a side panel, clear the marking, reset all filters or set a document parameter. Components are authored from the toolbar, the Insert menu and Find, and persist in the `.asteron` document (schema version 6).
+- Document parameters: name values in the new Parameters toolbar popover and reference them as `{{name}}` in page text, component titles, captions and button labels, so authored narrative follows the current values. Action buttons can set a parameter, and parameters travel with bookmarks and document undo/redo.
+- `src/lib/dashboard.ts` with a Vitest suite covering token substitution, parameter upsert and normalization, page stepping with wraparound, action summaries, component validation (only `http(s)`, `mailto:` and `data:image:`/local targets) and defensive component reading.
+
+### Changed
+
+- The analysis document schema is now version 6. Version 5 documents open unchanged; pages simply have no components and no parameters until they are added.
+- Titles, captions and button labels on dashboard components substitute document parameters in viewing mode.
+
 ## [2.5.3] — 2026-11-30
 
 ### Added
