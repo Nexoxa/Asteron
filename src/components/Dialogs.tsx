@@ -437,7 +437,9 @@ export function VizDialog({
       }
     }
     return out;
-  }, [draft, needsX, needsY, xNumericRequired]);
+    // drillPath is derived from drillText and columns; both must be dependencies or
+    // typing a drill order leaves a stale "needs two columns" error and blocks Save.
+  }, [draft, drillText, columns, needsX, needsY, xNumericRequired]);
 
   const set = (patch: Partial<VizSpec>) => setDraft((d) => ({ ...d, ...patch }));
   const supportsReference = ['scatter', 'bubble', 'line', 'area'].includes(draft.type);
@@ -684,7 +686,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.7.0</h3>
+          <h3>Asteron 2.7.1</h3>
           <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, drill-down hierarchies with breadcrumbs, drill-through into the details table, a raw data table, missing-data and date-cadence profiling, calculated columns, keyed joins with reference tables, process control charts (I-MR, X-bar/R and attribute p/c/u) with phase limits and capability indices, what-if scenario comparison, bookmarks, document undo/redo, Find, editing and viewing modes, and twenty-nine chart types driven by a shared in-memory aggregation engine. Dashboard pages can also carry images, hyperlinks and action buttons that open a page, step between pages, open a side panel, clear the marking, reset the filters or set a document parameter, and authored text can reference those parameters as {'{{name}}'}.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
           <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Custom GeoJSON basemap layers can be loaded, and maps zoom with the wheel and pan by dragging.</p>

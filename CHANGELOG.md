@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.1] — 2026-12-03
+
+### Fixed
+
+- The visualization dialog's validation memo ignored the drill-down order, so typing a valid order such as `Category > Sub-Category` left the "needs at least two known columns" error on screen and kept Apply disabled until some other field changed. The memo now depends on the drill text and the column list, and Apply unlocks as soon as the order parses.
+
 ## [2.7.0] — 2026-12-03
 
 ### Added
