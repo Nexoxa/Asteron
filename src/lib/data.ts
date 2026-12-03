@@ -337,6 +337,92 @@ function marketing(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* production line (manufacturing)                                     */
+/* ------------------------------------------------------------------ */
+
+type Machine = { name: string; line: string; yield: number; downtime: [number, number]; pace: number };
+
+const MACHINES: Machine[] = [
+  { name: 'Press 01', line: 'Stamping', yield: 0.982, downtime: [10, 70], pace: 1.0 },
+  { name: 'Press 04', line: 'Stamping', yield: 0.951, downtime: [20, 140], pace: 1.12 },
+  { name: 'Mill 02', line: 'Machining', yield: 0.974, downtime: [8, 90], pace: 1.2 },
+  { name: 'Mill 05', line: 'Machining', yield: 0.966, downtime: [15, 110], pace: 1.06 },
+  { name: 'Weld 03', line: 'Assembly', yield: 0.979, downtime: [6, 80], pace: 0.92 },
+  { name: 'Weld 07', line: 'Assembly', yield: 0.944, downtime: [30, 165], pace: 1.3 },
+];
+
+const PRODUCTION_PRODUCTS = ['Housing A', 'Housing B', 'Bracket C', 'Shaft D'];
+const DEFECT_TYPES = ['Dimensional', 'Surface finish', 'Assembly', 'Material', 'Electrical'];
+const SHIFTS = ['Day', 'Swing', 'Night'];
+const SHIFT_MINUTES = 480;
+
+function production(): Dataset {
+  const rnd = mulberry32(66009);
+  const rows: Row[] = [];
+  const start = Date.UTC(2026, 5, 1);
+  const day = 24 * 60 * 60 * 1000;
+  const week = 7 * day;
+
+  for (let i = 0; i < 1200; i++) {
+    const m = pick(rnd, MACHINES);
+    const shift = pick(rnd, SHIFTS);
+    const product = pick(rnd, PRODUCTION_PRODUCTS);
+    const planned = Math.round(between(rnd, 600, 2400));
+    // Night shifts lose more time to changeovers than day shifts.
+    const downtime = Math.round(between(rnd, m.downtime[0], m.downtime[1]) * (shift === 'Night' ? 1.25 : 1));
+    const availability = Math.max(0.5, (SHIFT_MINUTES - downtime) / SHIFT_MINUTES);
+    const performance = clamp(between(rnd, 0.78, 1.02) * (shift === 'Night' ? 0.96 : 1), 0.5, 1.05);
+    const actual = Math.max(1, Math.round(planned * performance));
+    const qualityRate = clamp(m.yield + between(rnd, -0.012, 0.012), 0.88, 0.998);
+    const good = Math.round(actual * qualityRate);
+    const defective = actual - good;
+    const defectRate = defective / actual;
+    const date = new Date(start + Math.floor(rnd() * 12) * week + Math.floor(rnd() * 7) * day);
+    rows.push({
+      __id: i,
+      'Work Order': `WO-${40000 + i}`,
+      Date: iso(date),
+      Machine: m.name,
+      Line: m.line,
+      Shift: shift,
+      Product: product,
+      'Planned Units': planned,
+      'Actual Units': actual,
+      'Defective Units': defective,
+      'Defect Type': defective > 0 ? pick(rnd, DEFECT_TYPES) : 'None',
+      'Downtime Min': downtime,
+      'Cycle Time Sec': r2(m.pace * between(rnd, 22, 40) * (shift === 'Night' ? 1.08 : 1)),
+      'Yield %': r2(qualityRate * 100),
+      'Defect Rate %': r2(defectRate * 100),
+      'Efficiency %': r2(performance * 100),
+      'Availability %': r2(availability * 100),
+      'OEE %': r2(clamp(availability * performance * qualityRate, 0, 1) * 100),
+    });
+  }
+
+  const columns: Column[] = [
+    { name: 'Work Order', type: 'string' },
+    { name: 'Date', type: 'date' },
+    { name: 'Machine', type: 'string' },
+    { name: 'Line', type: 'string' },
+    { name: 'Shift', type: 'string' },
+    { name: 'Product', type: 'string' },
+    { name: 'Planned Units', type: 'number' },
+    { name: 'Actual Units', type: 'number' },
+    { name: 'Defective Units', type: 'number' },
+    { name: 'Defect Type', type: 'string' },
+    { name: 'Downtime Min', type: 'number' },
+    { name: 'Cycle Time Sec', type: 'number' },
+    { name: 'Yield %', type: 'number' },
+    { name: 'Defect Rate %', type: 'number' },
+    { name: 'Efficiency %', type: 'number' },
+    { name: 'Availability %', type: 'number' },
+    { name: 'OEE %', type: 'number' },
+  ];
+  return { name: 'Production Line', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -345,6 +431,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'banking', name: 'Private Banking Clients', description: '820 clients, 6 sales segments, portfolio and trade activity', build: banking },
   { key: 'assay', name: 'Plate Assay Run', description: '384 wells, 8 compounds, dose–response and inhibition', build: assay },
   { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
+  { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
 ];
 
 export function buildDataset(key: string): Dataset {
@@ -528,6 +615,53 @@ function marketingAnalysis(): Page[] {
   ];
 }
 
+function productionAnalysis(): Page[] {
+  return [
+    page(
+      'Production performance',
+      'Twelve weeks of work orders. Yield is first-pass good units over actual units; OEE multiplies availability, performance and quality.\n\nPress 04 and Weld 07 sit below the line: click them, then read the downtime and yield loss on the Equipment page.\n\nThreshold: add an alert on OEE % below 78 so a slow week announces itself.',
+      [
+        viz({ type: 'kpi', title: 'Planned units', y: 'Planned Units', agg: 'sum', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Actual units', y: 'Actual Units', agg: 'sum', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'First-pass yield', y: 'Yield %', agg: 'avg', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'OEE', y: 'OEE %', agg: 'avg', width: 3, height: 108 }),
+        viz({ type: 'line', title: 'Yield by line over time', x: 'Date', y: 'Yield %', colorBy: 'Line', agg: 'avg', width: 7, height: 300 }),
+        viz({ type: 'bullet', title: 'Actual vs planned units by machine', x: 'Machine', y: 'Actual Units', sizeBy: 'Planned Units', agg: 'sum', width: 5, height: 300 }),
+        viz({ type: 'waterfall', title: 'Yield loss by machine', x: 'Machine', y: 'Defective Units', agg: 'sum', width: 7, height: 280 }),
+        viz({ type: 'pareto', title: 'Downtime by machine', x: 'Machine', y: 'Downtime Min', agg: 'sum', width: 5, height: 280 }),
+      ]
+    ),
+    page(
+      'Quality',
+      'Defect identification: which machines, shifts and defect types carry the loss.\n\nProcess tab: run the p-chart on Defect Type with one defect type as the defective value to monitor how often that failure mode appears, and keep Cycle Time Sec in an X-bar/R chart for stability.\n\nClick a machine in the defect-rate bar to drill from Machine into Shift — shift-click marks instead.',
+      [
+        viz({ type: 'kpi', title: 'Defective units', y: 'Defective Units', agg: 'sum', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Mean defect rate', y: 'Defect Rate %', agg: 'avg', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Mean cycle time', y: 'Cycle Time Sec', agg: 'avg', width: 3, height: 108 }),
+        viz({ type: 'kpi', title: 'Work orders', y: 'Work Order', agg: 'distinct', width: 3, height: 108 }),
+        viz({ type: 'pareto', title: 'Defective units by defect type', x: 'Defect Type', y: 'Defective Units', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'bar', title: 'Defect rate by machine and shift', x: 'Machine', y: 'Defect Rate %', colorBy: 'Shift', agg: 'avg', drillPath: ['Machine', 'Shift'], clickAction: 'drill', width: 6, height: 300 }),
+        viz({ type: 'heatmap', title: 'Defect rate by shift and machine', x: 'Shift', colorBy: 'Machine', y: 'Defect Rate %', agg: 'avg', width: 7, height: 300 }),
+        viz({ type: 'box', title: 'Cycle time by machine', x: 'Machine', y: 'Cycle Time Sec', width: 5, height: 300 }),
+        viz({ type: 'table', title: 'Work orders', width: 12, height: 280 }),
+      ]
+    ),
+    page(
+      'Equipment & efficiency',
+      'Downtime, availability and OEE by machine. Losses are concentrated where downtime is high and yield is low.\n\nMark a machine in the trellis, then read its orders in Details-on-demand; small multiples show how the shifts differ.',
+      [
+        viz({ type: 'line', title: 'Downtime by machine over time', x: 'Date', y: 'Downtime Min', colorBy: 'Machine', agg: 'sum', width: 6, height: 300 }),
+        viz({ type: 'scatter', title: 'Downtime vs yield', x: 'Downtime Min', y: 'Yield %', colorBy: 'Machine', width: 6, height: 300 }),
+        viz({ type: 'gauge', title: 'OEE', y: 'OEE %', agg: 'avg', width: 3, height: 280 }),
+        viz({ type: 'bar', title: 'Availability by machine', x: 'Machine', y: 'Availability %', agg: 'avg', width: 4, height: 280 }),
+        viz({ type: 'bullet', title: 'Planned vs actual units by product', x: 'Product', y: 'Actual Units', sizeBy: 'Planned Units', agg: 'sum', width: 5, height: 280 }),
+        viz({ type: 'trellis', title: 'Cycle time by machine, split by shift', x: 'Machine', y: 'Cycle Time Sec', colorBy: 'Shift', agg: 'avg', width: 6, height: 300 }),
+        viz({ type: 'crosstable', title: 'Yield by machine and shift', x: 'Machine', y: 'Yield %', colorBy: 'Shift', agg: 'avg', width: 6, height: 300 }),
+      ]
+    ),
+  ];
+}
+
 function genericAnalysis(ds: Dataset): Page[] {
   const nums = ds.columns.filter((c) => c.type === 'number').map((c) => c.name);
   const dimNames = ds.columns.filter((c) => c.type !== 'number').map((c) => c.name);
@@ -569,6 +703,8 @@ export function analysisFor(ds: Dataset): Page[] {
       return assayAnalysis();
     case 'Brand Share Tracker':
       return marketingAnalysis();
+    case 'Production Line':
+      return productionAnalysis();
     default:
       return genericAnalysis(ds);
   }

@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.8] — 2026-12-03
+
+### Added
+
+- **Manufacturing analytics.** A bundled `Production Line` sample (1,200 work orders over 12 weeks, 6 machines, 3 shifts) carries planned and actual units, defect counts and types, downtime, cycle time, yield, defect rate, efficiency, availability and OEE, with three authored pages — Production performance, Quality and Equipment & efficiency — that use the existing aggregation, bullet, waterfall, Pareto, heat map, box plot, trellis and cross-table renderers plus the Process tab p-chart. `docs/industry-manufacturing.md` records the assumptions and the capability mapping; `test/industry.test.ts` covers the dataset invariants and the authored roles.
+
 ## [2.7.7] — 2026-12-03
 
 ### Added
