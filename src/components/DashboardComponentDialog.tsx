@@ -11,7 +11,7 @@ import {
   validateComponent,
 } from '../lib/dashboard';
 
-const SIDE_TABS: SideTab[] = ['filters', 'data', 'details', 'stats', 'process', 'whatif'];
+const SIDE_TABS: SideTab[] = ['filters', 'data', 'details', 'stats', 'process', 'whatif', 'alerts'];
 const ACTION_KINDS: DashboardAction['kind'][] = [
   'go-to-page',
   'page-step',

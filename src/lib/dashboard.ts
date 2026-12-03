@@ -13,6 +13,7 @@ export const PANEL_LABELS: Record<SideTab, string> = {
   stats: 'Statistics',
   process: 'Process control',
   whatif: 'What-if scenarios',
+  alerts: 'Alerts',
 };
 
 export const COMPONENT_LABELS: Record<PageComponent['type'], string> = {

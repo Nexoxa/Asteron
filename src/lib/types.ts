@@ -110,7 +110,20 @@ export type VizSpec = {
   height?: number; // px
 };
 
-export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif';
+export type AlertOp = 'above' | 'below';
+
+// A threshold rule over the filtered rows. A rule without a measure watches the
+// row count; the aggregate is otherwise applied to the measure column.
+export type AlertRule = {
+  id: string;
+  measure?: string;
+  agg?: Agg;
+  op: AlertOp;
+  threshold: number;
+  enabled?: boolean;
+};
+
+export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif' | 'alerts';
 
 export type DashboardAction =
   | { kind: 'go-to-page'; pageId: string }

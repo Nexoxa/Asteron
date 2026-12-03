@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  AlertRule,
   Bookmark,
   DashboardAction,
   Dataset,
@@ -20,6 +21,7 @@ import {
   substituteParameters,
 } from './lib/dashboard';
 import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount } from './lib/data';
+import { describeAlert, evaluateAlerts } from './lib/alerts';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { useClampPopover } from './lib/useClampPopover';
 import { computeFormula } from './lib/formula';
@@ -32,6 +34,7 @@ import DetailsPanel from './components/DetailsPanel';
 import StatisticsPanel from './components/StatisticsPanel';
 import ProcessPanel from './components/ProcessPanel';
 import ScenarioPanel from './components/ScenarioPanel';
+import AlertsPanel from './components/AlertsPanel';
 import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import ComponentCard from './components/ComponentCard';
@@ -64,7 +67,7 @@ export default function App() {
     dataset: INITIAL_DATASET,
     pages: INITIAL_PAGES,
   });
-  const { dataset, pages, parameters } = doc;
+  const { dataset, pages, parameters, alerts } = doc;
   const [filters, setFilters] = useState<FilterMap>(() => defaultFilters(INITIAL_DATASET));
   const [activePageId, setActivePageId] = useState<string>(() => INITIAL_PAGES[0]?.id ?? '');
   const [marked, setMarked] = useState<Set<number>>(new Set());
@@ -100,13 +103,34 @@ export default function App() {
     window.setTimeout(() => setNotice((n) => (n === msg ? '' : n)), 6000);
   };
 
+  const alertStates = useMemo(() => evaluateAlerts(alerts, filtered), [alerts, filtered]);
+  const triggeredAlerts = alertStates.filter((state) => state.triggered).length;
+  const announcedAlerts = useRef<Record<string, boolean> | null>(null);
+
+  useEffect(() => {
+    const previous = announcedAlerts.current;
+    const next: Record<string, boolean> = {};
+    const started: AlertRule[] = [];
+    for (const state of alertStates) {
+      next[state.rule.id] = state.triggered;
+      // Opening a document records the current state silently; only a rule that
+      // starts to trigger while the analysis is open raises a notification.
+      if (previous && state.triggered && !previous[state.rule.id]) started.push(state.rule);
+    }
+    announcedAlerts.current = next;
+    if (!started.length) return;
+    flash(started.length === 1 ? `Alert triggered: ${describeAlert(started[0])}.` : `${started.length} alerts triggered.`);
+  }, [alertStates]);
+
+  const updateAlerts = (next: AlertRule[]) => commit({ alerts: next }, 'alerts');
+
   useEffect(() => {
     document.title = `Asteron — ${dataset.name}`;
   }, [dataset.name]);
 
   const loadDataset = (ds: Dataset) => {
     const next = analysisFor(ds);
-    reset({ dataset: ds, pages: next, parameters: [] });
+    reset({ dataset: ds, pages: next, parameters: [], alerts: [] });
     setFilters(defaultFilters(ds));
     setActivePageId(next[0]?.id ?? '');
     setMarked(new Set());
@@ -370,7 +394,12 @@ export default function App() {
         return next;
       }),
     };
-    commit({ dataset: nextDataset, pages: nextPages });
+    commit({
+      dataset: nextDataset,
+      pages: nextPages,
+      // Rules that watched the removed column can no longer be evaluated honestly.
+      alerts: alerts.filter((rule) => rule.measure !== name),
+    });
     setFilters((prev) => {
       const next = { ...prev };
       delete next[name];
@@ -434,7 +463,7 @@ export default function App() {
     try {
       const payloadText = JSON.stringify({
         app: 'asteron',
-        version: 6,
+        version: 7,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
@@ -442,6 +471,7 @@ export default function App() {
         filters,
         mapLayer,
         bookmarks,
+        alerts,
       });
       if (window.desktop) {
         const result = await window.desktop.saveAnalysis(payloadText, analysisFileName());
@@ -473,6 +503,7 @@ export default function App() {
         dataset: data.dataset,
         pages: openingPages,
         parameters: normalizeParameters(data.parameters),
+        alerts: Array.isArray(data.alerts) ? data.alerts : [],
       });
       setActivePageId(openingPages[0]?.id ?? '');
       setFilters(data.filters ?? defaultFilters(data.dataset));
@@ -635,6 +666,7 @@ export default function App() {
     ] : []),
     { label: 'Data in analysis', detail: 'Columns, profiles and calculated columns', run: () => { setShowFilters(true); setSideTab('data'); } },
     { label: 'Filters', detail: 'Open the filter panel', run: () => { setShowFilters(true); setSideTab('filters'); } },
+    { label: 'Alerts', detail: 'Threshold rules over the filtered rows', run: () => { setShowFilters(true); setSideTab('alerts'); } },
     { label: 'Details-on-demand', detail: 'Rows for the current marking', run: () => { setShowFilters(true); setSideTab('details'); } },
     { label: 'Undo', detail: 'Ctrl+Z', run: undoDoc },
     { label: 'Redo', detail: 'Ctrl+Shift+Z', run: redoDoc },
@@ -676,6 +708,7 @@ export default function App() {
         { label: 'Details-on-demand', action: () => { setShowFilters(true); setSideTab('details'); } },
         { label: 'Process control', action: () => { setShowFilters(true); setSideTab('process'); } },
         { label: 'What-if scenarios', action: () => { setShowFilters(true); setSideTab('whatif'); } },
+        { label: 'Alerts', action: () => { setShowFilters(true); setSideTab('alerts'); }, hint: `${alerts.length} rule${alerts.length === 1 ? '' : 's'}` },
         { label: showText ? 'Hide text area' : 'Show text area', action: () => setShowText((v) => !v) },
         { label: paramOpen ? 'Hide parameters' : 'Parameters…', action: () => setParamOpen((v) => !v), hint: `${parameters.length} defined` },
         { separator: true },
@@ -759,6 +792,13 @@ export default function App() {
           title="Compare parameter scenarios"
         >
           ⇄ What-if
+        </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'alerts' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('alerts'); }}
+          title="Threshold alerts over the filtered rows"
+        >
+          ⚠ Alerts {triggeredAlerts ? `(${triggeredAlerts})` : ''}
         </button>
         <button className="tbtn" onClick={resetFilters}>⟲ Reset filters</button>
         {marked.size > 0 && (
@@ -908,6 +948,13 @@ export default function App() {
           >
             ⇄
           </button>
+          <button
+            className={`rail-btn ${showFilters && sideTab === 'alerts' ? 'on' : ''}`}
+            title="Alerts"
+            onClick={() => { setShowFilters(true); setSideTab('alerts'); }}
+          >
+            ⚠
+          </button>
           <span className="rail-sep" />
           <button className="rail-btn" title="Bookmarks" onClick={() => setBookmarkOpen((v) => !v)}>◈</button>
         </nav>
@@ -1005,6 +1052,16 @@ export default function App() {
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />
+        ) : sideTab === 'alerts' ? (
+          <AlertsPanel
+            alerts={alerts}
+            states={alertStates}
+            columns={dataset.columns}
+            editing={editing}
+            onAlerts={updateAlerts}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+          />
         ) : (
           <StatisticsPanel
             rows={filtered}
@@ -1062,6 +1119,11 @@ export default function App() {
         <span>{dataset.name}</span>
         <span className="spacer" />
         <span>{filterCount ? `${filterCount} filter${filterCount === 1 ? '' : 's'} applied` : 'no filters applied'}</span>
+        <span>
+          {alerts.length
+            ? `${triggeredAlerts} of ${alerts.length} alert${alerts.length === 1 ? '' : 's'} triggered`
+            : 'no alerts'}
+        </span>
         <span>{bookmarks.length ? `${bookmarks.length} bookmark${bookmarks.length === 1 ? '' : 's'}` : 'no bookmarks'}</span>
         <span title={notice || undefined}>{notice || (canUndo ? 'Undo available' : 'Local analysis engine')}</span>
       </div>

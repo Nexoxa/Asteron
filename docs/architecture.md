@@ -25,7 +25,7 @@ Asteron is a local-first analytical workspace. The browser and Electron builds s
 │      │                                                         │
 │      ├── selectors: applyFilters, aggregation, formulas        │
 │      ├── chart registry: 29 renderers + shared primitives       │
-│      ├── panels: filters / data / details / dialogs            │
+│      ├── panels: filters / data / details / alerts / dialogs   │
 │      └── persistence: .asteron JSON (schema version 5)          │
 └───────────────────────────────────────────────────────────────┘
 ```
@@ -107,17 +107,18 @@ Interaction conventions:
 ```json
 {
   "app": "asteron",
-  "version": 5,
+  "version": 7,
   "savedAt": "2026-11-29T00:00:00.000Z",
   "dataset": { "name": "...", "columns": [], "rows": [] },
   "pages": [],
   "filters": {},
   "mapLayer": null,
-  "bookmarks": []
+  "bookmarks": [],
+  "alerts": []
 }
 ```
 
-There is no hidden state. Opening a document restores the dataset, pages, filters, map layer and bookmarks; bookmarks additionally capture a point-in-time page/filter/marking snapshot. Earlier `.dxp` documents are accepted on open and saved as `.asteron`.
+There is no hidden state. Opening a document restores the dataset, pages, filters, map layer, bookmarks and alerts; bookmarks additionally capture a point-in-time page/filter/marking snapshot. Earlier `.dxp` documents are accepted on open and saved as `.asteron`.
 
 Schema changes must be additive where possible. When a field is removed or semantics change, increment `version` and add a migration in the open path. Do not silently reinterpret old documents.
 

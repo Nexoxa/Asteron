@@ -1,12 +1,17 @@
 import { useReducer, useRef, useState } from 'react';
-import type { Dataset, DocumentParameter, Page } from './types';
+import type { AlertRule, Dataset, DocumentParameter, Page } from './types';
 
-export type DocSnapshot = { dataset: Dataset; pages: Page[]; parameters: DocumentParameter[] };
+export type DocSnapshot = { dataset: Dataset; pages: Page[]; parameters: DocumentParameter[]; alerts: AlertRule[] };
 
-type SnapshotInput = { dataset: Dataset; pages: Page[]; parameters?: DocumentParameter[] };
+type SnapshotInput = { dataset: Dataset; pages: Page[]; parameters?: DocumentParameter[]; alerts?: AlertRule[] };
 
 function withDefaults(snapshot: SnapshotInput): DocSnapshot {
-  return { dataset: snapshot.dataset, pages: snapshot.pages, parameters: snapshot.parameters ?? [] };
+  return {
+    dataset: snapshot.dataset,
+    pages: snapshot.pages,
+    parameters: snapshot.parameters ?? [],
+    alerts: snapshot.alerts ?? [],
+  };
 }
 
 export function useDocHistory(initial: SnapshotInput) {
@@ -28,11 +33,13 @@ export function useDocHistory(initial: SnapshotInput) {
       dataset: patch.dataset ?? prev.dataset,
       pages: patch.pages ?? prev.pages,
       parameters: patch.parameters ?? prev.parameters,
+      alerts: patch.alerts ?? prev.alerts,
     });
     if (
       next.dataset === prev.dataset &&
       next.pages === prev.pages &&
-      next.parameters === prev.parameters
+      next.parameters === prev.parameters &&
+      next.alerts === prev.alerts
     ) {
       return false;
     }

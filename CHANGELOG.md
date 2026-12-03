@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.7] — 2026-12-03
+
+### Added
+
+- **Alerts.** Threshold rules watch an aggregate — sum, average, minimum, maximum, median, distinct count or standard deviation — of a numeric measure, or the row count, over the filtered rows, and trigger when the value passes the threshold. `src/lib/alerts.ts` evaluates them, the Alerts panel edits and monitors them with a live value and status, and a rule that starts to trigger raises an in-app notification. Rules are document content: they travel with undo, bookmarks and saved analyses (`alerts` in the `.asteron` document, schema version 7), and a rule that watched a removed calculated column is dropped with it. Webhook, email and chat delivery are documented as integration-backed capabilities that need a connected service. See `docs/adr/0003-alerts.md`; `test/alerts.test.ts` covers the evaluation.
+- **A fitted trend now follows Log X and Log Y.** A linear or quadratic fit on a log axis is computed on the transformed values, so the curve lands where the points are plotted; the exponential model is not offered on a log Y axis, where it is undefined, and the dialog resets it to linear.
+
+### Changed
+
+- Reference bands render from one ordered, clipped rectangle, and bar whiskers share one component; the value axis now also covers the error extents, so a whisker tip is no longer cut at the plot edge.
+
 ## [2.7.6] — 2026-12-03
 
 ### Added
