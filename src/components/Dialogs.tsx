@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Column, Dataset, ReferenceBand, ReferenceLine, ReferenceMarker, VizSpec, VizType, Agg } from '../lib/types';
+import type { Column, Dataset, ErrorBars, FitKind, ReferenceBand, ReferenceLine, ReferenceMarker, VizSpec, VizType, Agg } from '../lib/types';
 import { parseDrillPath } from '../lib/drill';
 import { JOIN_LABELS, joinDatasets, type JoinType } from '../lib/join';
 import { VIZ_CATALOG } from '../charts/registry';
@@ -638,6 +638,15 @@ export function VizDialog({
                   <label><input type="checkbox" checked={!!draft.bins} onChange={(e) => set({ bins: e.target.checked ? 12 : undefined })} /> Bin numeric X</label>
                 )}
                 <label><input type="checkbox" checked={!!draft.showLabels} onChange={(e) => set({ showLabels: e.target.checked })} /> Value labels</label>
+                <label>
+                  Error bars
+                  <select value={draft.errorBars ?? ''} onChange={(e) => set({ errorBars: (e.target.value || undefined) as ErrorBars | undefined })} disabled={!!draft.stacked || draft.agg !== 'avg'} title="Spread of the rows behind each bar; needs average aggregation">
+                    <option value="">None</option>
+                    <option value="se">Standard error</option>
+                    <option value="sd">Standard deviation</option>
+                    <option value="ci">95% confidence</option>
+                  </select>
+                </label>
               </>
             )}
             {draft.type === 'map' && (
@@ -674,7 +683,17 @@ export function VizDialog({
               <>
                 <label><input type="checkbox" checked={!!draft.logX} onChange={(e) => set({ logX: e.target.checked })} /> Log X</label>
                 <label><input type="checkbox" checked={!!draft.logY} onChange={(e) => set({ logY: e.target.checked })} /> Log Y</label>
-                <label><input type="checkbox" checked={!!draft.trend} onChange={(e) => set({ trend: e.target.checked })} /> Trend line</label>
+                <label><input type="checkbox" checked={!!draft.trend} onChange={(e) => set({ trend: e.target.checked })} /> Fit line</label>
+                {draft.trend && (
+                  <label>
+                    Fit
+                    <select value={draft.fit ?? 'linear'} onChange={(e) => set({ fit: e.target.value as FitKind })}>
+                      <option value="linear">Linear</option>
+                      <option value="quadratic">Quadratic</option>
+                      <option value="exponential">Exponential</option>
+                    </select>
+                  </label>
+                )}
               </>
             )}
           </div>
@@ -764,7 +783,7 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="modal-body">
-          <h3>Asteron 2.7.5</h3>
+          <h3>Asteron 2.7.6</h3>
           <p>Asteron is an open-source, local-first visual analytics workspace: pages with authored text, a global filter panel, cross-visual marking, drill-down hierarchies with breadcrumbs, drill-through into the details table, a raw data table, missing-data and date-cadence profiling, calculated columns, keyed joins with reference tables, process control charts (I-MR, X-bar/R and attribute p/c/u) with phase limits and capability indices, what-if scenario comparison, bookmarks, document undo/redo, Find, editing and viewing modes, twenty-nine chart types driven by a shared in-memory aggregation engine, and keyboard-operable marks that mirror click-to-mark in every visualization. Dashboard pages can also carry images, hyperlinks and action buttons that open a page, step between pages, open a side panel, clear the marking, reset the filters or set a document parameter, and authored text can reference those parameters as {'{{name}}'}.</p>
           <p>Data can be loaded from CSV/TSV/JSON files, pasted text, HTTP endpoints, or one of the four bundled synthetic datasets. Everything runs locally on this device, and an analysis (data, pages, filters, map layer) can be saved to and reopened from a portable <code>.asteron</code> document. Earlier <code>.dxp</code> documents open through File → Open for migration; saving always writes an <code>.asteron</code> file. Only <code>.asteron</code> is registered for double-click, so ordinary JSON files are never hijacked.</p>
           <p>Map visuals use bundled US-state and world-country boundaries, simplified from Natural Earth (public domain) and PublicaMundi's US states dataset, and loaded from local <code>/geo</code> assets — no tile server or API key. Maps switch between marker, heat and choropleth layers over the bundled basemaps or a custom GeoJSON layer, and zoom with the wheel and pan by dragging. The Statistics panel also fits probability distributions and compares the marked and unmarked distributions.</p>

@@ -13,6 +13,14 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.7.6] — 2026-12-03
+
+### Added
+
+- **Fitted curves and a fit annotation.** The scatter and bubble fit line can now be linear, quadratic or exponential. The fitted path is clipped to the plot and the chart annotates the fit type, R² and row count next to it. Fitting lives in `src/lib/fit.ts` and is covered by `test/fit.test.ts`.
+- **Error bars on bar charts.** Non-stacked bars can show standard error, standard deviation or 95% confidence whiskers when the aggregation is average, so the bar is the mean the whisker describes. Widths come from `src/lib/variation.ts` and are covered by `test/fit.test.ts`. The option is disabled for stacked bars and non-average aggregations.
+- ADR 0002 now covers how analytical overlays (reference marks, fitted curves, error bars) are carried by the visualization spec.
+
 ## [2.7.5] — 2026-12-03
 
 ### Added

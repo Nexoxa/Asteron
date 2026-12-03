@@ -20,6 +20,9 @@ export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: Jo
 
 export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct' | 'stdev' | 'var';
 
+export type FitKind = 'linear' | 'quadratic' | 'exponential';
+export type ErrorBars = 'se' | 'sd' | 'ci';
+
 export type VizType =
   | 'scatter'
   | 'scatter3d'
@@ -96,6 +99,8 @@ export type VizSpec = {
   logX?: boolean;
   logY?: boolean;
   trend?: boolean;
+  fit?: FitKind;
+  errorBars?: ErrorBars;
   bins?: number;
   showLabels?: boolean;
   mapMode?: 'markers' | 'heat' | 'choropleth';

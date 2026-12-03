@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ChartProps } from '../lib/types';
 import { extent, fmt, linTicks, logTicks } from '../lib/scale';
+import { fitPoints } from '../lib/fit';
 import { colorMap, continuousRamp, CONTINUOUS_COLORS } from '../lib/colors';
 import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 import ReferenceMarks from './ReferenceMarks';
@@ -113,6 +114,11 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
           onMark(ids, additive(e));
         }}
       >
+        <defs>
+          <clipPath id={`fit-${spec.id}`}>
+            <rect x={margins.l} y={margins.t} width={pw} height={ph} />
+          </clipPath>
+        </defs>
         <rect x={margins.l} y={margins.t} width={pw} height={ph} fill="#fcfcfd" stroke="#e1e4e9" />
         {xTicks.map((t) => (
           <line key={`gx${t}`} x1={X(t)} x2={X(t)} y1={margins.t} y2={margins.t + ph} stroke="#eceef2" />
@@ -175,32 +181,25 @@ export default function Scatter({ rows, columns, spec, marked, onMark, width, he
           );
         })}
 
-        {spec.trend && valid.length > 2 && (
-          (() => {
-            const n = valid.length;
-            const sx = valid.reduce((a, d) => a + d.x, 0);
-            const sy = valid.reduce((a, d) => a + d.y, 0);
-            const sxx = valid.reduce((a, d) => a + d.x * d.x, 0);
-            const sxy = valid.reduce((a, d) => a + d.x * d.y, 0);
-            const denom = n * sxx - sx * sx;
-            const slope = denom === 0 ? 0 : (n * sxy - sx * sy) / denom;
-            const intercept = (sy - slope * sx) / n;
-            const xx0 = Math.min(...valid.map((d) => d.x));
-            const xx1 = Math.max(...valid.map((d) => d.x));
-            return (
-              <line
-                x1={X(xx0)}
-                y1={Y(slope * xx0 + intercept)}
-                x2={X(xx1)}
-                y2={Y(slope * xx1 + intercept)}
-                stroke="#1c2430"
-                strokeWidth={1.4}
-                strokeDasharray="6 3"
-                opacity={0.65}
-              />
-            );
-          })()
-        )}
+        {spec.trend && (() => {
+          const fit = fitPoints(valid.map((d) => ({ x: d.x, y: d.y })), spec.fit ?? 'linear');
+          if (!fit) return null;
+          const xx0 = Math.min(...valid.map((d) => d.x));
+          const xx1 = Math.max(...valid.map((d) => d.x));
+          const samples = Array.from({ length: 60 }, (_, i) => xx0 + ((xx1 - xx0) * i) / 59);
+          const d = samples
+            .map((x, i) => `${i === 0 ? 'M' : 'L'}${X(x).toFixed(1)},${Y(fit.predict(x)).toFixed(1)}`)
+            .join(' ');
+          const kindLabel = fit.kind === 'quadratic' ? 'Quadratic' : fit.kind === 'exponential' ? 'Exponential' : 'Linear';
+          return (
+            <g pointerEvents="none">
+              <path d={d} fill="none" stroke="#1c2430" strokeWidth={1.6} strokeDasharray="6 3" opacity={0.7} clipPath={`url(#fit-${spec.id})`} />
+              <text x={margins.l + pw - 6} y={margins.t + 12} textAnchor="end" fontSize={9.5} fontWeight={600} fill="#1c2430" stroke="#ffffff" strokeWidth={3} paintOrder="stroke">
+                {`${kindLabel} fit · R² ${fit.r2.toFixed(2)} · n ${fit.n.toLocaleString()}`}
+              </text>
+            </g>
+          );
+        })()}
 
         {brush && (
           <rect

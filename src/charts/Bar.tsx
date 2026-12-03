@@ -3,6 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { pivot, histogram } from '../lib/agg';
 import { fmt, linTicks, niceMax, safeMax } from '../lib/scale';
 import { colorMap } from '../lib/colors';
+import { variation } from '../lib/variation';
 import { ChartWrap, Hint, Legend, markProps } from './primitives';
 
 export default function Bar({ rows, columns, spec, marked, onMark, width, height }: ChartProps) {
@@ -38,6 +39,26 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
 
   const seriesColors = useMemo(() => (colorName ? colorMap(model?.series ?? []) : {}), [colorName, model]);
   const fillFor = (s: string) => (colorName ? seriesColors[s] ?? '#2ba3ae' : '#2ba3ae');
+
+  // Whiskers describe the mean, so they only apply when the bar itself is a mean.
+  const errorKind = agg === 'avg' ? spec.errorBars : undefined;
+  const errorValues = useMemo(() => {
+    if (!errorKind || !xName || !valueName || binned) return null;
+    const groups = new Map<string, number[]>();
+    for (const row of rows) {
+      const value = Number(row[valueName]);
+      if (!Number.isFinite(value)) continue;
+      const key = `${String(row[xName])}\u0000${colorName ? String(row[colorName]) : ''}`;
+      const list = groups.get(key) ?? [];
+      list.push(value);
+      groups.set(key, list);
+    }
+    return groups;
+  }, [rows, xName, valueName, colorName, errorKind, binned]);
+  const errorAt = (rowKey: string, series: string) => {
+    if (!errorKind || !errorValues) return null;
+    return variation(errorValues.get(`${rowKey}\u0000${series}`) ?? [], errorKind);
+  };
 
   if (!xName || (!valueName && agg !== 'count')) return <Hint text="Choose a category (X) and a measure (Y)." />;
   if (!model) return <Hint text="Nothing to plot." />;
@@ -112,12 +133,43 @@ export default function Bar({ rows, columns, spec, marked, onMark, width, height
                 }
                 const len = scale(v);
                 const offset = si * barThickness;
-                return horizontal ? (
-                  <rect key={s} x={margins.l} y={center - (model.series.length * barThickness) / 2 + offset} width={Math.max(0, len)} height={Math.max(1, barThickness - 1.5)}
-                    fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
-                ) : (
-                  <rect key={s} x={margins.l + band * ri + (band - barThickness * model.series.length) / 2 + offset} y={margins.t + ph - len}
-                    width={Math.max(1, barThickness - 1.5)} height={Math.max(0, len)} fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
+                const err = errorAt(rowKey, s);
+                const thickness = Math.max(1, barThickness - 1.5);
+                const hi = err ? v + err : 0;
+                const lo = Math.max(0, err ? v - err : 0);
+                if (horizontal) {
+                  const cy = center - (model.series.length * barThickness) / 2 + offset + thickness / 2;
+                  const xLo = margins.l + Math.max(0, scale(lo));
+                  const xHi = margins.l + Math.min(pw, scale(hi));
+                  return (
+                    <g key={s}>
+                      <rect x={margins.l} y={center - (model.series.length * barThickness) / 2 + offset} width={Math.max(0, len)} height={thickness}
+                        fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
+                      {err !== null && (
+                        <g stroke="#1c2430" strokeWidth={1.1} pointerEvents="none">
+                          <line x1={xLo} x2={xHi} y1={cy} y2={cy} />
+                          <line x1={xLo} x2={xLo} y1={cy - 3.5} y2={cy + 3.5} />
+                          <line x1={xHi} x2={xHi} y1={cy - 3.5} y2={cy + 3.5} />
+                        </g>
+                      )}
+                    </g>
+                  );
+                }
+                const cx = margins.l + band * ri + (band - barThickness * model.series.length) / 2 + offset + thickness / 2;
+                const yHi = margins.t + Math.max(0, ph - scale(hi));
+                const yLo = margins.t + Math.min(ph, ph - scale(lo));
+                return (
+                  <g key={s}>
+                    <rect x={margins.l + band * ri + (band - barThickness * model.series.length) / 2 + offset} y={margins.t + ph - len}
+                      width={thickness} height={Math.max(0, len)} fill={fillFor(s)} opacity={isMarkedRow ? 1 : 0.86} />
+                    {err !== null && (
+                      <g stroke="#1c2430" strokeWidth={1.1} pointerEvents="none">
+                        <line x1={cx} x2={cx} y1={yHi} y2={yLo} />
+                        <line x1={cx - 3.5} x2={cx + 3.5} y1={yHi} y2={yHi} />
+                        <line x1={cx - 3.5} x2={cx + 3.5} y1={yLo} y2={yLo} />
+                      </g>
+                    )}
+                  </g>
                 );
               })}
               {spec.showLabels && !stacked && model.rows.length <= 40 &&
