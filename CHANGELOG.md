@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.14.2] — 2026-12-05
+
+### Fixed
+
+- **Save analysis keeps its name.** The download is named from the dataset (`127-0-0-1.asteron`), not a random `.tmp` — the anchor is attached to the page so Chromium honours `download`. The name rule lives in `analysisFileName` and is unit-tested.
+
 ## [2.14.1] — 2026-12-05
 
 ### Added

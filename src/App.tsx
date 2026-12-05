@@ -46,7 +46,7 @@ import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './componen
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
-import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
+import { analysisFileName as savedAnalysisFileName, analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
 import { analysisSteps, createSchedule, describeSchedule, readSchedule, recordAnalysisRun, runAnalysis, scheduleDue, type AnalysisSchedule } from './lib/automation';
 
 const INITIAL_DATASET = buildDataset('retail');
@@ -594,7 +594,7 @@ export default function App() {
     flash(`Column "${name}" · ${column?.type ?? 'column'}${column?.calculated ? ' · calculated' : ''}.`);
   };
 
-  const analysisFileName = () => `${dataset.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'analysis'}.asteron`;
+  const analysisFileName = () => savedAnalysisFileName(dataset.name);
 
   const exportCSV = async () => {
     const csv = toCSV(dataset.columns, filtered);
@@ -640,7 +640,11 @@ export default function App() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = analysisFileName();
+      // Chromium ignores the download name unless the anchor is in the document.
+      a.style.display = 'none';
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       flash(`Saved ${pages.length} pages and ${dataset.rows.length.toLocaleString()} rows as a download.`);
     } catch (e: any) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
+import { analysisFileName, analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
 import { readUrlSource } from '../src/lib/refresh';
 import type { Column, Row } from '../src/lib/types';
 
@@ -55,6 +55,12 @@ describe('saved reports', () => {
     const payload = JSON.parse(JSON.stringify({ app: 'asteron', version: 8, reports: [report], urlSource: source }));
     expect(readReports(payload.reports)).toEqual([report]);
     expect(readUrlSource(payload.urlSource)).toEqual(source);
+  });
+
+  it('keeps a stable downloaded analysis name', () => {
+    expect(analysisFileName('127.0.0.1')).toBe('127-0-0-1.asteron');
+    expect(analysisFileName('Retail Sales')).toBe('retail-sales.asteron');
+    expect(analysisFileName('  ---  ')).toBe('analysis.asteron');
   });
 
   it('opens a saved analysis from an analysis link', () => {

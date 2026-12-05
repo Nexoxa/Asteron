@@ -50,6 +50,11 @@ export function reportCsv(columns: Column[], rows: Row[]): string {
   ].join('\n');
 }
 
+/** The download name for a saved analysis, derived from the dataset name. */
+export function analysisFileName(datasetName: string): string {
+  return `${datasetName.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '') || 'analysis'}.asteron`;
+}
+
 /**
  * A link that opens a saved analysis: `?analysis=<url>`, used for reproducible
  * save-and-reopen checks and for sharing a document from a URL.
