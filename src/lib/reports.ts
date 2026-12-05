@@ -50,6 +50,21 @@ export function reportCsv(columns: Column[], rows: Row[]): string {
   ].join('\n');
 }
 
+/** Reads saved reports from a document payload, ignoring entries that are not reports. */
+export function readReports(value: unknown): SavedReport[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (entry: any) =>
+      entry &&
+      typeof entry.id === 'string' &&
+      typeof entry.name === 'string' &&
+      typeof entry.pageId === 'string' &&
+      typeof entry.intervalMinutes === 'number' &&
+      typeof entry.lastRun === 'number' &&
+      Array.isArray(entry.runs),
+  );
+}
+
 export function describeRun(report: SavedReport): string {
   const last = report.runs[0];
   const interval = report.intervalMinutes ? `every ${report.intervalMinutes} min` : 'manual';

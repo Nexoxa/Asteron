@@ -44,6 +44,17 @@ export function applyPreparation(
   return applyTransformOps(cleaned, transforms, tables).dataset;
 }
 
+/** Reads a URL source from a document payload; older documents have none. */
+export function readUrlSource(value: unknown): UrlSource | null {
+  const source = value as any;
+  if (!source || typeof source.url !== 'string' || !source.url.trim()) return null;
+  return {
+    url: source.url,
+    intervalMinutes: typeof source.intervalMinutes === 'number' ? source.intervalMinutes : 0,
+    lastRefresh: typeof source.lastRefresh === 'number' ? source.lastRefresh : 0,
+  };
+}
+
 export function isDue(source: UrlSource, now = Date.now()): boolean {
   if (!source.intervalMinutes) return false;
   return now - source.lastRefresh >= source.intervalMinutes * 60_000;

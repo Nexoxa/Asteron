@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createReport, describeRun, dueReport, recordRun, reportCsv } from '../src/lib/reports';
+import { createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
+import { readUrlSource } from '../src/lib/refresh';
 import type { Column, Row } from '../src/lib/types';
 
 const columns: Column[] = [
@@ -46,6 +47,27 @@ describe('saved reports', () => {
       { Region: 'East', Notes: null },
     ];
     expect(reportCsv(columns, rows)).toBe('Region,Notes\nWest,"say ""hi"", twice"\nEast,');
+  });
+
+  it('survives a document JSON round-trip with reports and URL sources', () => {
+    const report = recordRun(createReport('Weekly', 'page-1', 500), { rows: 950, outcome: 'ok', at: 2_000 });
+    const source = { url: 'http://127.0.0.1:5280/orders.csv', intervalMinutes: 5, lastRefresh: 1_000 };
+    const payload = JSON.parse(JSON.stringify({ app: 'asteron', version: 8, reports: [report], urlSource: source }));
+    expect(readReports(payload.reports)).toEqual([report]);
+    expect(readUrlSource(payload.urlSource)).toEqual(source);
+  });
+
+  it('ignores malformed saved reports and URL sources', () => {
+    expect(readReports(undefined)).toEqual([]);
+    expect(readReports([{ id: 1 }, { id: 'a', name: 'b', pageId: 'c', intervalMinutes: 1, lastRun: 1, runs: [] }]))
+      .toEqual([{ id: 'a', name: 'b', pageId: 'c', intervalMinutes: 1, lastRun: 1, runs: [] }]);
+    expect(readUrlSource(null)).toBeNull();
+    expect(readUrlSource({ url: '   ' })).toBeNull();
+    expect(readUrlSource({ url: 'https://api.example.com/x.csv' })).toEqual({
+      url: 'https://api.example.com/x.csv',
+      intervalMinutes: 0,
+      lastRefresh: 0,
+    });
   });
 
   it('describes the last run or the empty schedule', () => {

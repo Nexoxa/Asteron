@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.13.0] — 2026-12-05
+
+### Added
+
+- **Saved reports and URL sources persist.** The `.asteron` document (version 8) now stores saved reports (name, page, interval, run history) and the URL source, so a reopened analysis keeps its recurring reports and can refresh its endpoint again. Older documents open with no reports and no URL source.
+
 ## [2.12.0] — 2026-12-05
 
 ### Added

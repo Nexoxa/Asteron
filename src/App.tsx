@@ -45,8 +45,8 @@ import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
-import { applyPreparation, fetchSource, isDue, refreshSummary, type UrlSource } from './lib/refresh';
-import { createReport, describeRun, dueReport, recordRun, reportCsv, type SavedReport } from './lib/reports';
+import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
+import { createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -582,7 +582,7 @@ export default function App() {
     try {
       const payloadText = JSON.stringify({
         app: 'asteron',
-        version: 7,
+        version: 8,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
@@ -592,6 +592,8 @@ export default function App() {
         bookmarks,
         alerts,
         tables: doc.tables,
+        reports,
+        urlSource,
       });
       if (window.desktop) {
         const result = await window.desktop.saveAnalysis(payloadText, analysisFileName());
@@ -636,6 +638,10 @@ export default function App() {
       setMarked(new Set());
       setSideTab('filters');
       setDrills({});
+      const openingReports = readReports(data.reports);
+      setReports(openingReports);
+      setActiveReportId(openingReports[0]?.id ?? null);
+      setUrlSource(readUrlSource(data.urlSource));
       const legacy = !!source && /\.(dxp|dxp\.json)$/i.test(source);
       flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Earlier .dxp document: saving writes an Asteron .asteron file.' : ''}`);
     } catch (e: any) {
