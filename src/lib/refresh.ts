@@ -1,0 +1,62 @@
+import { applyCleanOps } from './clean';
+import { parseCSV, parseJSONRecords } from './csv';
+import { applyTransformOps } from './transform';
+import type { CleanOp, Dataset, TransformOp } from './types';
+
+/**
+ * A dataset loaded from an HTTP endpoint, its refresh interval (0 = manual
+ * only) and when it last refreshed. Refreshing fetches the endpoint again and
+ * re-applies the recorded preparation steps, so the analysis keeps its shape.
+ */
+export type UrlSource = {
+  url: string;
+  intervalMinutes: number;
+  lastRefresh: number;
+};
+
+export function parseSourceText(text: string, name: string): Dataset {
+  const trimmed = text.trim();
+  return trimmed.startsWith('[') || trimmed.startsWith('{')
+    ? parseJSONRecords(trimmed, name)
+    : parseCSV(text, name);
+}
+
+export async function fetchSource(source: UrlSource): Promise<Dataset> {
+  const res = await fetch(source.url);
+  if (!res.ok) throw new Error(`The endpoint returned HTTP ${res.status}.`);
+  let label = source.url;
+  try {
+    label = new URL(source.url).hostname;
+  } catch {
+    /* keep the raw url */
+  }
+  return parseSourceText(await res.text(), label);
+}
+
+/** Re-applies cleansing and transform steps recorded on the loaded analysis. */
+export function applyPreparation(
+  dataset: Dataset,
+  tables: Dataset[] = [],
+  cleansing: CleanOp[] = dataset.cleansing ?? [],
+  transforms: TransformOp[] = dataset.transforms ?? [],
+): Dataset {
+  const cleaned = applyCleanOps(dataset, cleansing).dataset;
+  return applyTransformOps(cleaned, transforms, tables).dataset;
+}
+
+export function isDue(source: UrlSource, now = Date.now()): boolean {
+  if (!source.intervalMinutes) return false;
+  return now - source.lastRefresh >= source.intervalMinutes * 60_000;
+}
+
+export function refreshSummary(source: UrlSource): string {
+  let host = source.url;
+  try {
+    host = new URL(source.url).hostname || source.url;
+  } catch {
+    /* keep the raw url */
+  }
+  return source.intervalMinutes
+    ? `${host} · every ${source.intervalMinutes} min`
+    : `${host} · manual refresh`;
+}

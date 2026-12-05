@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.11.0] — 2026-12-05
+
+### Added
+
+- **URL source automation.** A dataset loaded from an endpoint is remembered as a URL source; the status bar shows it with a refresh interval (manual only, or every 1/5/15/30 min) and a **Refresh now** button. A due refresh fetches the endpoint again and re-applies the recorded cleansing and transform steps, then reports the rows and steps re-applied (or the HTTP failure). Prefer an explicit action: with an interval set, the app also checks every 15 s.
+
 ## [2.10.1] — 2026-12-03
 
 ### Added

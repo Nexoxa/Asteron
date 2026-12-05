@@ -45,6 +45,7 @@ import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
+import { applyPreparation, fetchSource, isDue, refreshSummary, type UrlSource } from './lib/refresh';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -133,7 +134,10 @@ export default function App() {
     document.title = `Asteron — ${dataset.name}`;
   }, [dataset.name]);
 
+  const [urlSource, setUrlSource] = useState<UrlSource | null>(null);
+
   const loadDataset = (ds: Dataset) => {
+    setUrlSource(null);
     const next = analysisFor(ds);
     reset({ dataset: ds, pages: next, parameters: [], alerts: [] });
     setFilters(defaultFilters(ds));
@@ -192,6 +196,31 @@ export default function App() {
     setDialog(null);
     flash(`Transformed · ${transformed.rows.length.toLocaleString()} rows · ${steps} step${steps === 1 ? '' : 's'} recorded in lineage`);
   };
+
+  const refreshNow = async () => {
+    if (!urlSource) return;
+    try {
+      const fresh = await fetchSource(urlSource);
+      const prepared = applyPreparation(fresh, doc.tables, dataset.cleansing, dataset.transforms);
+      commit({ dataset: prepared });
+      setUrlSource({ ...urlSource, lastRefresh: Date.now() });
+      const steps = (prepared.cleansing?.length ?? 0) + (prepared.transforms?.length ?? 0);
+      flash(`Refreshed · ${prepared.rows.length.toLocaleString()} rows · ${steps} preparation step${steps === 1 ? '' : 's'} re-applied`);
+    } catch (e: any) {
+      flash(`Refresh failed · ${e?.message ?? 'request failed'}`);
+    }
+  };
+
+  const latestRefresh = useRef(refreshNow);
+  latestRefresh.current = refreshNow;
+
+  useEffect(() => {
+    if (!urlSource?.intervalMinutes) return;
+    const timer = window.setInterval(() => {
+      if (isDue(urlSource)) void latestRefresh.current();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [urlSource]);
 
   const mark = (ids: number[], additive: boolean) => {
     setMarked((prev) => {
@@ -1198,6 +1227,21 @@ export default function App() {
       </div>
 
       <div className="statusbar">
+        {urlSource && (
+          <span className="status-refresh">
+            <span>{refreshSummary(urlSource)}</span>
+            <select
+              value={urlSource.intervalMinutes}
+              onChange={(e) => setUrlSource({ ...urlSource, intervalMinutes: Number(e.target.value) })}
+              aria-label="Refresh interval"
+            >
+              {[0, 1, 5, 15, 30].map((minutes) => (
+                <option key={minutes} value={minutes}>{minutes ? `every ${minutes} min` : 'manual only'}</option>
+              ))}
+            </select>
+            <button className="tbtn" onClick={refreshNow} title="Fetch the URL again and re-apply the preparation steps">Refresh now</button>
+          </span>
+        )}
         <span>{filtered.length.toLocaleString()} of {dataset.rows.length.toLocaleString()} rows</span>
         <span>{marked.size.toLocaleString()} marked</span>
         <span>{dataset.columns.length} columns{calculatedCount ? ` · ${calculatedCount} calculated` : ''}</span>
@@ -1226,7 +1270,13 @@ export default function App() {
       )}
       {dialog?.kind === 'data' && (
         <DataSourceDialog
-          onLoad={(ds) => (dialog.reference ? addReferenceTable(ds) : loadDataset(ds))}
+          onLoad={(ds, sourceUrl) => {
+            if (dialog.reference) addReferenceTable(ds);
+            else loadDataset(ds);
+            if (!dialog.reference && sourceUrl) {
+              setUrlSource({ url: sourceUrl, intervalMinutes: 0, lastRefresh: Date.now() });
+            }
+          }}
           onClose={() => setDialog(null)}
         />
       )}
