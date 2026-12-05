@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
+import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
 import { readUrlSource } from '../src/lib/refresh';
 import type { Column, Row } from '../src/lib/types';
 
@@ -55,6 +55,14 @@ describe('saved reports', () => {
     const payload = JSON.parse(JSON.stringify({ app: 'asteron', version: 8, reports: [report], urlSource: source }));
     expect(readReports(payload.reports)).toEqual([report]);
     expect(readUrlSource(payload.urlSource)).toEqual(source);
+  });
+
+  it('opens a saved analysis from an analysis link', () => {
+    expect(analysisLink('?page=2')).toBeNull();
+    expect(analysisLink('?analysis=%20%20')).toBeNull();
+    expect(analysisLink('?analysis=http://127.0.0.1:5280/saved.asteron')).toBe(
+      'http://127.0.0.1:5280/saved.asteron',
+    );
   });
 
   it('ignores malformed saved reports and URL sources', () => {

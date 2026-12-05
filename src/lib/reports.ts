@@ -50,6 +50,15 @@ export function reportCsv(columns: Column[], rows: Row[]): string {
   ].join('\n');
 }
 
+/**
+ * A link that opens a saved analysis: `?analysis=<url>`, used for reproducible
+ * save-and-reopen checks and for sharing a document from a URL.
+ */
+export function analysisLink(search: string): string | null {
+  const link = new URLSearchParams(search).get('analysis');
+  return link && link.trim() ? link.trim() : null;
+}
+
 /** Reads saved reports from a document payload, ignoring entries that are not reports. */
 export function readReports(value: unknown): SavedReport[] {
   if (!Array.isArray(value)) return [];

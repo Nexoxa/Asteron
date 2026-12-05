@@ -46,7 +46,7 @@ import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './componen
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
-import { createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
+import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -217,6 +217,22 @@ export default function App() {
 
   const latestRefresh = useRef(refreshNow);
   latestRefresh.current = refreshNow;
+
+  // `?analysis=<url>` opens a saved analysis from a link, so saving and
+  // reopening (including saved reports and the URL source) can be replayed.
+  useEffect(() => {
+    const link = analysisLink(window.location.search);
+    if (!link) return;
+    fetch(link)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((text) => applyAnalysisText(text, link))
+      .catch((e: any) => flash(`Could not open the linked analysis: ${e?.message ?? 'request failed'}.`));
+    // Runs once: the link addresses one document.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeReport = reports.find((report) => report.id === activeReportId) ?? null;
 
