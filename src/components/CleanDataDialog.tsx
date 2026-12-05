@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { applyCleanOps, CLEAN_LABELS } from '../lib/clean';
 import type { CleanOp, ColType, Dataset } from '../lib/types';
+import { PrepFooter, PrepPreview, PrepShell, PrepSteps } from './PreparationShell';
 
 type Props = {
   dataset: Dataset;
@@ -68,13 +69,21 @@ export default function CleanDataDialog({ dataset, onApply, onClose }: Props) {
   const step = pending();
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal calc-modal">
-        <div className="modal-head">
-          <span>Clean data</span>
-          <button className="icon-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">
+    <PrepShell
+      title="Clean data"
+      onClose={onClose}
+      footer={
+        <PrepFooter
+          note="The steps run on the full table and are recorded in the lineage panel."
+          steps={steps.length}
+          onCancel={onClose}
+          onApply={() => {
+            const cleaned = applyCleanOps(dataset, steps);
+            onApply({ ...cleaned.dataset, name: dataset.name });
+          }}
+        />
+      }
+    >
           <div className="field-grid">
             <label className="field">
               <span>Step</span>
@@ -182,66 +191,25 @@ export default function CleanDataDialog({ dataset, onApply, onClose }: Props) {
             </span>
           </div>
 
-          <div className="clean-steps">
-            {steps.length === 0 ? (
-              <span className="muted">No steps yet. Steps run in order and are recorded in the table lineage.</span>
-            ) : (
-              <ol>
-                {steps.map((entry, index) => (
-                  <li key={index}>
-                    <span>{CLEAN_LABELS[entry.op]}</span>
-                    <button className="icon-btn" onClick={() => setSteps(steps.filter((_, at) => at !== index))}>✕</button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          <PrepSteps
+            labels={CLEAN_LABELS}
+            steps={steps}
+            onRemove={(index) => setSteps(steps.filter((_, at) => at !== index))}
+            empty="No steps yet. Steps run in order and are recorded in the table lineage."
+          />
 
-          <div className="calc-preview">
-            <div className="calc-preview-head">
-              <span>Preview</span>
-              <span>
-                {current.dataset.rows.length.toLocaleString()} → {(next?.dataset ?? current.dataset).rows.length.toLocaleString()} rows ·{' '}
-                {(next?.dataset ?? current.dataset).columns.length} columns · first rows
-              </span>
-            </div>
-            <table className="calc-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  {previewColumns.map((entry) => <th key={entry.name}>{entry.name}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {preview.map((row, index) => (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    {previewColumns.map((entry) => <td key={entry.name}>{String(row[entry.name] ?? '')}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PrepPreview
+            numbered
+            caption={`${current.dataset.rows.length.toLocaleString()} → ${(next?.dataset ?? current.dataset).rows.length.toLocaleString()} rows · ${
+              (next?.dataset ?? current.dataset).columns.length
+            } columns · first rows`}
+            columns={previewColumns}
+            rows={preview}
+          />
 
           {op === 'drop-rows' && (
             <span className="muted">Removes rows whose value is in the list, for example a status you do not want.</span>
           )}
-        </div>
-        <div className="modal-foot">
-          <span className="muted">The steps run on the full table and are recorded in the lineage panel.</span>
-          <button className="tbtn" onClick={onClose}>Cancel</button>
-          <button
-            className="tbtn primary"
-            disabled={!steps.length}
-            onClick={() => {
-              const cleaned = applyCleanOps(dataset, steps);
-              onApply({ ...cleaned.dataset, name: dataset.name });
-            }}
-          >
-            Apply {steps.length} step{steps.length === 1 ? '' : 's'}
-          </button>
-        </div>
-      </div>
-    </div>
+    </PrepShell>
   );
 }

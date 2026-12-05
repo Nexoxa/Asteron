@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { applyTransformOps, AGGREGATIONS, TRANSFORM_LABELS } from '../lib/transform';
 import type { Agg, Dataset, TransformOp } from '../lib/types';
+import { PrepFooter, PrepPreview, PrepShell, PrepSteps } from './PreparationShell';
 
 type Props = {
   dataset: Dataset;
@@ -101,13 +102,18 @@ export default function TransformDataDialog({ dataset, tables, onApply, onClose 
   );
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal calc-modal">
-        <div className="modal-head">
-          <span>Transform data</span>
-          <button className="icon-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">
+    <PrepShell
+      title="Transform data"
+      onClose={onClose}
+      footer={
+        <PrepFooter
+          note="Steps run on the full table, never edit the source, and are recorded in the lineage panel."
+          steps={steps.length}
+          onCancel={onClose}
+          onApply={() => onApply(applyTransformOps(dataset, steps, tables).dataset)}
+        />
+      }
+    >
           <div className="field-grid">
             {field('Step', select(op, (next) => { setOp(next as TransformOp['op']); setFormula(next === 'string' ? 'upper' : 'round'); }, OPS))}
             {op !== 'combine' && op !== 'group' && op !== 'pivot' && op !== 'unpivot' &&
@@ -206,46 +212,18 @@ export default function TransformDataDialog({ dataset, tables, onApply, onClose 
             <span className="muted">{step ? `preview · ${shown.rows.length.toLocaleString()} rows` : 'Choose the parameters for a valid step'}</span>
           </div>
 
-          <div className="clean-steps">
-            {steps.length === 0 ? (
-              <span className="muted">No steps yet. Steps run in order and are recorded in the table lineage.</span>
-            ) : (
-              <ol>
-                {steps.map((entry, index) => (
-                  <li key={index}>
-                    <span>{TRANSFORM_LABELS[entry.op]}</span>
-                    <button className="icon-btn" onClick={() => setSteps(steps.filter((_, at) => at !== index))}>✕</button>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          <PrepSteps
+            labels={TRANSFORM_LABELS}
+            steps={steps}
+            onRemove={(index) => setSteps(steps.filter((_, at) => at !== index))}
+            empty="No steps yet. Steps run in order and are recorded in the table lineage."
+          />
 
-          <div className="calc-preview">
-            <div className="calc-preview-head">
-              <span>Preview</span>
-              <span>{current.dataset.rows.length.toLocaleString()} → {shown.rows.length.toLocaleString()} rows · {shown.columns.length} columns</span>
-            </div>
-            <table className="calc-table">
-              <thead>
-                <tr>{showColumns.map((entry) => <th key={entry.name}>{entry.name}</th>)}</tr>
-              </thead>
-              <tbody>
-                {preview.map((row, index) => (
-                  <tr key={index}>{showColumns.map((entry) => <td key={entry.name}>{String(row[entry.name] ?? '')}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div className="modal-foot">
-          <span className="muted">Steps run on the full table, never edit the source, and are recorded in the lineage panel.</span>
-          <button className="tbtn" onClick={onClose}>Cancel</button>
-          <button className="tbtn primary" disabled={!steps.length} onClick={() => onApply(applyTransformOps(dataset, steps, tables).dataset)}>
-            Apply {steps.length} step{steps.length === 1 ? '' : 's'}
-          </button>
-        </div>
-      </div>
-    </div>
+          <PrepPreview
+            caption={`${current.dataset.rows.length.toLocaleString()} → ${shown.rows.length.toLocaleString()} rows · ${shown.columns.length} columns`}
+            columns={showColumns}
+            rows={preview}
+          />
+    </PrepShell>
   );
 }
