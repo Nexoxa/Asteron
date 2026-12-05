@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.9.0] — 2026-12-03
+
+### Added
+
+- **Data transformation steps.** File → Transform data… builds a prepared table from ordered steps with a live row preview, never editing the source: rename a column, split by a delimiter, combine columns, create a conditional column, apply a mathematical transformation (round, absolute, floor, ceiling, add, subtract, multiply, divide), apply a string transformation (upper, lower, proper, trim, replace, substring), add or subtract days, months, years or hours from a date, group and aggregate rows, sort, pivot rows into columns, and unpivot columns into rows. Prepared names stay unique (`… (prepared 2)`), and every step is recorded on the dataset and rendered in Data → Lineage (`src/lib/transform.ts`, `src/components/TransformDataDialog.tsx`, `test/transform.test.ts`).
+
 ## [2.8.1] — 2026-12-03
 
 ### Fixed

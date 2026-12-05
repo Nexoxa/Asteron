@@ -1412,6 +1412,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mini-table th { position: sticky; top: 0; background: #f4f8f9; font-weight: 600; color: #35505a; }
 .lineage-step.join::before { background: #0f766e; }
 .lineage-step.cleansing::before { background: #2563eb; }
+.lineage-step.transform::before { background: #b45309; }
 
 /* ---------- dashboard components ---------- */
 .comp-body {

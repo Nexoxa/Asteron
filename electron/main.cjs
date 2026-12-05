@@ -19,6 +19,7 @@ const SMOKE_LAYER_PATH = SMOKE && process.env.ASTERON_SMOKE_LAYER_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_LAYER_PATH)
   : '';
 const SMOKE_CLEAN = SMOKE && !!process.env.ASTERON_SMOKE_CLEAN;
+const SMOKE_TRANSFORM = SMOKE && !!process.env.ASTERON_SMOKE_TRANSFORM;
 const LAYER_FILTERS = [
   { name: 'Map layers', extensions: ['geojson', 'json', 'shp'] },
   { name: 'GeoJSON', extensions: ['geojson', 'json'] },
@@ -380,6 +381,38 @@ async function runSmokeTest(win) {
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
 
+    let transformHeaders = null;
+    if (SMOKE_TRANSFORM) {
+      await win.webContents.executeJavaScript(`(() => {
+        const file = [...document.querySelectorAll('.menubar button')].find((node) => node.textContent.trim() === 'File');
+        file?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await win.webContents.executeJavaScript(`(() => {
+        const item = [...document.querySelectorAll('.menu-pop button')].find((node) => node.textContent.startsWith('Transform data'));
+        item?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      transformHeaders = await win.webContents.executeJavaScript(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const input = [...document.querySelectorAll('.modal input')].find((node) => /New name/i.test(node.parentElement?.textContent ?? ''));
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+        setter.call(input, 'Order ref');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await wait(200);
+        const add = document.querySelector('.clean-add button');
+        add?.click();
+        await wait(250);
+        return [...document.querySelectorAll('.calc-table th')].map((cell) => cell.textContent.trim());
+      })()`);
+      console.log(`[smoke-transform] headers ${JSON.stringify(transformHeaders)}`);
+      await win.webContents.executeJavaScript(`(() => {
+        const apply = [...document.querySelectorAll('.modal-foot button')].find((button) => button.textContent.startsWith('Apply'));
+        apply?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
     if (SMOKE_SAVE_PATH) {
       await fs.unlink(SMOKE_SAVE_PATH).catch(() => {});
       menuClick('Save Analysis');
@@ -428,7 +461,13 @@ async function runSmokeTest(win) {
         (Array.isArray(cleanHeaders) &&
           cleanHeaders.filter((header) => /\(prepared/.test(header)).length === 2 &&
           new Set(cleanHeaders).size === cleanHeaders.length &&
-          String(report.status ?? '').includes('2 steps recorded in lineage')));
+          String(report.status ?? '').includes('2 steps recorded in lineage'))) &&
+      (!SMOKE_TRANSFORM ||
+        (Array.isArray(transformHeaders) &&
+          transformHeaders.includes('Order ref') &&
+          !transformHeaders.includes('Order') &&
+          String(report.status ?? '').includes('Transformed') &&
+          String(report.status ?? '').includes('1 step recorded in lineage')));
 
     setTimeout(() => app.exit(ok ? 0 : 1), 150);
   } catch (error) {

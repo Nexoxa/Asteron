@@ -44,6 +44,7 @@ import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import CleanDataDialog from './components/CleanDataDialog';
+import TransformDataDialog from './components/TransformDataDialog';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -55,6 +56,7 @@ type DialogState =
   | { kind: 'calc' }
   | { kind: 'component'; component?: PageComponent }
   | { kind: 'clean' }
+  | { kind: 'transform' }
   | { kind: 'about' }
   | null;
 
@@ -168,6 +170,16 @@ export default function App() {
     setDrills({});
     setDialog(null);
     flash(`Cleaned · ${cleaned.rows.length.toLocaleString()} rows · ${steps} step${steps === 1 ? '' : 's'} recorded in lineage`);
+  };
+
+  const applyTransform = (transformed: Dataset) => {
+    const steps = transformed.transforms?.length ?? 0;
+    commit({ dataset: transformed });
+    setFilters(defaultFilters(transformed));
+    setMarked(new Set());
+    setDrills({});
+    setDialog(null);
+    flash(`Transformed · ${transformed.rows.length.toLocaleString()} rows · ${steps} step${steps === 1 ? '' : 's'} recorded in lineage`);
   };
 
   const mark = (ids: number[], additive: boolean) => {
@@ -701,6 +713,7 @@ export default function App() {
       { label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' },
       { label: 'Join tables…', action: () => setDialog({ kind: 'join' }), hint: 'Match on a key' },
       { label: 'Clean data…', action: () => setDialog({ kind: 'clean' }), hint: 'Prepare rows' },
+      { label: 'Transform data…', action: () => setDialog({ kind: 'transform' }), hint: 'Columns · rows' },
     ] : []),
     { label: 'Open analysis (.asteron)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
     { label: 'Save analysis (.asteron)', action: saveAnalysis, hint: 'Ctrl+S' },
@@ -718,6 +731,7 @@ export default function App() {
       { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
       { label: 'Join tables…', detail: 'Combine the data with a reference table on a key', run: () => setDialog({ kind: 'join' }) },
       { label: 'Clean data…', detail: 'Duplicates, missing values, text, types and outliers', run: () => setDialog({ kind: 'clean' }) },
+      { label: 'Transform data…', detail: 'Rename, split, group, pivot, sort and calculate', run: () => setDialog({ kind: 'transform' }) },
     ] : []),
     { label: 'Data in analysis', detail: 'Columns, profiles and calculated columns', run: () => { setShowFilters(true); setSideTab('data'); } },
     { label: 'Filters', detail: 'Open the filter panel', run: () => { setShowFilters(true); setSideTab('filters'); } },
@@ -1197,6 +1211,7 @@ export default function App() {
       {dialog?.kind === 'data' && <DataSourceDialog onLoad={loadDataset} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'join' && <JoinDialog dataset={dataset} onJoin={applyJoin} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'clean' && <CleanDataDialog dataset={dataset} onApply={applyClean} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'transform' && <TransformDataDialog dataset={dataset} onApply={applyTransform} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'viz' && (
         <VizDialog columns={dataset.columns} initial={dialog.viz} onSave={saveViz} onClose={() => setDialog(null)} />
       )}

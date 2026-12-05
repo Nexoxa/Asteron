@@ -1,5 +1,6 @@
 import type { Dataset } from './types';
 import { CLEAN_LABELS, cleanDetail } from './clean';
+import { TRANSFORM_LABELS, transformDetail } from './transform';
 
 /**
  * Preparation lineage.
@@ -12,7 +13,7 @@ import { CLEAN_LABELS, cleanDetail } from './clean';
 
 export type LineageStep = {
   id: string;
-  kind: 'source' | 'join' | 'column' | 'filter' | 'cleansing';
+  kind: 'source' | 'join' | 'column' | 'filter' | 'cleansing' | 'transform';
   label: string;
   detail: string;
 };
@@ -52,6 +53,15 @@ export function buildLineage(dataset: Dataset, filterCount = 0): Lineage {
       kind: 'cleansing',
       label: CLEAN_LABELS[step.op],
       detail: cleanDetail(step),
+    });
+  });
+
+  (dataset.transforms ?? []).forEach((step, index) => {
+    steps.push({
+      id: `transform:${index}:${step.op}`,
+      kind: 'transform',
+      label: TRANSFORM_LABELS[step.op],
+      detail: transformDetail(step),
     });
   });
 

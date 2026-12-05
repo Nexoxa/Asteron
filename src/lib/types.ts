@@ -16,7 +16,44 @@ export type JoinRecord = {
   resultRows: number;
 };
 
-export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: JoinRecord[]; cleansing?: CleanOp[] };
+export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: JoinRecord[]; cleansing?: CleanOp[]; transforms?: TransformOp[] };
+
+/** A recorded transformation step; parameters travel with the table lineage. */
+export type TransformOp =
+  | { op: 'rename'; column: string; name: string }
+  | { op: 'split'; column: string; separator: string; names: string[] }
+  | { op: 'combine'; columns: string[]; separator: string; name: string }
+  | {
+      op: 'conditional';
+      name: string;
+      column: string;
+      operator: 'contains' | 'equals' | 'gt' | 'lt' | 'missing';
+      value: string;
+      then: string;
+      else: string;
+    }
+  | {
+      op: 'math';
+      column: string;
+      formula: 'round' | 'abs' | 'floor' | 'ceil' | 'add' | 'subtract' | 'multiply' | 'divide';
+      value: string;
+      name?: string;
+    }
+  | {
+      op: 'string';
+      column: string;
+      formula: 'upper' | 'lower' | 'proper' | 'trim' | 'replace' | 'substring';
+      value?: string;
+      then?: string;
+      start?: number;
+      length?: number;
+      name?: string;
+    }
+  | { op: 'date'; column: string; unit: 'years' | 'months' | 'days' | 'hours'; amount: number; name?: string }
+  | { op: 'group'; by: string[]; aggregations: { column: string; agg: Agg; name?: string }[] }
+  | { op: 'sort'; column: string; direction: 'asc' | 'desc' }
+  | { op: 'pivot'; index: string[]; column: string; value: string; agg: Agg }
+  | { op: 'unpivot'; columns: string[]; name: string; valueName: string };
 
 /** A recorded cleansing step; parameters travel with the table lineage. */
 export type CleanOp =
