@@ -47,6 +47,7 @@ import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
 import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
+import { analysisSteps, createSchedule, describeSchedule, recordAnalysisRun, runAnalysis, scheduleDue, type AnalysisSchedule } from './lib/automation';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -137,6 +138,7 @@ export default function App() {
 
   const [urlSource, setUrlSource] = useState<UrlSource | null>(null);
   const [reports, setReports] = useState<SavedReport[]>([]);
+  const [schedule, setSchedule] = useState<AnalysisSchedule>(() => createSchedule());
   const [reportName, setReportName] = useState('Monthly sales');
   const [activeReportId, setActiveReportId] = useState<string | null>(null);
 
@@ -273,6 +275,28 @@ export default function App() {
 
   const latestReport = useRef(runReportNow);
   latestReport.current = runReportNow;
+
+  const runAutomation = async () => {
+    try {
+      const { dataset: next, schedule: recorded } = await runAnalysis(dataset, urlSource, doc.tables);
+      commit({ dataset: next });
+      setSchedule(recorded);
+      flash(`Analysis run · ${next.rows.length.toLocaleString()} rows · ${analysisSteps(next)} preparation step${analysisSteps(next) === 1 ? '' : 's'}`);
+    } catch (e: any) {
+      setSchedule(recordAnalysisRun(schedule, { rows: 0, steps: 0, outcome: 'failed', message: e?.message }));
+      flash(`Analysis run failed · ${e?.message ?? 'request failed'}`);
+    }
+  };
+
+  const latestAutomation = useRef(runAutomation);
+  latestAutomation.current = runAutomation;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (scheduleDue(schedule)) void latestAutomation.current();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [schedule]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -1366,6 +1390,20 @@ export default function App() {
               <span className="muted">{describeRun(activeReport)}</span>
             </>
           )}
+        </span>
+        <span className="status-automation">
+          <span>Analysis</span>
+          <select
+            value={schedule.intervalMinutes}
+            onChange={(e) => setSchedule({ ...schedule, intervalMinutes: Number(e.target.value) })}
+            aria-label="Analysis run interval"
+          >
+            {[0, 1, 5, 15, 30].map((minutes) => (
+              <option key={minutes} value={minutes}>{minutes ? `every ${minutes} min` : 'manual'}</option>
+            ))}
+          </select>
+          <button className="tbtn" onClick={runAutomation} title="Re-apply the preparation and refresh the URL source">Run analysis now</button>
+          <span className="muted">{describeSchedule(schedule)}</span>
         </span>
         <span>{filtered.length.toLocaleString()} of {dataset.rows.length.toLocaleString()} rows</span>
         <span>{marked.size.toLocaleString()} marked</span>

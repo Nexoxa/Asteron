@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.14.0] — 2026-12-05
+
+### Added
+
+- **Analytical automation.** The status bar schedules the analysis itself (`manual` / 1 / 5 / 15 / 30 min) with **Run analysis now**: a run refreshes the URL source when there is one, re-applies the recorded cleansing and transform steps, commits the resulting dataset and records `{rows, preparation steps, outcome, time}`. The last twenty runs are kept and the last run is shown; a failure records `failed · <message>`. Replaying preparation re-derives the data from the raw rows instead of stacking steps, so repeated runs stay idempotent.
+
 ## [2.13.1] — 2026-12-05
 
 ### Added

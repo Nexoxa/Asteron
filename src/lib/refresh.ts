@@ -40,8 +40,12 @@ export function applyPreparation(
   cleansing: CleanOp[] = dataset.cleansing ?? [],
   transforms: TransformOp[] = dataset.transforms ?? [],
 ): Dataset {
-  const cleaned = applyCleanOps(dataset, cleansing).dataset;
-  return applyTransformOps(cleaned, transforms, tables).dataset;
+  // Replay the recorded steps from the raw data, so refreshing a prepared
+  // dataset re-applies exactly the recorded steps instead of stacking them.
+  const bare: Dataset = { ...dataset, cleansing: [], transforms: [] };
+  const cleaned = applyCleanOps(bare, cleansing).dataset;
+  const transformed = applyTransformOps(cleaned, transforms, tables).dataset;
+  return { ...transformed, cleansing, transforms };
 }
 
 /** Reads a URL source from a document payload; older documents have none. */
