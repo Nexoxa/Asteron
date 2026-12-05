@@ -111,13 +111,20 @@ const parseType = (value: unknown, type: ColType): unknown => {
 };
 
 export function applyCleanOps(dataset: Dataset, steps: CleanOp[]): CleanResult {
-  let columns = [...dataset.columns];
+  // Copies, not shared references: a preview of a type change must never edit
+  // the source table's column objects (the next step still sees the real type).
+  let columns: Column[] = dataset.columns.map((column) => ({ ...column }));
   let rows = dataset.rows.map((row) => ({ ...row }));
   let removed = 0;
 
   const newColumn = (name: string, type: ColType): Column => {
-    const clean = name.trim();
-    return { name: columns.some((column) => column.name === clean) ? `${clean} (prepared)` : clean, type };
+    const base = name.trim() || 'Column';
+    const taken = new Set(columns.map((column) => column.name));
+    let candidate = taken.has(base) ? `${base} (prepared)` : base;
+    for (let counter = 2; taken.has(candidate); counter += 1) {
+      candidate = `${base} (prepared ${counter})`;
+    }
+    return { name: candidate, type };
   };
 
   for (const step of steps) {

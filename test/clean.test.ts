@@ -80,6 +80,43 @@ describe('data cleansing', () => {
     expect(flagged.dataset.rows[0].Outlier).toBe('Inlier');
   });
 
+  it('never mutates the source table, including its column types', () => {
+    const source = table();
+    const before = JSON.stringify({ columns: source.columns, rows: source.rows });
+    const result = applyCleanOps(source, [
+      { op: 'change-type', column: 'Amount', type: 'string' },
+      { op: 'trim', column: 'Region' },
+      { op: 'date-part', column: 'Ship Date', part: 'year' },
+    ]);
+    expect(JSON.stringify({ columns: source.columns, rows: source.rows })).toBe(before);
+    expect(source.columns.find((column) => column.name === 'Amount')?.type).toBe('number');
+    expect(source.rows[0].Amount).toBe(10);
+    expect(result.dataset.columns.find((column) => column.name === 'Amount')?.type).toBe('string');
+    expect(result.dataset.rows[0].Region).toBe('North');
+  });
+
+  it('gives repeated steps unique prepared column names', () => {
+    const once = applyCleanOps(table(), [{ op: 'date-part', column: 'Ship Date', part: 'year' }]);
+    expect(columns(once.dataset)).toContain('Ship Date (prepared)');
+    const twice = applyCleanOps(table(), [
+      { op: 'date-part', column: 'Ship Date', part: 'year' },
+      { op: 'date-part', column: 'Ship Date', part: 'month' },
+    ]);
+    expect(columns(twice.dataset)).toEqual([
+      'Region',
+      'Status',
+      'Amount',
+      'Ship Date',
+      'Ship Date (prepared)',
+      'Ship Date (prepared 2)',
+    ]);
+    expect(twice.dataset.rows[0]['Ship Date (prepared)']).toBe(2024);
+    expect(twice.dataset.rows[0]['Ship Date (prepared 2)']).toBe(3);
+    const thrice = applyCleanOps(twice.dataset, [{ op: 'date-part', column: 'Ship Date', part: 'day' }]);
+    expect(columns(thrice.dataset).slice(-1)[0]).toBe('Ship Date (prepared 3)');
+    expect(new Set(columns(thrice.dataset)).size).toBe(thrice.dataset.columns.length);
+  });
+
   it('records every applied step on the table and describes it', () => {
     const steps = [
       { op: 'trim' as const, column: 'Region' },
@@ -91,5 +128,6 @@ describe('data cleansing', () => {
     expect(cleanDetail(steps[1])).toBe('Region ← Unknown');
     expect(Object.keys(CLEAN_LABELS)).toHaveLength(13);
     expect(result.dataset.columns).toHaveLength(4);
+    expect(new Set(columns(result.dataset)).size).toBe(4);
   });
 });

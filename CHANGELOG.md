@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.8.1] — 2026-12-03
+
+### Fixed
+
+- **Cleaning preview no longer mutates the source.** `applyCleanOps` copies the table's column objects before a type change, so previewing steps leaves the loaded dataset's column types and rows untouched (`test/clean.test.ts` asserts the source JSON is byte-identical and its `Amount` type stays `number`).
+- **Repeated cleaning steps get unique column names.** A second date-part or outlier step names its new column `… (prepared 2)`, `… (prepared 3)` and so on instead of colliding, and the second step still reads the original source column (`Ship Date`).
+
 ## [2.8.0] — 2026-12-03
 
 ### Added

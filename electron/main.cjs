@@ -18,6 +18,7 @@ const SMOKE_OPEN_PATH = SMOKE && process.env.ASTERON_SMOKE_OPEN_PATH
 const SMOKE_LAYER_PATH = SMOKE && process.env.ASTERON_SMOKE_LAYER_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_LAYER_PATH)
   : '';
+const SMOKE_CLEAN = SMOKE && !!process.env.ASTERON_SMOKE_CLEAN;
 const LAYER_FILTERS = [
   { name: 'Map layers', extensions: ['geojson', 'json', 'shp'] },
   { name: 'GeoJSON', extensions: ['geojson', 'json'] },
@@ -338,6 +339,47 @@ async function runSmokeTest(win) {
       }
     }
 
+    let cleanHeaders = null;
+    if (SMOKE_CLEAN) {
+      await win.webContents.executeJavaScript(`(() => {
+        const file = [...document.querySelectorAll('.menubar button')].find((node) => node.textContent.trim() === 'File');
+        file?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await win.webContents.executeJavaScript(`(() => {
+        const item = [...document.querySelectorAll('.menu-pop button')].find((node) => node.textContent.startsWith('Clean data'));
+        item?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      cleanHeaders = await win.webContents.executeJavaScript(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const change = (element, value) => {
+          const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+          setter.call(element, value);
+          element.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        const selects = () => [...document.querySelectorAll('.modal select')];
+        change(selects()[0], 'date-part');
+        await wait(150);
+        change(selects()[1], 'Ship Date');
+        await wait(150);
+        change(selects()[2], 'month');
+        await wait(150);
+        const add = document.querySelector('.clean-add button');
+        add?.click();
+        await wait(150);
+        add?.click();
+        await wait(250);
+        return [...document.querySelectorAll('.calc-table th')].map((cell) => cell.textContent.trim());
+      })()`);
+      console.log(`[smoke-clean] headers ${JSON.stringify(cleanHeaders)}`);
+      await win.webContents.executeJavaScript(`(() => {
+        const apply = [...document.querySelectorAll('.modal-foot button')].find((button) => button.textContent.startsWith('Apply'));
+        apply?.click();
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
     if (SMOKE_SAVE_PATH) {
       await fs.unlink(SMOKE_SAVE_PATH).catch(() => {});
       menuClick('Save Analysis');
@@ -381,7 +423,12 @@ async function runSmokeTest(win) {
       (!SMOKE_LAYER_PATH ||
         (String(report.layer ?? '').startsWith('Layer:') &&
           String(report.map ?? '').includes('ESRI Shapefile') &&
-          String(report.status ?? '').includes('3 polygons with attributes NAME, REGION')));
+          String(report.status ?? '').includes('3 polygons with attributes NAME, REGION'))) &&
+      (!SMOKE_CLEAN ||
+        (Array.isArray(cleanHeaders) &&
+          cleanHeaders.filter((header) => /\(prepared/.test(header)).length === 2 &&
+          new Set(cleanHeaders).size === cleanHeaders.length &&
+          String(report.status ?? '').includes('2 steps recorded in lineage')));
 
     setTimeout(() => app.exit(ok ? 0 : 1), 150);
   } catch (error) {
