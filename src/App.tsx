@@ -43,6 +43,7 @@ import DashboardComponentDialog from './components/DashboardComponentDialog';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
+import CleanDataDialog from './components/CleanDataDialog';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -53,6 +54,7 @@ type DialogState =
   | { kind: 'viz'; viz?: VizSpec }
   | { kind: 'calc' }
   | { kind: 'component'; component?: PageComponent }
+  | { kind: 'clean' }
   | { kind: 'about' }
   | null;
 
@@ -154,6 +156,18 @@ export default function App() {
     setDrills({});
     setDialog(null);
     flash(`Joined · ${joined.rows.length.toLocaleString()} rows · ${joined.columns.length} columns${filterCount ? ' · filters reset' : ''}`);
+  };
+
+  const applyClean = (cleaned: Dataset) => {
+    const steps = cleaned.cleansing?.length ?? 0;
+    commit({ dataset: cleaned });
+    // A cleaning step changes the value domains (trimmed labels, new types), so
+    // stale value selections would hide rows that still exist.
+    setFilters(defaultFilters(cleaned));
+    setMarked(new Set());
+    setDrills({});
+    setDialog(null);
+    flash(`Cleaned · ${cleaned.rows.length.toLocaleString()} rows · ${steps} step${steps === 1 ? '' : 's'} recorded in lineage`);
   };
 
   const mark = (ids: number[], additive: boolean) => {
@@ -580,7 +594,11 @@ export default function App() {
       });
       if ('layer' in result) {
         setMapLayer(result.layer);
-        flash(`Map layer "${result.layer.name}" loaded from a shapefile: ${result.layer.features.length} polygons (WGS84).`);
+        const fields = [...new Set(Object.keys(result.layer.features[0]?.properties ?? {}).map((key) => key.toUpperCase()))];
+        flash(
+          `Map layer "${result.layer.name}" loaded from a shapefile: ${result.layer.features.length} polygons` +
+            `${fields.length ? ` with attributes ${fields.join(', ')}` : ''} (WGS84).`
+        );
       } else {
         loadDataset(result.dataset);
         flash(`Shapefile points loaded as data: ${result.dataset.rows.length.toLocaleString()} rows with Latitude and Longitude.`);
@@ -597,7 +615,9 @@ export default function App() {
     }
     try {
       const result = await window.desktop.openLayer();
-      if (result?.content) applyMapLayerText(result.content, result.name ?? result.filePath ?? 'map layer');
+      if (!result || result.canceled) return;
+      const files = (result.files ?? []).map((file) => new File([file.data], file.name));
+      if (files.length) await openLayerFiles(files);
     } catch (e: any) {
       flash(`Could not load the map layer: ${e?.message ?? 'read failed'}.`);
     }
@@ -680,6 +700,7 @@ export default function App() {
     ...(editing ? [
       { label: 'Open data source…', action: () => setDialog({ kind: 'data' }), hint: 'CSV · JSON · URL' },
       { label: 'Join tables…', action: () => setDialog({ kind: 'join' }), hint: 'Match on a key' },
+      { label: 'Clean data…', action: () => setDialog({ kind: 'clean' }), hint: 'Prepare rows' },
     ] : []),
     { label: 'Open analysis (.asteron)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
     { label: 'Save analysis (.asteron)', action: saveAnalysis, hint: 'Ctrl+S' },
@@ -696,6 +717,7 @@ export default function App() {
     { label: 'Add dashboard component…', detail: 'Image, hyperlink or action button', run: () => setDialog({ kind: 'component' }) },
       { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
       { label: 'Join tables…', detail: 'Combine the data with a reference table on a key', run: () => setDialog({ kind: 'join' }) },
+      { label: 'Clean data…', detail: 'Duplicates, missing values, text, types and outliers', run: () => setDialog({ kind: 'clean' }) },
     ] : []),
     { label: 'Data in analysis', detail: 'Columns, profiles and calculated columns', run: () => { setShowFilters(true); setSideTab('data'); } },
     { label: 'Filters', detail: 'Open the filter panel', run: () => { setShowFilters(true); setSideTab('filters'); } },
@@ -1174,6 +1196,7 @@ export default function App() {
       )}
       {dialog?.kind === 'data' && <DataSourceDialog onLoad={loadDataset} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'join' && <JoinDialog dataset={dataset} onJoin={applyJoin} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'clean' && <CleanDataDialog dataset={dataset} onApply={applyClean} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'viz' && (
         <VizDialog columns={dataset.columns} initial={dialog.viz} onSave={saveViz} onClose={() => setDialog(null)} />
       )}

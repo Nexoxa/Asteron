@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.8.0] — 2026-12-03
+
+### Added
+
+- **Data cleansing.** File → Clean data… applies steps to a copy of the table with a live row preview and an ordered step list: remove duplicate rows (by keys or every column), drop or fill missing values, filter invalid records, correct data types, standardize and replace text, remove columns and rows by value, harmonize categories, clean control characters, extract date parts and flag outliers by IQR or z-score. Each step is recorded on the dataset and appears in the lineage panel, so a prepared table explains how it was produced (`src/lib/clean.ts`, `src/components/CleanDataDialog.tsx`, `test/clean.test.ts`).
+- **Desktop map-layer import.** The desktop File → Load map layer picker accepts GeoJSON and ESRI Shapefiles, and finds a `.shp`'s `.dbf` and `.prj` sidecars next to it, so the desktop client uses the same parser, name and error messages as the browser. `npm run desktop:smoke` imports `samples/coastal-zones.shp` through the real menu and checks the layer, its attributes and its source in the map footer.
+
 ## [2.7.9] — 2026-12-03
 
 ### Added

@@ -30,6 +30,6 @@ A map visual needs boundaries and points, and the project promises that it works
 ## Consequences
 
 - Shapefile import runs in the renderer, so it is covered by unit tests with synthetic binary fixtures rather than by a browser interaction test; the native file picker cannot be automated by the preview tooling.
-- The browser path reads a `.shp` together with its `.dbf` and `.prj` sidecars in one picker selection; the Electron menu opens a single GeoJSON file, so shapefiles are imported from the browser build today.
+- Both the browser file input and the desktop File menu accept a `.shp` together with its `.dbf` and `.prj` sidecars: the browser hands over every selected file and the desktop layer menu finds the sidecars next to the chosen `.shp`, so one parser and one error message serve both clients.
 - Region matching and choropleth shading keep working for GeoJSON and shapefile layers, because both produce the same `MapLayer` shape.
 - Adding WMS support later means a new opt-in input that supplies the service URL and attribution, not a change to this layer model.

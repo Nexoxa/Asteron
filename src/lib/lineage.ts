@@ -1,4 +1,5 @@
 import type { Dataset } from './types';
+import { CLEAN_LABELS, cleanDetail } from './clean';
 
 /**
  * Preparation lineage.
@@ -11,7 +12,7 @@ import type { Dataset } from './types';
 
 export type LineageStep = {
   id: string;
-  kind: 'source' | 'join' | 'column' | 'filter';
+  kind: 'source' | 'join' | 'column' | 'filter' | 'cleansing';
   label: string;
   detail: string;
 };
@@ -42,6 +43,15 @@ export function buildLineage(dataset: Dataset, filterCount = 0): Lineage {
       kind: 'join',
       label: `Join · ${join.source}`,
       detail: `${join.type} join on ${join.leftKey} → ${join.rightKey} · ${join.leftRows.toLocaleString()} + ${join.rightRows.toLocaleString()} rows → ${join.resultRows.toLocaleString()}`,
+    });
+  });
+
+  (dataset.cleansing ?? []).forEach((step, index) => {
+    steps.push({
+      id: `cleansing:${index}:${step.op}`,
+      kind: 'cleansing',
+      label: CLEAN_LABELS[step.op],
+      detail: cleanDetail(step),
     });
   });
 

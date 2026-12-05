@@ -16,7 +16,23 @@ export type JoinRecord = {
   resultRows: number;
 };
 
-export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: JoinRecord[] };
+export type Dataset = { name: string; columns: Column[]; rows: Row[]; joins?: JoinRecord[]; cleansing?: CleanOp[] };
+
+/** A recorded cleansing step; parameters travel with the table lineage. */
+export type CleanOp =
+  | { op: 'dedupe'; columns?: string[] }
+  | { op: 'drop-missing'; columns?: string[] }
+  | { op: 'fill-missing'; column: string; value: string }
+  | { op: 'filter-invalid'; column: string; type: 'number' | 'date' }
+  | { op: 'change-type'; column: string; type: ColType }
+  | { op: 'trim'; column: string }
+  | { op: 'replace'; column: string; find: string; replace: string }
+  | { op: 'drop-columns'; columns: string[] }
+  | { op: 'drop-rows'; column: string; values: string }
+  | { op: 'harmonize'; column: string; values: string }
+  | { op: 'clean-text'; columns: string[] }
+  | { op: 'date-part'; column: string; part: 'year' | 'month' | 'day' }
+  | { op: 'outliers'; column: string; method: 'iqr' | 'zscore'; flag: string };
 
 export type Agg = 'sum' | 'avg' | 'count' | 'min' | 'max' | 'median' | 'distinct' | 'stdev' | 'var';
 

@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.7.9`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.8.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -21,7 +21,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | --- | --- |
 | **Visuals** | 29 chart types — bar, Pareto, line, area, pie, donut, combo, scatter, 3D scatter, bubble, treemap, heat map, cross table, table, box plot, waterfall, parallel coordinates, network, bullet, trellis, 3D bar, 3D pie, graphical table, summary table, map, KPI, gauge, beeswarm and Gantt — with reference lines, bands and markers, fitted curves and error bars on the charts that can project them |
 | **Data in** | CSV, TSV, JSON, pasted tables, HTTP CSV/JSON endpoints, five synthetic datasets (retail, private banking, plate assay, brand share and a production line), and keyed joins (inner, left, right, full outer) that enrich the data with reference tables |
-| **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), global filters, column profiling with a quality score, IQR outliers and distributions, a missing-data and date-cadence overview with incomplete-row marking, and preparation lineage |
+| **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), cleaning steps (duplicate rows, missing values, invalid records, types, text, replacements, dates and outliers) with a live row preview and recorded lineage, global filters, column profiling with a quality score, IQR outliers and distributions, a missing-data and date-cadence overview with incomplete-row marking, and preparation lineage |
 | **Aggregation** | Sum, average, count, distinct count, minimum, maximum, median, standard deviation and variance — per group in charts, cross tables, summary tables, KPI cards and maps |
 | **Statistics** | Descriptive statistics on the filtered scope, switchable between all rows, the marked selection and the unmarked remainder — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships. Probability analysis covers normal, binomial, Poisson, exponential and Weibull readouts, a fitted normal with kernel density and a normal Q-Q plot, and a marked-vs-unmarked Kolmogorov–Smirnov comparison |
 | **What-if** | Base and two parameter scenarios over the filtered rows — multiply or offset any numeric driver, measure any numeric column, compare categories and threshold counts, with signed deltas and percentages |

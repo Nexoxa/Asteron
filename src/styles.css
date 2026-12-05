@@ -1411,6 +1411,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .mini-table th, .mini-table td { padding: 3px 6px; border-bottom: 1px solid #eef3f4; text-align: left; white-space: nowrap; }
 .mini-table th { position: sticky; top: 0; background: #f4f8f9; font-weight: 600; color: #35505a; }
 .lineage-step.join::before { background: #0f766e; }
+.lineage-step.cleansing::before { background: #2563eb; }
 
 /* ---------- dashboard components ---------- */
 .comp-body {

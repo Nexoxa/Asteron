@@ -15,6 +15,15 @@ const SMOKE_SAVE_PATH = SMOKE && process.env.ASTERON_SMOKE_SAVE_PATH
 const SMOKE_OPEN_PATH = SMOKE && process.env.ASTERON_SMOKE_OPEN_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_OPEN_PATH)
   : '';
+const SMOKE_LAYER_PATH = SMOKE && process.env.ASTERON_SMOKE_LAYER_PATH
+  ? path.resolve(process.env.ASTERON_SMOKE_LAYER_PATH)
+  : '';
+const LAYER_FILTERS = [
+  { name: 'Map layers', extensions: ['geojson', 'json', 'shp'] },
+  { name: 'GeoJSON', extensions: ['geojson', 'json'] },
+  { name: 'ESRI Shapefile', extensions: ['shp'] },
+  { name: 'All files', extensions: ['*'] },
+];
 const isMac = process.platform === 'darwin';
 const ANALYSIS_FILTER = [{ name: 'Asteron Analysis', extensions: ['asteron'] }];
 const OPEN_ANALYSIS_FILTERS = [
@@ -67,6 +76,28 @@ function ensureExtension(filePath, extension) {
 async function readAnalysis(filePath) {
   const content = await fs.readFile(filePath, 'utf8');
   return { filePath, name: path.basename(filePath), content };
+}
+
+// The layer picker can hand over a .shp alone; its .dbf and .prj sidecars are
+// looked up next to it (case-insensitively) so attributes and projection travel
+// with the shapes. The renderer receives the raw bytes and parses them there, so
+// the desktop and browser paths share one parser, one name and one error message.
+async function readLayerFiles(selectedPaths) {
+  const files = [];
+  for (const filePath of selectedPaths) {
+    files.push({ name: path.basename(filePath), data: new Uint8Array(await fs.readFile(filePath)).buffer });
+    if (!/\.shp$/i.test(filePath)) continue;
+    const base = path.basename(filePath, path.extname(filePath)).toLowerCase();
+    const directory = path.dirname(filePath);
+    const entries = await fs.readdir(directory).catch(() => []);
+    for (const extension of ['dbf', 'prj']) {
+      const sidecar = entries.find((entry) => entry.toLowerCase() === `${base}.${extension}`);
+      if (!sidecar) continue;
+      const data = await fs.readFile(path.join(directory, sidecar));
+      files.push({ name: sidecar, data: new Uint8Array(data).buffer });
+    }
+  }
+  return files;
 }
 
 async function sendOpenFile(filePath) {
@@ -196,13 +227,17 @@ function registerIpc() {
   });
 
   ipcMain.handle('desktop:open-layer', async () => {
-    const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Open Map Layer',
-      properties: ['openFile'],
-      filters: [{ name: 'GeoJSON', extensions: ['geojson', 'json'] }],
-    });
-    if (result.canceled || !result.filePaths[0]) return { canceled: true };
-    return readAnalysis(result.filePaths[0]);
+    let selected = SMOKE_LAYER_PATH ? [SMOKE_LAYER_PATH] : null;
+    if (!selected) {
+      const result = await dialog.showOpenDialog(mainWindow, {
+        title: 'Open Map Layers',
+        properties: ['openFile', 'multiSelections'],
+        filters: LAYER_FILTERS,
+      });
+      if (result.canceled || !result.filePaths.length) return { canceled: true };
+      selected = result.filePaths;
+    }
+    return { canceled: false, files: await readLayerFiles(selected) };
   });
 }
 
@@ -280,6 +315,29 @@ async function runSmokeTest(win) {
       await new Promise((resolve) => setTimeout(resolve, 600));
     }
 
+    if (SMOKE_LAYER_PATH) {
+      const opened = await win.webContents.executeJavaScript(`(() => {
+        const file = [...document.querySelectorAll('.menubar button')].find((node) => node.textContent.trim() === 'File');
+        file?.click();
+        return !!file;
+      })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const clicked = await win.webContents.executeJavaScript(`(() => {
+        const item = [...document.querySelectorAll('.menu-pop button, [role=menu] button')]
+          .find((node) => /(Load|Replace) map layer/.test(node.textContent));
+        item?.click();
+        return item?.textContent?.trim() ?? null;
+      })()`);
+      console.log(`[smoke-layer] path=${SMOKE_LAYER_PATH} file=${opened} item=${JSON.stringify(clicked)}`);
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const pill = await win.webContents.executeJavaScript(
+          `[...document.querySelectorAll('.ds-pill')].map((node) => node.textContent.trim()).find((text) => text.startsWith('Layer:')) ?? null`
+        );
+        if (pill) break;
+      }
+    }
+
     if (SMOKE_SAVE_PATH) {
       await fs.unlink(SMOKE_SAVE_PATH).catch(() => {});
       menuClick('Save Analysis');
@@ -298,6 +356,7 @@ async function runSmokeTest(win) {
       find: !!document.querySelector('.find-btn'),
       desktop: !!window.desktop,
       map: [...document.querySelectorAll('svg text')].map((node) => node.textContent).find((text) => text.startsWith('Basemap:')) ?? null,
+      layer: [...document.querySelectorAll('.ds-pill')].map((node) => node.textContent.trim()).find((text) => text.startsWith('Layer:')) ?? null,
       status: document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? null
     }))()`);
 
@@ -318,7 +377,11 @@ async function runSmokeTest(win) {
       report.tabs >= 1 &&
       report.vizzes >= 1 &&
       report.find === true &&
-      (!SMOKE_SAVE_PATH || (saved?.dataset?.rows?.length > 0 && saved?.pages?.length > 0));
+      (!SMOKE_SAVE_PATH || (saved?.dataset?.rows?.length > 0 && saved?.pages?.length > 0)) &&
+      (!SMOKE_LAYER_PATH ||
+        (String(report.layer ?? '').startsWith('Layer:') &&
+          String(report.map ?? '').includes('ESRI Shapefile') &&
+          String(report.status ?? '').includes('3 polygons with attributes NAME, REGION')));
 
     setTimeout(() => app.exit(ok ? 0 : 1), 150);
   } catch (error) {
