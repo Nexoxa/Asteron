@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.14.1] — 2026-12-05
+
+### Added
+
+- **Automation survives save and reopen.** The  document (version 9) now stores the analysis schedule and its run history; a reopened document restores the interval and the recorded runs, while older documents open with a fresh manual schedule.
+
 ## [2.14.0] — 2026-12-05
 
 ### Added

@@ -3,6 +3,7 @@ import {
   analysisSteps,
   createSchedule,
   describeSchedule,
+  readSchedule,
   recordAnalysisRun,
   runAnalysis,
   scheduleDue,
@@ -59,6 +60,22 @@ describe('analytical automation', () => {
     await expect(
       runAnalysis(prepare(), { url: 'http://a/orders.csv', intervalMinutes: 0, lastRefresh: 0 }),
     ).rejects.toThrow('HTTP 503');
+  });
+
+  it('survives a document JSON round-trip with its run history', () => {
+    const ran = recordAnalysisRun({ ...createSchedule(500), intervalMinutes: 15 }, { rows: 950, steps: 2, outcome: 'ok', at: 5_000 });
+    const payload = JSON.parse(JSON.stringify({ app: 'asteron', version: 9, schedule: ran }));
+    expect(readSchedule(payload.schedule)).toEqual(ran);
+  });
+
+  it('ignores missing or malformed schedules', () => {
+    expect(readSchedule(undefined)).toBeNull();
+    expect(readSchedule({ lastRun: 1 })).toBeNull();
+    expect(readSchedule({ intervalMinutes: 0, lastRun: 1, runs: [{ at: 1 }, { at: 2, rows: 1, steps: 0, outcome: 'ok' }] })).toEqual({
+      intervalMinutes: 0,
+      lastRun: 1,
+      runs: [{ at: 2, rows: 1, steps: 0, outcome: 'ok' }],
+    });
   });
 
   it('describes the schedule and its last run', () => {

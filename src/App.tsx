@@ -47,7 +47,7 @@ import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
 import { analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
-import { analysisSteps, createSchedule, describeSchedule, recordAnalysisRun, runAnalysis, scheduleDue, type AnalysisSchedule } from './lib/automation';
+import { analysisSteps, createSchedule, describeSchedule, readSchedule, recordAnalysisRun, runAnalysis, scheduleDue, type AnalysisSchedule } from './lib/automation';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -619,7 +619,7 @@ export default function App() {
   const analysisPayload = () =>
     JSON.stringify({
         app: 'asteron',
-        version: 8,
+        version: 9,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
@@ -631,6 +631,7 @@ export default function App() {
         tables: doc.tables,
         reports,
         urlSource,
+        schedule,
     });
 
   const saveAnalysisDownload = () => {
@@ -699,6 +700,7 @@ export default function App() {
       setReports(openingReports);
       setActiveReportId(openingReports[0]?.id ?? null);
       setUrlSource(readUrlSource(data.urlSource));
+      setSchedule(readSchedule(data.schedule) ?? createSchedule());
       const legacy = !!source && /\.(dxp|dxp\.json)$/i.test(source);
       flash(`Opened ${data.pages.length} pages and ${data.dataset.rows.length.toLocaleString()} rows${source ? ` from ${source}` : ''}.${legacy ? ' Earlier .dxp document: saving writes an Asteron .asteron file.' : ''}`);
     } catch (e: any) {

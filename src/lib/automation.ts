@@ -18,6 +18,14 @@ export function analysisSteps(dataset: Dataset): number {
   return (dataset.cleansing?.length ?? 0) + (dataset.transforms?.length ?? 0);
 }
 
+/** Reads the saved schedule from a document payload; older documents have none. */
+export function readSchedule(value: unknown): AnalysisSchedule | null {
+  const schedule = value as any;
+  if (!schedule || typeof schedule.intervalMinutes !== 'number' || typeof schedule.lastRun !== 'number') return null;
+  const runs = Array.isArray(schedule.runs) ? schedule.runs.filter((run: any) => run && typeof run.at === 'number' && typeof run.rows === 'number' && typeof run.steps === 'number' && (run.outcome === 'ok' || run.outcome === 'failed')) : [];
+  return { intervalMinutes: schedule.intervalMinutes, lastRun: schedule.lastRun, runs };
+}
+
 export function scheduleDue(schedule: AnalysisSchedule, now = Date.now()): boolean {
   if (!schedule.intervalMinutes) return false;
   return now - schedule.lastRun >= schedule.intervalMinutes * 60_000;
