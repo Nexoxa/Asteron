@@ -50,7 +50,7 @@ const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
 
 type DialogState =
-  | { kind: 'data' }
+  | { kind: 'data'; reference?: boolean }
   | { kind: 'join' }
   | { kind: 'viz'; viz?: VizSpec }
   | { kind: 'calc' }
@@ -146,6 +146,17 @@ export default function App() {
     setParamOpen(false);
     setSideTab('filters');
     setDialog(null);
+  };
+
+  // Reference tables live beside the analysis table so an append step can union
+  // their rows; they are part of the document and survive save and reopen.
+  const addReferenceTable = (table: Dataset) => {
+    const taken = new Set((doc.tables ?? []).map((entry) => entry.name));
+    let name = table.name;
+    for (let counter = 2; taken.has(name); counter += 1) name = `${table.name} (${counter})`;
+    commit({ tables: [...(doc.tables ?? []), { ...table, name }] });
+    setDialog(null);
+    flash(`Reference table "${name}" added · ${table.rows.length.toLocaleString()} rows. Append it from Transform data….`);
   };
 
   const applyJoin = (joined: Dataset) => {
@@ -499,6 +510,7 @@ export default function App() {
         mapLayer,
         bookmarks,
         alerts,
+        tables: doc.tables,
       });
       if (window.desktop) {
         const result = await window.desktop.saveAnalysis(payloadText, analysisFileName());
@@ -531,6 +543,7 @@ export default function App() {
         pages: openingPages,
         parameters: normalizeParameters(data.parameters),
         alerts: Array.isArray(data.alerts) ? data.alerts : [],
+        tables: Array.isArray(data.tables) ? data.tables : [],
       });
       setActivePageId(openingPages[0]?.id ?? '');
       setFilters(data.filters ?? defaultFilters(data.dataset));
@@ -714,6 +727,7 @@ export default function App() {
       { label: 'Join tables…', action: () => setDialog({ kind: 'join' }), hint: 'Match on a key' },
       { label: 'Clean data…', action: () => setDialog({ kind: 'clean' }), hint: 'Prepare rows' },
       { label: 'Transform data…', action: () => setDialog({ kind: 'transform' }), hint: 'Columns · rows' },
+      { label: 'Add reference table…', action: () => setDialog({ kind: 'data', reference: true }), hint: 'For append' },
     ] : []),
     { label: 'Open analysis (.asteron)…', action: openAnalysisDialog, hint: 'Ctrl+O' },
     { label: 'Save analysis (.asteron)', action: saveAnalysis, hint: 'Ctrl+S' },
@@ -1097,6 +1111,8 @@ export default function App() {
             onAddColumn={() => setDialog({ kind: 'calc' })}
             onRemoveColumn={removeCalculatedColumn}
             onMarkRows={(ids) => setMarked(new Set(ids))}
+            tables={doc.tables}
+            onAddReference={() => setDialog({ kind: 'data', reference: true })}
           />
         ) : sideTab === 'details' ? (
           <DetailsPanel
@@ -1208,10 +1224,17 @@ export default function App() {
           onClose={() => setFindOpen(false)}
         />
       )}
-      {dialog?.kind === 'data' && <DataSourceDialog onLoad={loadDataset} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'data' && (
+        <DataSourceDialog
+          onLoad={(ds) => (dialog.reference ? addReferenceTable(ds) : loadDataset(ds))}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'join' && <JoinDialog dataset={dataset} onJoin={applyJoin} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'clean' && <CleanDataDialog dataset={dataset} onApply={applyClean} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'transform' && <TransformDataDialog dataset={dataset} onApply={applyTransform} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'transform' && (
+        <TransformDataDialog dataset={dataset} tables={doc.tables} onApply={applyTransform} onClose={() => setDialog(null)} />
+      )}
       {dialog?.kind === 'viz' && (
         <VizDialog columns={dataset.columns} initial={dialog.viz} onSave={saveViz} onClose={() => setDialog(null)} />
       )}

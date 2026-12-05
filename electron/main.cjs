@@ -20,6 +20,7 @@ const SMOKE_LAYER_PATH = SMOKE && process.env.ASTERON_SMOKE_LAYER_PATH
   : '';
 const SMOKE_CLEAN = SMOKE && !!process.env.ASTERON_SMOKE_CLEAN;
 const SMOKE_TRANSFORM = SMOKE && !!process.env.ASTERON_SMOKE_TRANSFORM;
+const SMOKE_APPEND = SMOKE && !!process.env.ASTERON_SMOKE_APPEND;
 const LAYER_FILTERS = [
   { name: 'Map layers', extensions: ['geojson', 'json', 'shp'] },
   { name: 'GeoJSON', extensions: ['geojson', 'json'] },
@@ -381,6 +382,7 @@ async function runSmokeTest(win) {
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
 
+    let appendRows = 0;
     let transformHeaders = null;
     if (SMOKE_TRANSFORM) {
       await win.webContents.executeJavaScript(`(() => {
@@ -411,6 +413,44 @@ async function runSmokeTest(win) {
         apply?.click();
       })()`);
       await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+
+    if (SMOKE_APPEND) {
+      await win.webContents.executeJavaScript(`(() => { [...document.querySelectorAll('.menubar button')].find((node) => node.textContent.trim() === 'File')?.click(); })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await win.webContents.executeJavaScript(`(() => { [...document.querySelectorAll('.menu-pop button')].find((node) => node.textContent.startsWith('Add reference table'))?.click(); })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const reference = await win.webContents.executeJavaScript(`(async () => {
+        const cards = [...document.querySelectorAll('.sample-card')];
+        cards[1]?.click();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? '';
+      })()`);
+      console.log(`[smoke-append] reference ${JSON.stringify(String(reference).slice(0, 80))}`);
+      await win.webContents.executeJavaScript(`(() => { [...document.querySelectorAll('.menubar button')].find((node) => node.textContent.trim() === 'File')?.click(); })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await win.webContents.executeJavaScript(`(() => { [...document.querySelectorAll('.menu-pop button')].find((node) => node.textContent.startsWith('Transform data'))?.click(); })()`);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const appended = await win.webContents.executeJavaScript(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+        const change = (element, value) => { setter.call(element, value); element.dispatchEvent(new Event('change', { bubbles: true })); };
+        change(document.querySelectorAll('.modal select')[0], 'append');
+        await wait(250);
+        const tableSelect = [...document.querySelectorAll('.modal select')]
+          .find((node) => (node.parentElement?.textContent ?? '').startsWith('Reference table'));
+        change(tableSelect, tableSelect.options[0].value);
+        await wait(250);
+        document.querySelector('.clean-add button')?.click();
+        await wait(300);
+        const preview = [...document.querySelectorAll('.calc-preview-head span')].map((node) => node.textContent.trim());
+        [...document.querySelectorAll('.modal-foot button')].find((node) => node.textContent.startsWith('Apply'))?.click();
+        await wait(600);
+        return { preview, status: document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? '' };
+      })()`);
+      console.log('[smoke-append] ' + JSON.stringify(appended));
+      const count = String(appended.status).match(/Transformed · ([\d,]+) rows/)?.[1] ?? '0';
+      appendRows = Number(count.replace(/,/g, ''));
     }
 
     if (SMOKE_SAVE_PATH) {
@@ -467,6 +507,9 @@ async function runSmokeTest(win) {
           transformHeaders.includes('Order ref') &&
           !transformHeaders.includes('Order') &&
           String(report.status ?? '').includes('Transformed') &&
+          String(report.status ?? '').includes('1 step recorded in lineage'))) &&
+      (!SMOKE_APPEND ||
+        (appendRows > 950 && String(report.status ?? '').includes('Transformed') &&
           String(report.status ?? '').includes('1 step recorded in lineage')));
 
     setTimeout(() => app.exit(ok ? 0 : 1), 150);

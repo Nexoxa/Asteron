@@ -22,6 +22,7 @@ export const TRANSFORM_LABELS: Record<TransformOp['op'], string> = {
   sort: 'Sort rows',
   pivot: 'Pivot table',
   unpivot: 'Unpivot table',
+  append: 'Append table',
 };
 
 const missing = (value: unknown) => value === null || value === undefined || value === '';
@@ -87,7 +88,7 @@ function withName(columns: Column[], column: string, name: string | undefined, t
   return existing ? { ...existing, type } : { name: column, type };
 }
 
-export function applyTransformOps(dataset: Dataset, steps: TransformOp[]): TransformResult {
+export function applyTransformOps(dataset: Dataset, steps: TransformOp[], tables: Dataset[] = []): TransformResult {
   let columns: Column[] = dataset.columns.map((column) => ({ ...column }));
   let rows: Row[] = dataset.rows.map((row) => ({ ...row }));
   let changed = 0;
@@ -217,11 +218,21 @@ export function applyTransformOps(dataset: Dataset, steps: TransformOp[]): Trans
             continue;
           }
           const parts = source.split('-').map(Number);
-          const when = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
-          if (step.unit === 'years') when.setUTCFullYear(when.getUTCFullYear() + step.amount);
-          else if (step.unit === 'months') when.setUTCMonth(when.getUTCMonth() + step.amount);
-          else if (step.unit === 'days') when.setUTCDate(when.getUTCDate() + step.amount);
-          else when.setUTCHours(when.getUTCHours() + step.amount);
+          const day = parts[2];
+          let when = new Date(Date.UTC(parts[0], parts[1] - 1, 1));
+          if (step.unit === 'years' || step.unit === 'months') {
+            // A month or year step keeps the day of month, clamped to the end
+            // of the target month: 2024-01-31 + 1 month is 2024-02-29, not
+            // 2024-03-02 as a bare Date overflow would produce.
+            if (step.unit === 'years') when = new Date(Date.UTC(parts[0] + step.amount, parts[1] - 1, 1));
+            else when = new Date(Date.UTC(parts[0], parts[1] - 1 + step.amount, 1));
+            const last = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth() + 1, 0)).getUTCDate();
+            when = new Date(Date.UTC(when.getUTCFullYear(), when.getUTCMonth(), Math.min(day, last)));
+          } else if (step.unit === 'days') {
+            when = new Date(Date.UTC(parts[0], parts[1] - 1, day + step.amount));
+          } else {
+            when = new Date(Date.UTC(parts[0], parts[1] - 1, day, step.amount));
+          }
           row[column.name] = when.toISOString().slice(0, 10);
         }
         changed += 1;
@@ -304,20 +315,62 @@ export function applyTransformOps(dataset: Dataset, steps: TransformOp[]): Trans
       case 'unpivot': {
         const names = step.columns.filter((name) => columns.some((entry) => entry.name === name));
         if (!names.length) break;
+        const sources = names.map((name) => columns.find((entry) => entry.name === name) as Column);
+        const valueType: ColType = sources.every((entry) => entry.type === 'number')
+          ? 'number'
+          : sources.every((entry) => entry.type === 'date')
+            ? 'date'
+            : 'string';
         const keep = columns.filter((entry) => !names.includes(entry.name));
         const labelColumn: Column = { name: preparedName(columns, step.name), type: 'string' };
-        const valueColumn: Column = { name: preparedName([...columns, labelColumn], step.valueName), type: 'string' };
+        const valueColumn: Column = { name: preparedName([...columns, labelColumn], step.valueName), type: valueType };
+        const convert = (value: unknown): unknown => {
+          if (missing(value)) return null;
+          if (valueType === 'number') return number(value) ?? text(value);
+          if (valueType === 'date') return date(value) ?? text(value);
+          return text(value);
+        };
         const nextRows: Row[] = [];
         for (const row of rows) {
           const kept: Row = {};
           keep.forEach((column) => (kept[column.name] = row[column.name]));
           for (const name of names) {
-            nextRows.push({ ...kept, [labelColumn.name]: name, [valueColumn.name]: row[name] });
+            nextRows.push({ ...kept, [labelColumn.name]: name, [valueColumn.name]: convert(row[name]) });
           }
         }
         rows = nextRows;
         columns = [...keep, labelColumn, valueColumn];
         changed += 1;
+        break;
+      }
+      case 'append': {
+        const table = tables.find((entry) => entry.name === step.table);
+        if (!table) break;
+        const order: string[] = [];
+        for (const entry of [...columns, ...table.columns]) {
+          if (!order.includes(entry.name)) order.push(entry.name);
+        }
+        const appended: Column[] = order.map((name) => {
+          const left = columns.find((entry) => entry.name === name);
+          const right = table.columns.find((entry) => entry.name === name);
+          const type = left && right ? (left.type === right.type ? left.type : 'string') : ((left ?? right) as Column).type;
+          return { name, type };
+        });
+        const convert = (value: unknown, type: ColType): unknown => {
+          if (missing(value)) return null;
+          if (type === 'number') return number(value) ?? text(value);
+          if (type === 'date') return date(value) ?? text(value);
+          return text(value);
+        };
+        const merged: Row[] = [];
+        for (const row of [...rows, ...table.rows]) {
+          const next: Row = {};
+          for (const column of appended) next[column.name] = convert(row[column.name], column.type);
+          merged.push(next);
+        }
+        rows = merged;
+        columns = appended;
+        changed += table.rows.length;
         break;
       }
       default:
@@ -356,6 +409,8 @@ export function transformDetail(step: TransformOp): string {
       return `${step.column} → columns · ${step.agg} ${step.value}`;
     case 'unpivot':
       return `${step.columns.join(', ')} → ${step.name} / ${step.valueName}`;
+    case 'append':
+      return `rows appended from ${step.table}`;
     default:
       return '';
   }

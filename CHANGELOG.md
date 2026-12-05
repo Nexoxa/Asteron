@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.10.0] — 2026-12-03
+
+### Added
+
+- **Reference tables and append.** File → Add reference table… loads a second table into the analysis document (the Data panel lists it), and Transform data → Append table unions its rows into the prepared table by aligning columns by name, filling missing columns with blanks and promoting a column to text when the two tables disagree on its type. Reference tables save and reopen with the `.asteron` document, which completes the data-transformation scope (append datasets).
+
+### Fixed
+
+- **Month and year steps clamp to month end.** `2024-01-31` plus one month is `2024-02-29`, not `2024-03-02` (the bare `Date` overflow), and `2024-02-29` plus one year is `2025-02-28`.
+- **Unpivoted value column keeps its type.** Unpivoting only numeric columns gives a numeric value column instead of text; a mixed set (number and date) gives text. `test/transform.test.ts` covers the clamp, the value type and append.
+
 ## [2.9.0] — 2026-12-03
 
 ### Added

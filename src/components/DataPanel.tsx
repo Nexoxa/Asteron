@@ -13,6 +13,8 @@ type Props = {
   onClose: () => void;
   onAddColumn: () => void;
   onRemoveColumn: (name: string) => void;
+  tables: Dataset[];
+  onAddReference: () => void;
   onMarkRows?: (ids: number[]) => void;
 };
 
@@ -34,7 +36,7 @@ function numberText(value: number | undefined) {
   return String(Math.round(value * 100) / 100);
 }
 
-export default function DataPanel({ dataset, editing, filterCount = 0, onTab, onClose, onAddColumn, onRemoveColumn, onMarkRows }: Props) {
+export default function DataPanel({ dataset, editing, filterCount = 0, onTab, onClose, onAddColumn, onRemoveColumn, onMarkRows, tables, onAddReference }: Props) {
   const [query, setQuery] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -219,6 +221,14 @@ export default function DataPanel({ dataset, editing, filterCount = 0, onTab, on
           );
         })}
         {!columns.length && <div className="data-empty">No columns match “{query}”.</div>}
+
+        <div className="lineage">
+          <button className="lineage-head" onClick={onAddReference} title="Load a reference table to append">
+            <span className="lineage-caret">＋</span>
+            Reference tables
+            <span className="lineage-count">{tables.length ? tables.map((table) => table.name).join(', ') : 'none loaded'}</span>
+          </button>
+        </div>
 
         <div className="lineage">
           <button className="lineage-head" onClick={() => setShowLineage((value) => !value)} aria-expanded={showLineage}>

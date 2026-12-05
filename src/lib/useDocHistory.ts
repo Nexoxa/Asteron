@@ -1,9 +1,23 @@
 import { useReducer, useRef, useState } from 'react';
 import type { AlertRule, Dataset, DocumentParameter, Page } from './types';
 
-export type DocSnapshot = { dataset: Dataset; pages: Page[]; parameters: DocumentParameter[]; alerts: AlertRule[] };
+export type DocSnapshot = {
+  dataset: Dataset;
+  pages: Page[];
+  parameters: DocumentParameter[];
+  alerts: AlertRule[];
+  // Reference tables loaded beside the analysis table; the append step unions
+  // their rows into the prepared table without changing the pages.
+  tables: Dataset[];
+};
 
-type SnapshotInput = { dataset: Dataset; pages: Page[]; parameters?: DocumentParameter[]; alerts?: AlertRule[] };
+type SnapshotInput = {
+  dataset: Dataset;
+  pages: Page[];
+  parameters?: DocumentParameter[];
+  alerts?: AlertRule[];
+  tables?: Dataset[];
+};
 
 function withDefaults(snapshot: SnapshotInput): DocSnapshot {
   return {
@@ -11,6 +25,7 @@ function withDefaults(snapshot: SnapshotInput): DocSnapshot {
     pages: snapshot.pages,
     parameters: snapshot.parameters ?? [],
     alerts: snapshot.alerts ?? [],
+    tables: snapshot.tables ?? [],
   };
 }
 
@@ -34,12 +49,14 @@ export function useDocHistory(initial: SnapshotInput) {
       pages: patch.pages ?? prev.pages,
       parameters: patch.parameters ?? prev.parameters,
       alerts: patch.alerts ?? prev.alerts,
+      tables: patch.tables ?? prev.tables,
     });
     if (
       next.dataset === prev.dataset &&
       next.pages === prev.pages &&
       next.parameters === prev.parameters &&
-      next.alerts === prev.alerts
+      next.alerts === prev.alerts &&
+      next.tables === prev.tables
     ) {
       return false;
     }

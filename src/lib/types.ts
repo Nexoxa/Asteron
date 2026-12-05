@@ -53,7 +53,8 @@ export type TransformOp =
   | { op: 'group'; by: string[]; aggregations: { column: string; agg: Agg; name?: string }[] }
   | { op: 'sort'; column: string; direction: 'asc' | 'desc' }
   | { op: 'pivot'; index: string[]; column: string; value: string; agg: Agg }
-  | { op: 'unpivot'; columns: string[]; name: string; valueName: string };
+  | { op: 'unpivot'; columns: string[]; name: string; valueName: string }
+  | { op: 'append'; table: string };
 
 /** A recorded cleansing step; parameters travel with the table lineage. */
 export type CleanOp =

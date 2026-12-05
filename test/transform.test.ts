@@ -48,6 +48,55 @@ describe('data transformation', () => {
     expect(flagged.dataset.rows.map((row) => row.Double)).toEqual([20, 60, 40]);
   });
 
+  it('clamps month and year steps to the end of the target month', () => {
+    const edges: Dataset = {
+      name: 'Edges',
+      columns: [{ name: 'Date', type: 'string' }],
+      rows: [
+        { __id: 0, Date: '2024-01-31' },
+        { __id: 1, Date: '2024-02-29' },
+      ],
+    };
+    const months = applyTransformOps(edges, [{ op: 'date', column: 'Date', unit: 'months', amount: 1, name: 'Next' }]);
+    expect(months.dataset.rows.map((row) => row.Next)).toEqual(['2024-02-29', '2024-03-29']);
+    const years = applyTransformOps(edges, [{ op: 'date', column: 'Date', unit: 'years', amount: 1, name: 'Next' }]);
+    expect(years.dataset.rows.map((row) => row.Next)).toEqual(['2025-01-31', '2025-02-28']);
+  });
+
+  it('types an unpivoted value column from the columns it reads', () => {
+    const numeric = applyTransformOps(table(), [{ op: 'unpivot', columns: ['Amount'], name: 'Field', valueName: 'Value' }]);
+    expect(numeric.dataset.columns.find((column) => column.name === 'Value')?.type).toBe('number');
+    expect(numeric.dataset.rows[0].Value).toBe(10);
+    const mixed = applyTransformOps(table(), [
+      { op: 'unpivot', columns: ['Amount', 'Date'], name: 'Field', valueName: 'Value' },
+    ]);
+    expect(mixed.dataset.columns.find((column) => column.name === 'Value')?.type).toBe('string');
+    expect(mixed.dataset.rows[0].Value).toBe('10');
+  });
+
+  it('appends a reference table by aligning columns by name', () => {
+    const targets: Dataset = {
+      name: 'Targets',
+      columns: [
+        { name: 'Region', type: 'string' },
+        { name: 'Amount', type: 'string' },
+        { name: 'Target', type: 'number' },
+      ],
+      rows: [{ __id: 0, Region: 'West', Amount: '99', Target: 50 }],
+    };
+    const result = applyTransformOps(table(), [{ op: 'append', table: 'Targets' }], [targets]);
+    expect(result.dataset.rows).toHaveLength(4);
+    expect(names(result.dataset)).toEqual(['Order', 'Region', 'Amount', 'Date', 'Target']);
+    expect(result.dataset.rows[0].Target).toBeNull();
+    expect(result.dataset.rows[3]).toMatchObject({ Region: 'West', Amount: '99', Target: 50, Order: null });
+    // The shared Amount column has two declared types, so it becomes text.
+    expect(result.dataset.columns.find((column) => column.name === 'Amount')?.type).toBe('string');
+    expect(result.dataset.rows[1].Amount).toBe('30');
+    expect(result.dataset.transforms?.[0]).toMatchObject({ op: 'append', table: 'Targets' });
+    const missingTable = applyTransformOps(table(), [{ op: 'append', table: 'Missing' }], [targets]);
+    expect(missingTable.dataset.rows).toHaveLength(3);
+  });
+
   it('applies string and date transformations', () => {
     const result = applyTransformOps(table(), [
       { op: 'string', column: 'Region', formula: 'upper', name: 'Region upper' },
@@ -91,6 +140,7 @@ describe('data transformation', () => {
     expect(names(unpivot.dataset)).toEqual(['Order', 'Region', 'Date', 'Field', 'Value']);
     expect(unpivot.dataset.rows).toHaveLength(3);
     expect(unpivot.dataset.rows[0]).toMatchObject({ Field: 'Amount', Value: 10 });
+    expect(unpivot.dataset.columns.find((column) => column.name === 'Value')?.type).toBe('number');
   });
 
   it('records every step, names repeated steps uniquely and never mutates the source', () => {

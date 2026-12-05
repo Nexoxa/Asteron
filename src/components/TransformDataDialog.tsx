@@ -2,7 +2,12 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { applyTransformOps, AGGREGATIONS, TRANSFORM_LABELS } from '../lib/transform';
 import type { Agg, Dataset, TransformOp } from '../lib/types';
 
-type Props = { dataset: Dataset; onApply: (transformed: Dataset) => void; onClose: () => void };
+type Props = {
+  dataset: Dataset;
+  tables: Dataset[];
+  onApply: (transformed: Dataset) => void;
+  onClose: () => void;
+};
 
 const OPS = Object.keys(TRANSFORM_LABELS) as TransformOp['op'][];
 const list = (value: string) => value.split(',').map((part) => part.trim()).filter(Boolean);
@@ -10,7 +15,7 @@ const MATH = ['round', 'abs', 'floor', 'ceil', 'add', 'subtract', 'multiply', 'd
 const STRING = ['upper', 'lower', 'proper', 'trim', 'replace', 'substring'] as const;
 const OPERATORS = ['contains', 'equals', 'gt', 'lt', 'missing'] as const;
 
-export default function TransformDataDialog({ dataset, onApply, onClose }: Props) {
+export default function TransformDataDialog({ dataset, tables, onApply, onClose }: Props) {
   const first = dataset.columns[0]?.name ?? '';
   const [op, setOp] = useState<TransformOp['op']>('rename');
   const [column, setColumn] = useState(first);
@@ -30,6 +35,7 @@ export default function TransformDataDialog({ dataset, onApply, onClose }: Props
   const [separator, setSeparator] = useState('-');
   const [unit, setUnit] = useState<'years' | 'months' | 'days' | 'hours'>('months');
   const [amount, setAmount] = useState(1);
+  const [table, setTable] = useState(tables[0]?.name ?? '');
   const [steps, setSteps] = useState<TransformOp[]>([]);
 
   const pending = (): TransformOp | null => {
@@ -65,14 +71,19 @@ export default function TransformDataDialog({ dataset, onApply, onClose }: Props
         return list(columns).length ? { op, index: list(columns), column: second, value: column, agg } : null;
       case 'unpivot':
         return name.trim() && list(columns).length ? { op, columns: list(columns), name, valueName: then || 'Value' } : null;
+      case 'append':
+        return table ? { op, table } : null;
       default:
         return null;
     }
   };
 
   const step = pending();
-  const current = useMemo(() => applyTransformOps(dataset, steps), [dataset, steps]);
-  const next = useMemo(() => (step ? applyTransformOps(dataset, [...steps, step]) : null), [dataset, steps, op, column, second, columns, name, value, then, start, length, operator, formula, agg, by, direction, separator, unit, amount]);
+  const current = useMemo(() => applyTransformOps(dataset, steps, tables), [dataset, steps, tables]);
+  const next = useMemo(
+    () => (step ? applyTransformOps(dataset, [...steps, step], tables) : null),
+    [dataset, tables, steps, op, column, second, columns, name, value, then, start, length, operator, formula, agg, by, direction, separator, unit, amount, table]
+  );
   const shown = (next?.dataset ?? current.dataset);
   const preview = shown.rows.slice(0, 5);
   const showColumns = shown.columns.slice(0, 8);
@@ -174,6 +185,12 @@ export default function TransformDataDialog({ dataset, onApply, onClose }: Props
               {field('Aggregation', select(agg, (next) => setAgg(next as Agg), Object.keys(AGGREGATIONS)))}
             </div>
           )}
+          {op === 'append' && (
+            <div className="field-grid">
+              {field('Reference table', select(table, setTable, tables.map((entry) => entry.name)))}
+              {!tables.length && field('No reference table yet', <span className="muted">File → Add reference table…</span>)}
+            </div>
+          )}
           {op === 'unpivot' && (
             <div className="field-grid">
               {field('Columns to unpivot', <input value={columns} onChange={(e) => setColumns(e.target.value)} />)}
@@ -224,7 +241,7 @@ export default function TransformDataDialog({ dataset, onApply, onClose }: Props
         <div className="modal-foot">
           <span className="muted">Steps run on the full table, never edit the source, and are recorded in the lineage panel.</span>
           <button className="tbtn" onClick={onClose}>Cancel</button>
-          <button className="tbtn primary" disabled={!steps.length} onClick={() => onApply(applyTransformOps(dataset, steps).dataset)}>
+          <button className="tbtn primary" disabled={!steps.length} onClick={() => onApply(applyTransformOps(dataset, steps, tables).dataset)}>
             Apply {steps.length} step{steps.length === 1 ? '' : 's'}
           </button>
         </div>
