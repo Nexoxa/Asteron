@@ -17,7 +17,7 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 
 ### Added
 
-- **Automation survives save and reopen.** The  document (version 9) now stores the analysis schedule and its run history; a reopened document restores the interval and the recorded runs, while older documents open with a fresh manual schedule.
+- **Automation survives save and reopen.** The `.asteron` document (version 9) now stores the analysis schedule and its run history; a reopened document restores the interval and the recorded runs, while older documents open with a fresh manual schedule.
 
 ## [2.14.0] — 2026-12-05
 
