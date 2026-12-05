@@ -592,11 +592,8 @@ export default function App() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  const saveAnalysis = async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    try {
-      const payloadText = JSON.stringify({
+  const analysisPayload = () =>
+    JSON.stringify({
         app: 'asteron',
         version: 8,
         savedAt: new Date().toISOString(),
@@ -610,7 +607,27 @@ export default function App() {
         tables: doc.tables,
         reports,
         urlSource,
-      });
+    });
+
+  const saveAnalysisDownload = () => {
+    try {
+      const blob = new Blob([analysisPayload()], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = analysisFileName();
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      flash(`Saved ${pages.length} pages and ${dataset.rows.length.toLocaleString()} rows as a download.`);
+    } catch (e: any) {
+      flash(`Could not save the analysis: ${e?.message ?? 'write failed'}.`);
+    }
+  };
+
+  const saveAnalysis = async () => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      const payloadText = analysisPayload();
       if (window.desktop) {
         const result = await window.desktop.saveAnalysis(payloadText, analysisFileName());
         if (!result.canceled) flash(`Saved ${pages.length} pages and ${dataset.rows.length.toLocaleString()} rows to ${result.filePath}.`);
@@ -1324,7 +1341,7 @@ export default function App() {
             aria-label="Report name"
           />
           <button className="tbtn" onClick={saveReport}>Save report</button>
-          <button className="tbtn" onClick={saveAnalysis}>Save analysis</button>
+          <button className="tbtn" onClick={saveAnalysisDownload}>Save analysis</button>
           {activeReport && (
             <>
               <select
