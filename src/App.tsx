@@ -46,6 +46,7 @@ import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './componen
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import { applyPreparation, fetchSource, isDue, refreshSummary, type UrlSource } from './lib/refresh';
+import { createReport, describeRun, dueReport, recordRun, reportCsv, type SavedReport } from './lib/reports';
 
 const INITIAL_DATASET = buildDataset('retail');
 const INITIAL_PAGES = analysisFor(INITIAL_DATASET);
@@ -135,6 +136,9 @@ export default function App() {
   }, [dataset.name]);
 
   const [urlSource, setUrlSource] = useState<UrlSource | null>(null);
+  const [reports, setReports] = useState<SavedReport[]>([]);
+  const [reportName, setReportName] = useState('Monthly sales');
+  const [activeReportId, setActiveReportId] = useState<string | null>(null);
 
   const loadDataset = (ds: Dataset) => {
     setUrlSource(null);
@@ -213,6 +217,54 @@ export default function App() {
 
   const latestRefresh = useRef(refreshNow);
   latestRefresh.current = refreshNow;
+
+  const activeReport = reports.find((report) => report.id === activeReportId) ?? null;
+
+  const saveReport = () => {
+    const report = createReport(reportName, activePageId);
+    setReports([...reports.filter((entry) => entry.id !== report.id), report]);
+    setActiveReportId(report.id);
+    flash(`Report saved · ${report.name} · manual run`);
+  };
+
+  const updateReport = (patch: Partial<SavedReport>) => {
+    if (!activeReport) return;
+    setReports(reports.map((report) => (report.id === activeReport.id ? { ...report, ...patch } : report)));
+  };
+
+  const runReportNow = (report: SavedReport) => {
+    try {
+      const csv = reportCsv(dataset.columns, filtered);
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${report.name.replace(/[^\w.-]+/g, '-').toLowerCase()}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      const next = recordRun(report, { rows: filtered.length, outcome: 'ok' });
+      setReports((current) => current.map((entry) => (entry.id === next.id ? next : entry)));
+      flash(`Report exported · ${filtered.length.toLocaleString()} rows · ${report.name}`);
+    } catch (e: any) {
+      const next = recordRun(report, { rows: 0, outcome: 'failed', message: e?.message });
+      setReports((current) => current.map((entry) => (entry.id === next.id ? next : entry)));
+      flash(`Report export failed · ${e?.message ?? 'unknown error'}`);
+    }
+  };
+
+  const runActiveReport = () => {
+    if (activeReport) runReportNow(activeReport);
+  };
+
+  const latestReport = useRef(runReportNow);
+  latestReport.current = runReportNow;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const due = reports.find((report) => dueReport(report));
+      if (due) latestReport.current(due);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [reports]);
 
   useEffect(() => {
     if (!urlSource?.intervalMinutes) return;
@@ -1242,6 +1294,39 @@ export default function App() {
             <button className="tbtn" onClick={refreshNow} title="Fetch the URL again and re-apply the preparation steps">Refresh now</button>
           </span>
         )}
+        <span className="status-reports">
+          <input
+            value={reportName}
+            onChange={(e) => setReportName(e.target.value)}
+            placeholder="Report name"
+            aria-label="Report name"
+          />
+          <button className="tbtn" onClick={saveReport}>Save report</button>
+          {activeReport && (
+            <>
+              <select
+                value={activeReport.id}
+                onChange={(e) => setActiveReportId(e.target.value)}
+                aria-label="Saved report"
+              >
+                {reports.map((report) => (
+                  <option key={report.id} value={report.id}>{report.name}</option>
+                ))}
+              </select>
+              <select
+                value={activeReport.intervalMinutes}
+                onChange={(e) => updateReport({ intervalMinutes: Number(e.target.value) })}
+                aria-label="Report interval"
+              >
+                {[0, 1, 5, 15, 30].map((minutes) => (
+                  <option key={minutes} value={minutes}>{minutes ? `every ${minutes} min` : 'manual'}</option>
+                ))}
+              </select>
+              <button className="tbtn" onClick={runActiveReport}>Run now</button>
+              <span className="muted">{describeRun(activeReport)}</span>
+            </>
+          )}
+        </span>
         <span>{filtered.length.toLocaleString()} of {dataset.rows.length.toLocaleString()} rows</span>
         <span>{marked.size.toLocaleString()} marked</span>
         <span>{dataset.columns.length} columns{calculatedCount ? ` · ${calculatedCount} calculated` : ''}</span>

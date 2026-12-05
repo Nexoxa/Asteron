@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.12.0] — 2026-12-05
+
+### Added
+
+- **Saved reports.** The status bar can save the active page as a named recurring report, run it on an interval (manual, 1, 5, 15 or 30 min) with **Run now**, and export the page's filtered rows as CSV. Each run is recorded — outcome, row count and time (`describeRun`) — and keeps the latest twenty runs, so an export is observable without changing the analysis.
+
 ## [2.11.0] — 2026-12-05
 
 ### Added

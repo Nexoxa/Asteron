@@ -1023,6 +1023,16 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-radius: 3px; background: #fff; color: #2c353e;
 }
 .status-refresh .tbtn { padding: 1px 8px; }
+.status-reports { display: inline-flex; align-items: center; gap: 6px; }
+.status-reports input {
+  font: inherit; font-size: 10px; padding: 1px 4px; border: 1px solid #ccd4db;
+  border-radius: 3px; width: 108px; color: #2c353e;
+}
+.status-reports select {
+  font: inherit; font-size: 10px; padding: 1px 3px; border: 1px solid #ccd4db;
+  border-radius: 3px; background: #fff; color: #2c353e;
+}
+.status-reports .tbtn { padding: 1px 8px; }
 .url-row input { flex: 1; padding: 5px 8px; border: 1px solid #ccd4db; border-radius: 3px; }
 .url-load pre {
   margin: 0;
