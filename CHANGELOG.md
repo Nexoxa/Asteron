@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.13.1] — 2026-12-05
+
+### Added
+
+- **Visible Save analysis.** The status bar now offers **Save analysis** beside **Save report**, so the document can be written without the File menu or Ctrl+S, and a save/reopen can be checked in the browser. `?analysis=<url>` opens a saved document from a link.
+
 ## [2.13.0] — 2026-12-05
 
 ### Added

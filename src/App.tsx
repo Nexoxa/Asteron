@@ -1324,6 +1324,7 @@ export default function App() {
             aria-label="Report name"
           />
           <button className="tbtn" onClick={saveReport}>Save report</button>
+          <button className="tbtn" onClick={saveAnalysis}>Save analysis</button>
           {activeReport && (
             <>
               <select
