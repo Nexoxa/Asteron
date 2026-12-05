@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.10.1] — 2026-12-03
+
+### Added
+
+- **Phone-width dashboards.** Below 760 px the canvas becomes a single column, the menu bar wraps, the side panel spans the full width under the page, dialogs fit the viewport, field grids stack and the preview table scrolls sideways, so a KPI or visualization dashboard can be read and operated on a phone. Keyboard focus order is unchanged.
+
 ## [2.10.0] — 2026-12-03
 
 ### Added
