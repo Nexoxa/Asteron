@@ -11,6 +11,7 @@ export const PANEL_LABELS: Record<SideTab, string> = {
   data: 'Data in analysis',
   details: 'Details-on-demand',
   stats: 'Statistics',
+  explore: 'Explore',
   process: 'Process control',
   whatif: 'What-if scenarios',
   alerts: 'Alerts',

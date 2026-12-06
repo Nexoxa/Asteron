@@ -20,6 +20,9 @@ export default function SideTabs({ active, onTab, detailCount = 0, alertCount = 
       <button className={`fp-tab ${active === 'stats' ? 'active' : ''}`} onClick={() => onTab('stats')}>
         Stats
       </button>
+      <button className={`fp-tab ${active === 'explore' ? 'active' : ''}`} onClick={() => onTab('explore')} title="Local recommendations for exploring this data">
+        Explore
+      </button>
       <button className={`fp-tab ${active === 'process' ? 'active' : ''}`} onClick={() => onTab('process')}>
         Process
       </button>

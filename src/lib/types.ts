@@ -177,7 +177,7 @@ export type AlertRule = {
   enabled?: boolean;
 };
 
-export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'process' | 'whatif' | 'alerts';
+export type SideTab = 'filters' | 'data' | 'details' | 'stats' | 'explore' | 'process' | 'whatif' | 'alerts';
 
 export type DashboardAction =
   | { kind: 'go-to-page'; pageId: string }

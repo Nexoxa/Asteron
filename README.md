@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.16.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.17.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -24,6 +24,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Preparation** | Type inference, calculated columns, a formula engine (math, text, date, conditional and window functions), cleaning steps (duplicate rows, missing values, invalid records, types, text, replacements, dates and outliers) and transformation steps (rename, split, combine, conditional, math, string, date arithmetic, group and aggregate, sort, pivot, unpivot and append from a reference table) with a live row preview and recorded lineage, global filters, column profiling with a quality score, IQR outliers and distributions, a missing-data and date-cadence overview with incomplete-row marking, and preparation lineage |
 | **Aggregation** | Sum, average, count, distinct count, minimum, maximum, median, standard deviation and variance — per group in charts, cross tables, summary tables, KPI cards and maps |
 | **Statistics** | Descriptive statistics on the filtered scope, switchable between all rows, the marked selection and the unmarked remainder — mean, median, mode, quartiles, range, variance, standard deviation and standard error, skewness, kurtosis, frequency and cumulative distributions, plus a Pearson correlation matrix and ranked relationships. Probability analysis covers normal, binomial, Poisson, exponential and Weibull readouts, a fitted normal with kernel density and a normal Q-Q plot, a marked-vs-unmarked Kolmogorov–Smirnov comparison, and hypothesis tests — one-sample, independent (Welch or pooled) and paired t-tests, one-way and two-way ANOVA, MANOVA, chi-square goodness-of-fit and independence, Mann-Whitney, Wilcoxon, Kruskal-Wallis, Friedman, Jarque-Bera and Anderson-Darling normality, Levene and variance F-tests — on the current scope with effect sizes, confidence intervals and assumption notes, plus a sampling section with t-based mean intervals at 90/95/99%, sample-size planning for a target margin and a seeded bootstrap distribution of the mean |
+| **Explore** | A local recommendation panel over the current filtered rows: the strongest Pearson relationship, a group difference confirmed by one-way ANOVA, chart suggestions (bar, line, cross table, scatter, box) that can be added to the page in one click, missing-value and constant-column warnings, IQR outliers, strong skew and dominant-category notes — deterministic, explainable and computed on the machine with no model call |
 | **What-if** | Base and two parameter scenarios over the filtered rows — multiply or offset any numeric driver, measure any numeric column, compare categories and threshold counts, with signed deltas and percentages |
 | **Industry: manufacturing** | Bundled Production Line sample — 1,200 work orders over 12 weeks with yield, defect rate, downtime, cycle time, availability and OEE, plus authored production, quality and equipment pages that reuse the aggregation, Pareto, bullet, waterfall, trellis and process-control views |
 | **Alerts** | Threshold rules over the filtered rows — watch any aggregate of a numeric measure or the row count, trigger above or below a threshold, follow the rule's live value and status in the panel, and get an in-app notification when a rule starts to fire; webhook, email and chat delivery are integration-backed |
@@ -35,7 +36,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers, bookmarks and alerts. Earlier `.dxp` documents open for migration |
 
-Asteron does **not** yet ship database connectors, Excel import, pivot authoring steps, inferential statistical tests, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
+Asteron does **not** yet ship database connectors, Excel import, pivot authoring steps, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
 
 ## Quick start
 

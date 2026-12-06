@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.17.0] — 2026-12-06
+
+### Added
+
+- **Explore recommendations.** A new Explore side panel profiles the current filtered scope and ranks local, explainable suggestions: the strongest Pearson relationship, a group difference confirmed by one-way ANOVA, bar, line, cross-table, scatter and box charts that can be added to the active page in one click, missing-value and constant-column warnings, IQR outliers, strong skew and dominant categories. Categorical-only scopes fall back to a table of the rows in scope. Recommendations are deterministic and run entirely on the machine — no model call and no data leaves the workspace. `src/lib/explore.ts`; `test/explore.test.ts` covers ranking, chart specs, quality checks, the empty scope and the limit.
+
 ## [2.16.0] — 2026-12-06
 
 ### Added

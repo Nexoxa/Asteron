@@ -36,6 +36,7 @@ import StatisticsPanel from './components/StatisticsPanel';
 import ProcessPanel from './components/ProcessPanel';
 import ScenarioPanel from './components/ScenarioPanel';
 import AlertsPanel from './components/AlertsPanel';
+import ExplorePanel from './components/ExplorePanel';
 import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import ComponentCard from './components/ComponentCard';
@@ -942,6 +943,7 @@ export default function App() {
         { label: 'Process control', action: () => { setShowFilters(true); setSideTab('process'); } },
         { label: 'What-if scenarios', action: () => { setShowFilters(true); setSideTab('whatif'); } },
         { label: 'Alerts', action: () => { setShowFilters(true); setSideTab('alerts'); }, hint: `${alerts.length} rule${alerts.length === 1 ? '' : 's'}` },
+        { label: 'Explore recommendations', action: () => { setShowFilters(true); setSideTab('explore'); } },
         { label: showText ? 'Hide text area' : 'Show text area', action: () => setShowText((v) => !v) },
         { label: paramOpen ? 'Hide parameters' : 'Parameters…', action: () => setParamOpen((v) => !v), hint: `${parameters.length} defined` },
         { separator: true },
@@ -1011,6 +1013,13 @@ export default function App() {
           title="Descriptive statistics and correlation"
         >
           ∑ Stats
+        </button>
+        <button
+          className={`tbtn ${showFilters && sideTab === 'explore' ? 'on' : ''}`}
+          onClick={() => { setShowFilters(true); setSideTab('explore'); }}
+          title="Local recommendations for exploring this data"
+        >
+          ◎ Explore
         </button>
         <button
           className={`tbtn ${showFilters && sideTab === 'process' ? 'on' : ''}`}
@@ -1168,6 +1177,13 @@ export default function App() {
             ∑
           </button>
           <button
+            className={`rail-btn ${showFilters && sideTab === 'explore' ? 'on' : ''}`}
+            title="Explore recommendations"
+            onClick={() => { setShowFilters(true); setSideTab('explore'); }}
+          >
+            ◎
+          </button>
+          <button
             className={`rail-btn ${showFilters && sideTab === 'process' ? 'on' : ''}`}
             title="Process control"
             onClick={() => { setShowFilters(true); setSideTab('process'); }}
@@ -1284,6 +1300,19 @@ export default function App() {
           <ScenarioPanel
             rows={filtered}
             columns={dataset.columns}
+            onTab={setSideTab}
+            onClose={() => setShowFilters(false)}
+          />
+        ) : sideTab === 'explore' ? (
+          <ExplorePanel
+            rows={filtered}
+            columns={dataset.columns}
+            editing={editing}
+            onAddViz={(viz) => {
+              const id = `viz-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+              saveViz({ ...viz, id });
+              flash(`Added "${viz.title}" to ${activePage?.title ?? 'this page'}.`);
+            }}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />

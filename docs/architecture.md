@@ -90,6 +90,14 @@ Planned expression work includes aggregates, window/`OVER` frames, ranking, cumu
 
 `src/lib/sampling.ts` covers sampling analysis: the t-based confidence interval for a mean, the sample size needed for a target margin (normal approximation refined with the t critical value), and a percentile bootstrap of the mean. The bootstrap uses a seeded mulberry32 generator, so the same values, level and seed reproduce the same resampled means; `test/sampling.test.ts` covers the hand-computed interval, the achieved half-width at the planned size and determinism.
 
+## Exploration recommendations
+
+`src/lib/explore.ts` turns a column profile into ranked, explainable suggestions for the current filtered rows. It is deliberately local and deterministic: there is no model call and no data leaves the workspace.
+
+- Chart suggestions carry a `VizSpec` without an id, so the Explore panel can add them to the active page through the same save path as authored visualizations.
+- Relationships use Pearson correlation; group differences reuse the one-way ANOVA from `tests.ts`; outliers use the 1.5×IQR rule; skewness, missing counts, cardinality and dominant-category share describe data quality and shape.
+- `test/explore.test.ts` covers ranking, chart specs, quality checks, categorical-only scopes, the empty scope and the limit.
+
 ## Visualization layer
 
 All charts implement `ChartProps`:
