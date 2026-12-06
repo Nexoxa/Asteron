@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.16.0] — 2026-12-06
+
+### Added
+
+- **Sampling analysis.** The Statistics panel adds a Sampling section for the active numeric column: a t-based confidence interval at 90%, 95% or 99%, the number of rows needed to reach a target margin of error (a normal start refined with the t critical value), and a percentile bootstrap distribution of the mean over 1,000 seeded resamples with its interval and a **Resample** action that advances the seed. The same methods cover the confidence intervals reported by the t-tests, completing the inferential-statistics scope alongside 2.15.0’s hypothesis tests. `src/lib/sampling.ts`; `test/sampling.test.ts` checks hand-computed intervals, that the planned size actually meets the half-width, monotonicity in margin and level, and bootstrap determinism.
+
 ## [2.15.0] — 2026-12-06
 
 ### Added
@@ -345,6 +351,7 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Bundled offline map geometry and synthetic sample analyses.
 
 [Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.15.0...HEAD
+[2.16.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.16.0
 [2.15.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.15.0
 [2.2.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.2.0
 [2.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.1.0

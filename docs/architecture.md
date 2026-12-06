@@ -88,6 +88,8 @@ Planned expression work includes aggregates, window/`OVER` frames, ranking, cumu
 - Two-sided p-values use exact null distributions for small untied Mann-Whitney and Wilcoxon samples, and continuity-corrected normal approximations otherwise. Two-way ANOVA uses Type I sums of squares in the order A, B, A×B; MANOVA uses Wilks’ Λ with Bartlett’s approximation.
 - `test/tests.test.ts` checks the distributions against published critical values and every test against hand-computed examples.
 
+`src/lib/sampling.ts` covers sampling analysis: the t-based confidence interval for a mean, the sample size needed for a target margin (normal approximation refined with the t critical value), and a percentile bootstrap of the mean. The bootstrap uses a seeded mulberry32 generator, so the same values, level and seed reproduce the same resampled means; `test/sampling.test.ts` covers the hand-computed interval, the achieved half-width at the planned size and determinism.
+
 ## Visualization layer
 
 All charts implement `ChartProps`:

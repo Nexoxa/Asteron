@@ -1295,6 +1295,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-empty-note { font-size: 10px; color: #96a0aa; padding: 2px 1px 4px; }
 .stat-pair-strength { font-size: 9px; color: #8a939d; text-transform: uppercase; letter-spacing: 0.03em; }
 .stat-tests { margin-top: 4px; }
+.stat-sampling { margin-top: 4px; }
+.stat-sampling-chart { margin: 6px 0 0; }
 .stat-test-inline { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #4a5a60; }
 .stat-test-checks { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 4px 0 2px; font-size: 9.5px; color: #5c6772; }
 .stat-test-checks-label { flex-basis: 100%; font-size: 9px; color: #8a939d; text-transform: uppercase; letter-spacing: 0.04em; }

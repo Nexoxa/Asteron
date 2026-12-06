@@ -30,6 +30,7 @@ import {
 } from '../lib/distribution';
 import SideTabs from './SideTabs';
 import HypothesisTests from './HypothesisTests';
+import SamplingAnalysis from './SamplingAnalysis';
 
 type Props = {
   rows: Row[];
@@ -377,6 +378,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             ) : (
               <div className="stat-empty-note">Mark rows to compare their {active || 'numeric'} distribution with the unmarked remainder.</div>
             )}
+
+            <SamplingAnalysis values={values} column={active} />
 
             <div className="stat-heading">
               Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
