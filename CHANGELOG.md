@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.19.0] — 2026-12-06
+
+### Added
+
+- **Regression analysis.** The Statistics panel adds a regression workspace for the current scope: simple and multiple least squares with any numeric predictors, polynomial least squares through degree 6, exponential curve fitting for y = a·e^(b·x) with Gauss-Newton, and logistic regression for binary 0/1 outcomes with iteratively reweighted least squares. Each model reports estimated coefficients with standard errors, two-sided t or z statistics and p-values, R²/adjusted R² or McFadden's pseudo R², residual standard error or RMSE, the overall F or likelihood-ratio test, AIC and Durbin-Watson where defined. Diagnostics cover leverage, Cook's distance, influential rows and standardized residual outliers; the panel plots the fitted curve or actual-vs-fitted values and residuals against fitted values, summarises the residual quartiles, and predicts new responses with a 95% mean-response and prediction interval. `src/lib/regression.ts`; `test/regression.test.ts` checks hand-computed simple and multiple fits, exact polynomial and exponential recovery, the closed-form 2×2 logistic fit and score equations, intervals, diagnostics and degenerate inputs.
+
 ## [2.18.0] — 2026-12-06
 
 ### Added

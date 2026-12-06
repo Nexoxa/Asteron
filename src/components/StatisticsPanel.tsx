@@ -31,6 +31,7 @@ import {
 import SideTabs from './SideTabs';
 import HypothesisTests from './HypothesisTests';
 import SamplingAnalysis from './SamplingAnalysis';
+import RegressionAnalysis from './RegressionAnalysis';
 
 type Props = {
   rows: Row[];
@@ -380,6 +381,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             )}
 
             <SamplingAnalysis values={values} column={active} />
+
+            <RegressionAnalysis rows={scopedRows} columns={columns} />
 
             <div className="stat-heading">
               Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}

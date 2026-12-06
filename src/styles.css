@@ -1331,6 +1331,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-test-summary { margin: 4px 0 2px; font-size: 9.5px; color: #4a5a60; line-height: 1.4; }
 .stat-test-note { margin: 2px 0 0; font-size: 9px; color: #8a939d; line-height: 1.35; }
 .stat-test-error { color: #a02a22; }
+.stat-regression { margin-top: 4px; }
+.stat-regression-fit { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat-regression-coefficients { margin-top: 2px; }
+.stat-regression-coefficients th:first-child { max-width: 86px; }
+.stat-regression-charts { grid-template-columns: 1fr 1fr; }
 
 /* ---------- data profiling and lineage ---------- */
 .data-quality {
