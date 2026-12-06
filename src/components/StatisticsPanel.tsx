@@ -29,6 +29,7 @@ import {
   weibullPdf,
 } from '../lib/distribution';
 import SideTabs from './SideTabs';
+import HypothesisTests from './HypothesisTests';
 
 type Props = {
   rows: Row[];
@@ -213,24 +214,26 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
         </span>
       </div>
       <div className="fp-body">
+        {rows.length > 0 && (
+          <div className="stat-scope" role="group" aria-label="Statistics scope">
+            {SCOPES.map((entry) => (
+              <button
+                key={entry.id}
+                className={`scope-btn ${activeScope === entry.id ? 'active' : ''}`}
+                aria-pressed={activeScope === entry.id}
+                disabled={entry.id !== 'all' && !marked.size}
+                title={entry.id === 'all' ? 'All rows in the filtered scope' : 'Use the marked rows as the calculation input'}
+                onClick={() => setScope(entry.id)}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+        )}
         {!numeric.length ? (
           <div className="data-empty">This dataset has no numeric columns to summarize.</div>
         ) : (
           <>
-            <div className="stat-scope" role="group" aria-label="Statistics scope">
-              {SCOPES.map((entry) => (
-                <button
-                  key={entry.id}
-                  className={`scope-btn ${activeScope === entry.id ? 'active' : ''}`}
-                  aria-pressed={activeScope === entry.id}
-                  disabled={entry.id !== 'all' && !marked.size}
-                  title={entry.id === 'all' ? 'All rows in the filtered scope' : 'Use the marked rows as the calculation input'}
-                  onClick={() => setScope(entry.id)}
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
             <select
               className="fp-search stat-select"
               value={active}
@@ -441,6 +444,7 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             </div>
           </>
         )}
+        <HypothesisTests rows={scopedRows} columns={columns} activeColumn={active} />
       </div>
     </aside>
   );

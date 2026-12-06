@@ -13,6 +13,19 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.15.0] — 2026-12-06
+
+### Added
+
+- **Statistical tests.** The Statistics panel now runs sixteen hypothesis tests on the active scope (all filtered rows, the marked selection or the unmarked remainder), each with a two-sided p-value at the 5% threshold, an effect size, confidence intervals where they apply and assumption notes:
+  - one-sample, independent-samples (Welch by default, optionally pooled) and paired-samples t-tests;
+  - one-way ANOVA and two-way ANOVA with a per-term F/df/p/partial-η² table (Type I sums of squares), plus MANOVA on Wilks’ Λ with Bartlett’s approximation;
+  - chi-square goodness-of-fit (equal expected counts) and chi-square independence with Cramér’s V;
+  - Mann-Whitney U, Wilcoxon signed-rank, Kruskal-Wallis H and Friedman tests, using exact null distributions for small untied samples and a tie- and continuity-corrected normal approximation otherwise;
+  - Jarque-Bera and Anderson-Darling normality tests, Levene’s variance-homogeneity test (Brown-Forsythe medians) and a two-sample variance F-test.
+  The panel preselects low-cardinality factors, caps factor tests at a workable number of groups with an actionable message, and explains the method beside every result. `src/lib/tests.ts` holds the pure calculations; `test/tests.test.ts` checks the t, F and chi-square distributions against published critical values and every test against a hand-computed example (29 tests).
+- Categorical-only datasets keep the Statistics panel: the scope control moved above the numeric summary and the hypothesis tests render without numeric columns (chi-square goodness-of-fit and independence).
+
 ## [2.14.2] — 2026-12-05
 
 ### Fixed
@@ -331,7 +344,8 @@ See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestone
 - Electron desktop shell with native file dialogs, Windows installer and `.dxp` file association.
 - Bundled offline map geometry and synthetic sample analyses.
 
-[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Nexoxa/Asteron/compare/v2.15.0...HEAD
+[2.15.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.15.0
 [2.2.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.2.0
 [2.1.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Nexoxa/Asteron/releases/tag/v2.0.0

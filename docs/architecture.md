@@ -79,6 +79,15 @@ Planned connectors will add a server-side boundary and must not ship credentials
 
 Planned expression work includes aggregates, window/`OVER` frames, ranking, cumulative calculations and expression-based filtering.
 
+## Hypothesis tests
+
+`src/lib/tests.ts` holds the test calculations and the distribution functions they need, separate from the Statistics panel that renders them.
+
+- Student t, F and chi-square probabilities come from regularized incomplete beta and gamma functions; critical t values are found by inverting the t CDF.
+- t-tests, one-way and two-way ANOVA, MANOVA, chi-square tests, rank tests, normality tests and variance-homogeneity tests return a common `TestOutcome` with the statistic, degrees of freedom, two-sided p-value, effect size, a plain-language summary and assumption notes.
+- Two-sided p-values use exact null distributions for small untied Mann-Whitney and Wilcoxon samples, and continuity-corrected normal approximations otherwise. Two-way ANOVA uses Type I sums of squares in the order A, B, A×B; MANOVA uses Wilks’ Λ with Bartlett’s approximation.
+- `test/tests.test.ts` checks the distributions against published critical values and every test against hand-computed examples.
+
 ## Visualization layer
 
 All charts implement `ChartProps`:
