@@ -22,6 +22,7 @@ import {
 } from './lib/dashboard';
 import { analysisFor, applyFilters, buildDataset, defaultFilters, activeFilterCount } from './lib/data';
 import { describeAlert, evaluateAlerts } from './lib/alerts';
+import { DEFAULT_AI_MODEL } from './lib/ai';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { useClampPopover } from './lib/useClampPopover';
 import { computeFormula } from './lib/formula';
@@ -85,6 +86,8 @@ export default function App() {
   const [sideTab, setSideTab] = useState<SideTab>('filters');
   const [showText, setShowText] = useState(true);
   const [editing, setEditing] = useState(true);
+  const [aiKey, setAiKey] = useState('');
+  const [aiModel, setAiModel] = useState<string>(DEFAULT_AI_MODEL);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [mapLayer, setMapLayer] = useState<MapLayer | null>(null);
@@ -1308,6 +1311,10 @@ export default function App() {
             rows={filtered}
             columns={dataset.columns}
             editing={editing}
+            aiKey={aiKey}
+            aiModel={aiModel}
+            onAiKey={setAiKey}
+            onAiModel={setAiModel}
             onAddViz={(viz) => {
               const id = `viz-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
               saveViz({ ...viz, id });

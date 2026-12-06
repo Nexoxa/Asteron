@@ -98,6 +98,15 @@ Planned expression work includes aggregates, window/`OVER` frames, ranking, cumu
 - Relationships use Pearson correlation; group differences reuse the one-way ANOVA from `tests.ts`; outliers use the 1.5×IQR rule; skewness, missing counts, cardinality and dominant-category share describe data quality and shape.
 - `test/explore.test.ts` covers ranking, chart specs, quality checks, categorical-only scopes, the empty scope and the limit.
 
+### Optional model suggestions
+
+The Explore panel can call OpenRouter with a user-supplied key. There is no server and no stored credential: the key lives in React state, is cleared on reload and is sent only to `openrouter.ai`.
+
+- `buildDatasetProfile` is the privacy boundary. It serializes aggregate statistics only; high-cardinality text values are dropped, and no row is ever included.
+- `requestAiSuggestions` takes an injectable `fetch`, so the request contract is unit-tested without network access.
+- `parseAiSuggestions` accepts strict JSON, fenced JSON and a bare array, then caps the result at five reviewable suggestions. Errors map to actionable messages for 401/402/429, timeouts and malformed output.
+- Suggestions are text only; nothing is applied to the analysis without the user acting on it.
+
 ## Visualization layer
 
 All charts implement `ChartProps`:

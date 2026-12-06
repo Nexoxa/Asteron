@@ -54,6 +54,16 @@ When contributing a connector or AI integration:
 - Scope externally accessed data to the minimum required and document retention.
 - Treat every imported cell as untrusted text.
 
+### Bring-your-own-key AI (OpenRouter)
+
+Asteron has no server for the optional AI suggestions, so the user supplies their own OpenRouter key at runtime. This is an explicit BYOK exception to the server-side rule above:
+
+- The key is held in renderer memory only. It is not written to `localStorage`, `sessionStorage`, IndexedDB, an `.asteron` document or any log, and it is cleared on reload or by **Clear key**.
+- The request runs only after the user presses **Generate with AI** and goes only to `https://openrouter.ai`.
+- The payload is built by `buildDatasetProfile`: row and column counts, types, cardinality, missing counts, numeric summaries and common values for low-cardinality text columns. No rows are sent, and high-cardinality text values are omitted entirely.
+- Model output is advisory text. It never mutates filters, pages or data, and is shown with a reminder to verify it.
+- The deterministic local recommendations remain the default and work offline.
+
 ## Hardening notes for reviewers
 
 - Electron runs with `contextIsolation`, `sandbox` and without `nodeIntegration`; keep it that way.

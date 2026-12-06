@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.18.0] — 2026-12-06
+
+### Added
+
+- **Optional AI suggestions in Explore (OpenRouter).** The Explore panel accepts a user-supplied OpenRouter key and asks a model for additional exploration ideas. The key lives only in renderer memory (survives panel switches, cleared on reload or **Clear key**), is never written to storage, logs or an `.asteron` document, and is sent only to `openrouter.ai`. The request contains an aggregate-only profile — row/column counts, types, cardinality, missing counts, numeric summaries and common values for low-cardinality text columns; no rows and no high-cardinality identifiers. Suggestions are reviewable text and never change the analysis automatically. Default model `openrouter/free`. `src/lib/ai.ts`; `test/ai.test.ts` covers minimization, response parsing, error mapping and the request contract.
+
 ## [2.17.1] — 2026-12-06
 
 ### Fixed
