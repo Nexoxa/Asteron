@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.17.1] — 2026-12-06
+
+### Fixed
+
+- **Narrow-window layout.** At 760 px and below the side panel now stacks below the dashboard as a full-width bottom panel (capped at 45vh) with a horizontal authoring rail, instead of taking 100% of the flex row and squeezing the canvas to 16 px. Charts keep the full window width and render again in the default 730 px preview.
+
 ## [2.17.0] — 2026-12-06
 
 ### Added
