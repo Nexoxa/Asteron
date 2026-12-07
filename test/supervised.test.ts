@@ -139,6 +139,65 @@ describe('classification models', () => {
   });
 });
 
+describe('prediction splits', () => {
+  const datedRows: Row[] = Array.from({ length: 24 }, (_, index) => ({
+    date: `2026-01-${String(index + 1).padStart(2, '0')}`,
+    x: index,
+    y: index * 2,
+    __id: index,
+  }));
+
+  it('holds out the latest rows for a chronological split', () => {
+    const run = fitSupervised(datedRows, {
+      ...options,
+      target: 'y',
+      features: ['x'],
+      algorithm: 'linear',
+      algorithms: ['linear'],
+      splitMode: 'chronological',
+      dateColumn: 'date',
+      testFraction: 0.25,
+    });
+    expect(run.models).toHaveLength(1);
+    expect(run.splitMode).toBe('chronological');
+    expect(run.dateColumn).toBe('date');
+    expect(run.testN).toBe(6);
+    expect(run.selected?.algorithm).toBe('linear');
+    expect(run.selected?.predictions.map((entry) => entry.actual)).toEqual([36, 38, 40, 42, 44, 46]);
+    expect(run.selected?.predictions.map((entry) => entry.date)).toEqual([
+      '2026-01-19', '2026-01-20', '2026-01-21', '2026-01-22', '2026-01-23', '2026-01-24',
+    ]);
+    expect(run.selected?.metrics.rmse).toBeLessThan(1e-6);
+  });
+
+  it('drops undated rows from a chronological split', () => {
+    const rows = datedRows.map((row) => ({ ...row }));
+    rows[0].date = '';
+    const run = fitSupervised(rows, {
+      ...options,
+      target: 'y',
+      features: ['x'],
+      algorithms: ['linear'],
+      splitMode: 'chronological',
+      dateColumn: 'date',
+      testFraction: 0.25,
+    });
+    expect(run.rowsUsed).toBe(23);
+    expect(run.testN).toBe(6);
+  });
+
+  it('requires a date column for a chronological holdout', () => {
+    expect(() =>
+      fitSupervised(datedRows, {
+        ...options,
+        target: 'y',
+        features: ['x'],
+        splitMode: 'chronological',
+      })
+    ).toThrow(/date column/);
+  });
+});
+
 describe('edge cases', () => {
   it('drops incomplete rows before splitting', () => {
     const rows = regressionRows(40);

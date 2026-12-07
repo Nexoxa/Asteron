@@ -22,6 +22,9 @@ export type SupervisedOptions = {
   threshold?: number | null;
   algorithm?: SupervisedAlgorithm;
   testFraction?: number;
+  splitMode?: 'random' | 'chronological';
+  dateColumn?: string;
+  algorithms?: SupervisedAlgorithm[];
   seed?: number;
   maxDepth?: number;
   minLeaf?: number;
@@ -53,6 +56,7 @@ export type FeatureRank = { feature: string; correlation: number };
 
 export type TestPrediction = {
   rowId: number;
+  date?: string | null;
   actual: number;
   predicted: number;
   probability: number | null;
@@ -79,6 +83,8 @@ export type SupervisedRun = {
   testN: number;
   rowsUsed: number;
   means: number[];
+  splitMode: 'random' | 'chronological';
+  dateColumn: string | null;
   splitSeed: number;
   ranking: FeatureRank[];
   models: SupervisedModel[];
@@ -93,6 +99,8 @@ type MatrixData = {
   rowIds: number[];
   means: number[];
   sds: number[];
+  dates: (string | null)[];
+  dateTimes: number[];
 };
 type InternalModel = {
   predict: (point: number[]) => number;
@@ -213,11 +221,15 @@ function prepare(
   target: string,
   features: string[],
   task: SupervisedTask,
-  threshold: number
+  threshold: number,
+  dateColumn?: string,
+  requiredDates = false
 ): MatrixData {
   const raw: number[][] = [];
   const outcomes: number[] = [];
   const rowIds: number[] = [];
+  const dates: (string | null)[] = [];
+  const dateTimes: number[] = [];
   rows.forEach((row, index) => {
     const rawTarget = row[target];
     if (rawTarget === null || rawTarget === undefined || rawTarget === '') return;
@@ -231,10 +243,22 @@ function prepare(
       if (!Number.isFinite(value)) return;
       values.push(value);
     }
+    let dateLabel: string | null = null;
+    let dateTime = Number.NaN;
+    if (dateColumn) {
+      const rawDate = row[dateColumn];
+      if (rawDate !== null && rawDate !== undefined && rawDate !== '') {
+        dateLabel = String(rawDate);
+        dateTime = Date.parse(dateLabel);
+      }
+      if (requiredDates && !Number.isFinite(dateTime)) return;
+    }
     raw.push(values);
     outcomes.push(task === 'classification' ? (targetValue > threshold ? 1 : 0) : targetValue);
     const id = Number(row.__id);
     rowIds.push(Number.isFinite(id) ? id : index);
+    dates.push(dateLabel);
+    dateTimes.push(dateTime);
   });
   const means = features.map((_, column) => mean(raw.map((row) => row[column])));
   const sds = features.map((_, column) => stdDev(raw.map((row) => row[column])));
@@ -244,6 +268,8 @@ function prepare(
     rowIds,
     means,
     sds,
+    dates,
+    dateTimes,
   };
 }
 
@@ -251,6 +277,17 @@ function split(length: number, testFraction: number, seed: number): { train: num
   const order = shuffled(length, mulberry32(seed));
   const testSize = clamp(Math.round(length * testFraction), 1, Math.max(1, length - 1));
   return { test: order.slice(0, testSize), train: order.slice(testSize) };
+}
+
+function chronologicalSplit(times: number[], testFraction: number): { train: number[]; test: number[] } {
+  const ordered = times
+    .map((time, index) => ({ time, index }))
+    .sort((a, b) => a.time - b.time || a.index - b.index);
+  const testSize = clamp(Math.round(times.length * testFraction), 1, Math.max(1, times.length - 1));
+  return {
+    train: ordered.slice(0, ordered.length - testSize).map((entry) => entry.index),
+    test: ordered.slice(ordered.length - testSize).map((entry) => entry.index),
+  };
 }
 
 function regressionMetrics(actual: number[], predicted: number[]): SupervisedMetrics {
@@ -742,7 +779,12 @@ export function fitSupervised(rows: Row[], options: SupervisedOptions): Supervis
         ? Number(options.threshold)
         : mean(rawTarget)
       : null;
-  const data = prepare(rows, target, features, task, threshold ?? 0);
+  const splitMode = options.splitMode ?? 'random';
+  const dateColumn = options.dateColumn?.trim() || null;
+  if (splitMode === 'chronological' && !dateColumn) {
+    throw new Error('Choose a date column for a chronological holdout.');
+  }
+  const data = prepare(rows, target, features, task, threshold ?? 0, dateColumn ?? undefined, splitMode === 'chronological');
   if (data.X.length < 4) throw new Error('Need at least four complete rows to train and test a model.');
   if (task === 'classification') {
     const positives = data.y.filter((value) => value === 1).length;
@@ -751,7 +793,10 @@ export function fitSupervised(rows: Row[], options: SupervisedOptions): Supervis
     }
   }
   const testFraction = clamp(options.testFraction ?? 0.3, 0.1, 0.5);
-  const splitIndices = split(data.X.length, testFraction, options.seed ?? 42);
+  const splitIndices =
+    splitMode === 'chronological'
+      ? chronologicalSplit(data.dateTimes, testFraction)
+      : split(data.X.length, testFraction, options.seed ?? 42);
   const trainX = splitIndices.train.map((index) => data.X[index]);
   const trainY = splitIndices.train.map((index) => data.y[index]);
   const testX = splitIndices.test.map((index) => data.X[index]);
@@ -764,7 +809,9 @@ export function fitSupervised(rows: Row[], options: SupervisedOptions): Supervis
     }
   }
   const algorithms = task === 'regression' ? REGRESSION_ALGORITHMS : CLASSIFICATION_ALGORITHMS;
-  const models: SupervisedModel[] = algorithms.map((algorithm) => {
+  const requested = (options.algorithms ?? []).filter((algorithm) => algorithms.includes(algorithm));
+  const activeAlgorithms = requested.length ? requested : algorithms;
+  const models: SupervisedModel[] = activeAlgorithms.map((algorithm) => {
     const fitted = modelFactory(algorithm, task, trainX, trainY, { ...options, seed: options.seed ?? 42 });
     const scores = testX.map((point) => fitted.predict(point));
     const predictionValues = scores.map((score) => (task === 'classification' ? (score >= 0.5 ? 1 : 0) : score));
@@ -789,6 +836,7 @@ export function fitSupervised(rows: Row[], options: SupervisedOptions): Supervis
       parameters: fitted.parameters,
       predictions: testY.map((actual, index) => ({
         rowId: data.rowIds[splitIndices.test[index]],
+        date: data.dates[splitIndices.test[index]] ?? null,
         actual,
         predicted: predictionValues[index],
         probability: task === 'classification' ? scores[index] : null,
@@ -814,6 +862,8 @@ export function fitSupervised(rows: Row[], options: SupervisedOptions): Supervis
     testN: testX.length,
     rowsUsed: data.X.length,
     means: data.means,
+    splitMode,
+    dateColumn,
     splitSeed: options.seed ?? 42,
     ranking: rankFeatures(rows, target, features, task, threshold ?? 0),
     models,

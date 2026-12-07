@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.23.0] — 2026-12-07
+
+### Added
+
+- **Predictive modelling.** The Statistics panel adds a Predictive modelling workspace with guided use cases for demand, equipment failure, product quality, operational performance, customer behaviour, production defects, future measurements and a custom model. Each preset selects an available numeric outcome and a task; where an outcome has no binary field, failure and defect risk are represented by thresholding downtime or defect rate. The selected model — linear/logistic regression, decision tree, random forest, gradient boosting, SVM or neural network — is trained on either a chronological holdout of the latest rows or a seeded random holdout, with the date column and test size explicit. The section reports actual-versus-predicted values, a future-holdout timeline for chronological runs, residuals, probability calibration for classification, Brier and log loss, bias, MAE, RMSE, MAPE or probability tolerance counts, the largest misses, error by a chosen segment, model parameters and a future-row scenario with a latest-row shortcut. `src/lib/predictive.ts` and `src/components/PredictiveModelling.tsx`; `test/predictive.test.ts` covers preset availability and targets, regression and classification error summaries, Brier/log loss, worst errors, segment errors and calibration. The supervised engine now supports chronological splitting and single-model training; `test/supervised.test.ts` covers both. All fitting, scoring and error analysis run locally; this remains the documented local-first exception to the server-side model-execution note.
+
 ## [2.22.0] — 2026-12-07
 
 ### Added
