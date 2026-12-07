@@ -33,7 +33,8 @@ describe('predictive use cases', () => {
   });
 
   it('selects the first available target for a preset', () => {
-    const failure = availablePresets(['Downtime Min']).find((preset) => preset.id === 'failure')!;
+    const failure = availablePresets(['Failure', 'Downtime Min']).find((preset) => preset.id === 'failure')!;
+    expect(presetTarget(failure, ['Failure', 'Downtime Min'])).toBe('Failure');
     expect(presetTarget(failure, ['Downtime Min'])).toBe('Downtime Min');
     expect(presetTarget(failure, ['Profit'])).toBeNull();
   });

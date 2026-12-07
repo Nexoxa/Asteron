@@ -377,6 +377,7 @@ function production(): Dataset {
     const good = Math.round(actual * qualityRate);
     const defective = actual - good;
     const defectRate = defective / actual;
+    const failure = rnd() < clamp(0.025 + downtime / 260 + (shift === 'Night' ? 0.06 : 0), 0.01, 0.55) ? 1 : 0;
     const date = new Date(start + Math.floor(rnd() * 12) * week + Math.floor(rnd() * 7) * day);
     rows.push({
       __id: i,
@@ -390,6 +391,7 @@ function production(): Dataset {
       'Actual Units': actual,
       'Defective Units': defective,
       'Defect Type': defective > 0 ? pick(rnd, DEFECT_TYPES) : 'None',
+      Failure: failure,
       'Downtime Min': downtime,
       'Cycle Time Sec': r2(m.pace * between(rnd, 22, 40) * (shift === 'Night' ? 1.08 : 1)),
       'Yield %': r2(qualityRate * 100),
@@ -411,6 +413,7 @@ function production(): Dataset {
     { name: 'Actual Units', type: 'number' },
     { name: 'Defective Units', type: 'number' },
     { name: 'Defect Type', type: 'string' },
+    { name: 'Failure', type: 'number' },
     { name: 'Downtime Min', type: 'number' },
     { name: 'Cycle Time Sec', type: 'number' },
     { name: 'Yield %', type: 'number' },

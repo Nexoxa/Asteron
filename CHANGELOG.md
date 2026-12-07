@@ -13,6 +13,16 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.24.0] — 2026-12-07
+
+### Added
+
+- **Model development and evaluation.** The Statistics panel adds a model-development workspace for the current scope. It supports numeric regression and categorical classification with two to eight classes, so outcomes such as machine, shift, product, defect type or failure are modelled directly instead of being forced through a numeric threshold. Numeric features can be combined with calendar-derived features (year, month, day, weekday and trend) from a chosen date column. Every run reports a seeded holdout and k-fold cross-validation; classification reports accuracy, macro F1, log loss, a full confusion matrix and per-class precision, recall and F1, while regression reports RMSE, MAE and R². The workspace compares linear/logistic regression, CART trees and random forests, ranks feature importance, scores a future row with optional date parts, and produces a portable `asteron-model` recipe that can be copied or loaded to reproduce the configuration. `src/lib/modeldev.ts`, `src/components/ModelDevelopment.tsx` and `test/modeldev.test.ts` cover multiclass evaluation, calendar features, regression, scoring, recipe fields and class validation. Training and scoring remain local; deployment is documented as an authenticated external scoring boundary in ADR 0005.
+
+### Changed
+
+- The bundled Production Line sample now includes a real binary `Failure` field, and the equipment-failure preset targets it instead of proxying failure with high downtime. The sample has 18 columns.
+
 ## [2.23.0] — 2026-12-07
 
 ### Added

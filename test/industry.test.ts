@@ -14,7 +14,7 @@ describe('manufacturing sample', () => {
     const again = buildDataset('production');
     expect(dataset.name).toBe('Production Line');
     expect(dataset.rows).toHaveLength(1200);
-    expect(dataset.columns).toHaveLength(17);
+    expect(dataset.columns).toHaveLength(18);
     expect(again.rows).toEqual(dataset.rows);
     expect(defaultFilters(again)).toEqual(defaultFilters(dataset));
   });
@@ -28,6 +28,8 @@ describe('manufacturing sample', () => {
       const efficiency = Number(row['Efficiency %']);
       const availability = Number(row['Availability %']);
       const oee = Number(row['OEE %']);
+      const failure = Number(row.Failure);
+      expect(failure === 0 || failure === 1).toBe(true);
       expect(actual).toBeGreaterThan(0);
       expect(defective).toBeGreaterThanOrEqual(0);
       expect(defective).toBeLessThan(actual);
@@ -42,6 +44,13 @@ describe('manufacturing sample', () => {
       expect(oee).toBeGreaterThan(20);
       expect(oee).toBeLessThanOrEqual(100);
     }
+  });
+
+  it('records a binary failure outcome with both classes present', () => {
+    const failures = dataset.rows.map((row) => Number(row.Failure));
+    expect(failures.every((value) => value === 0 || value === 1)).toBe(true);
+    expect(failures.some((value) => value === 0)).toBe(true);
+    expect(failures.some((value) => value === 1)).toBe(true);
   });
 
   it('names a defect type on every defective order', () => {

@@ -27,8 +27,8 @@ export const PREDICTIVE_PRESETS: PredictivePreset[] = [
     id: 'failure',
     label: 'Equipment failure',
     task: 'classification',
-    targets: ['Downtime Min', 'Defect Rate %'],
-    description: 'Flag high downtime or high defect rate as an operational failure risk at the chosen threshold.',
+    targets: ['Failure', 'Downtime Min', 'Defect Rate %'],
+    description: 'Predict the operational Failure field directly; downtime and defect rate remain available as alternate targets.',
   },
   {
     id: 'quality',
