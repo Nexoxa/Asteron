@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.25.0] — 2026-12-07
+
+### Added
+
+- **External analysis service.** The Statistics panel adds an opt-in workspace for Python, R and enterprise R scripts on an operator-supplied analytical service. The endpoint must be HTTPS (loopback HTTP is allowed for local development), and the default payload is column metadata only; sample rows (25–250) and all filtered rows are separate explicit choices. A bearer token is held only in the panel's memory, a 30-second timeout applies, and the response is validated as columns, rows, logs, metrics and an optional model id. The panel includes Python/R/enterprise-R summary templates, a scikit-learn training/scoring template, reusable snippets stored as script text only, and a result table. `src/lib/analysisService.ts`, `src/lib/scriptLibrary.ts` and `src/components/ExternalAnalysis.tsx`; `test/analysisService.test.ts` covers endpoint validation, data scopes, request construction, bearer auth, response validation, failures and snippet storage. The contract and prerequisites are in `docs/analysis-service.md`; ADR 0006 records the decision. This is the server-side boundary for Python/R integration, external ML libraries and model execution through analytical services; no runtime is bundled and no row is sent automatically.
+
 ## [2.24.0] — 2026-12-07
 
 ### Added

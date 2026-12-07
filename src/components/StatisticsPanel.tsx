@@ -31,6 +31,7 @@ import {
 import SideTabs from './SideTabs';
 import HypothesisTests from './HypothesisTests';
 import SamplingAnalysis from './SamplingAnalysis';
+import ExternalAnalysis from './ExternalAnalysis';
 import ModelDevelopment from './ModelDevelopment';
 import PredictiveModelling from './PredictiveModelling';
 import RegressionAnalysis from './RegressionAnalysis';
@@ -396,6 +397,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             <PredictiveModelling rows={scopedRows} columns={columns} />
 
             <ModelDevelopment rows={scopedRows} columns={columns} />
+
+            <ExternalAnalysis rows={scopedRows} columns={columns} />
 
             <UnsupervisedAnalysis rows={scopedRows} columns={columns} />
 

@@ -1402,6 +1402,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .modeldev-recipe .link-btn { margin-top: 2px; }
 .modeldev-load-recipe { margin-left: 8px; cursor: pointer; }
 .modeldev-load-recipe input { display: none; }
+
+.analysis-service-endpoint { grid-column: span 2; }
+.analysis-service-warning { margin: 3px 0 5px; border-left: 2px solid #b7791f; }
+.analysis-service-script-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 5px 0 3px; }
+.analysis-service-actions { display: flex; align-items: center; gap: 7px; }
+.analysis-service-editor { width: 100%; min-height: 132px; resize: vertical; padding: 6px; border: 1px solid #dbe3e7; border-radius: 3px; background: #f8fbfc; color: #26343c; font: 9px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.analysis-service-runrow { display: flex; align-items: end; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.analysis-service-runrow .stat-prob-field { flex: 1 1 120px; margin: 0; }
+.analysis-service-run { align-self: center; white-space: nowrap; color: #146b73; font-weight: 700; }
+.analysis-service-result { margin-top: 4px; max-height: 210px; }
+.analysis-service-logs { max-height: 110px; overflow: auto; margin: 4px 0; padding: 6px; border: 1px solid #e1e9ec; border-radius: 3px; background: #f4f8f9; color: #5f6b74; font: 8px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
 .supervised-features { max-height: 118px; }
 .supervised-features em { font-style: normal; color: #8a939d; font-size: 8px; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .supervised-compare th:first-child { max-width: 112px; }
