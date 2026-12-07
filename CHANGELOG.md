@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.20.0] — 2026-12-07
+
+### Added
+
+- **Time-series analytics.** The Statistics panel adds a Time series section for the current scope: choose a date column and numeric measure, bucket by day, week, month, quarter or year, and aggregate by sum, average, count, minimum or maximum with gaps carried through as zero for sums/counts and blank for averages/extrema. The section reports the latest value, change against the previous period and a year ago, best and worst periods, least-squares trend (slope and R²), additive seasonality with its strength, autocorrelation lags, and a trailing moving average on the chart. Trailing-window anomaly detection flags values beyond 2.5 standard deviations from the preceding periods. Forecasts are fitted locally with last value, last season, linear trend, trend plus seasonal index or additive Holt-Winters; a holdout comparison scores every method by RMSE, MAE and MAPE and marks the winner. `src/lib/timeseries.ts`; `test/timeseries.test.ts` covers bucketing and gap filling, ISO weeks, trend and moving averages, exact seasonal recovery, autocorrelation, anomalies, period comparisons, each forecaster, a hand-computed backtest and short-history edge cases. All calculations run on the current filtered rows in the workspace; no model service or data transfer is involved.
+
 ## [2.19.0] — 2026-12-06
 
 ### Added

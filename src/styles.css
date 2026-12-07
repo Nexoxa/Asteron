@@ -1336,6 +1336,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .stat-regression-coefficients { margin-top: 2px; }
 .stat-regression-coefficients th:first-child { max-width: 86px; }
 .stat-regression-charts { grid-template-columns: 1fr 1fr; }
+.stat-timeseries { margin-top: 4px; }
+.stat-timeseries-fit { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat-timeseries-chart { margin: 6px 0 0; }
+.stat-timeseries-forecast th:first-child { max-width: 92px; }
+.stat-timeseries-best th { color: #146b73; }
+.ts-season-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 2px 0 4px; }
+.ts-season-cell { display: flex; justify-content: space-between; gap: 3px; padding: 2px 4px; background: #fff; border: 1px solid #e2e8ee; border-radius: 3px; font-size: 9px; color: #6b7680; }
+.ts-season-cell strong { color: #2c353e; font-variant-numeric: tabular-nums; }
+.ts-acf { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 9.5px; color: #6b7680; }
+.ts-acf strong { color: #2c353e; font-variant-numeric: tabular-nums; }
+.ts-anomalies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ts-anomalies li { display: grid; grid-template-columns: 58px 1fr; gap: 1px 6px; padding: 3px 5px; background: #fff; border: 1px solid #e2e8ee; border-left: 3px solid #b03a2e; border-radius: 3px; font-size: 9.5px; color: #3d4750; }
+.ts-anomalies li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a838f; }
+.ts-anomalies li strong { font-variant-numeric: tabular-nums; }
+.ts-anomalies li .muted { grid-column: 2; }
 
 /* ---------- data profiling and lineage ---------- */
 .data-quality {

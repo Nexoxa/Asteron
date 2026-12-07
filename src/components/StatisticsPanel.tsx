@@ -32,6 +32,7 @@ import SideTabs from './SideTabs';
 import HypothesisTests from './HypothesisTests';
 import SamplingAnalysis from './SamplingAnalysis';
 import RegressionAnalysis from './RegressionAnalysis';
+import TimeSeriesAnalysis from './TimeSeriesAnalysis';
 
 type Props = {
   rows: Row[];
@@ -381,6 +382,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             )}
 
             <SamplingAnalysis values={values} column={active} />
+
+            <TimeSeriesAnalysis rows={scopedRows} columns={columns} />
 
             <RegressionAnalysis rows={scopedRows} columns={columns} />
 
