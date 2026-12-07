@@ -1352,6 +1352,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ts-anomalies li strong { font-variant-numeric: tabular-nums; }
 .ts-anomalies li .muted { grid-column: 2; }
 .stat-clusters { margin-top: 4px; }
+.stat-supervised { margin-top: 4px; }
+.supervised-features { max-height: 118px; }
+.supervised-features em { font-style: normal; color: #8a939d; font-size: 8px; margin-left: 2px; font-variant-numeric: tabular-nums; }
+.supervised-compare th:first-child { max-width: 112px; }
+.supervised-selected th { color: #146b73; }
+.supervised-best-name { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.supervised-params { font-size: 8.5px; color: #8a939d; margin: 2px 0 4px; line-height: 1.35; }
+.supervised-confusion th:first-child { max-width: 74px; }
+.supervised-importance th:first-child { max-width: 110px; }
+.supervised-predictions th:first-child { max-width: 54px; }
+.supervised-detail { margin-top: 2px; }
 .stat-clusters-chart { margin: 6px 0 0; }
 .cluster-features { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 4px 0 2px; max-height: 94px; overflow-y: auto; padding-right: 2px; }
 .cluster-features .stat-test-check-item { font-size: 9px; }

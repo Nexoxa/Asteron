@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.22.0] — 2026-12-07
+
+### Added
+
+- **Supervised machine learning.** The Statistics panel adds a Supervised section for the current scope: choose a numeric outcome and up to eight ranked features, then train and compare six local model families on one seeded holdout — linear or logistic regression, a CART decision tree, a random forest, gradient boosting, a linear support vector machine and a one-hidden-layer neural network. Regression reports RMSE, MAE, R² and MAPE; binary classification thresholds the numeric outcome at a user threshold (the median by default) and reports accuracy, precision, recall, F1, AUC and a confusion matrix. Every model is trained on the same rows and scored on the same held-out rows, with a model comparison table, feature importances, held-out predictions, recorded parameters and a form that predicts a new row. Features are ranked by absolute Pearson correlation with the outcome and standardized before fitting. `src/lib/supervised.ts`; `test/supervised.test.ts` covers feature ranking, the deterministic split, exact linear recovery, all six regression and classification families, metrics and confusion totals, importances, reproducibility, prediction, missing-row handling and degenerate inputs. All training, evaluation and prediction run locally in the renderer; no rows leave the workspace. This is an explicit local-first exception to the server-side model-execution note in the capability issue: Asteron has no application server, and a future hosted deployment must move fitting behind an authenticated service without changing this result contract.
+
 ## [2.21.0] — 2026-12-07
 
 ### Added

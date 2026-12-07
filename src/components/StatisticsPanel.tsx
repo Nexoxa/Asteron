@@ -32,6 +32,7 @@ import SideTabs from './SideTabs';
 import HypothesisTests from './HypothesisTests';
 import SamplingAnalysis from './SamplingAnalysis';
 import RegressionAnalysis from './RegressionAnalysis';
+import SupervisedAnalysis from './SupervisedAnalysis';
 import TimeSeriesAnalysis from './TimeSeriesAnalysis';
 import UnsupervisedAnalysis from './UnsupervisedAnalysis';
 
@@ -387,6 +388,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             <TimeSeriesAnalysis rows={scopedRows} columns={columns} />
 
             <RegressionAnalysis rows={scopedRows} columns={columns} />
+
+            <SupervisedAnalysis rows={scopedRows} columns={columns} />
 
             <UnsupervisedAnalysis rows={scopedRows} columns={columns} />
 
