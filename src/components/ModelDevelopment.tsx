@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Column, Row } from '../lib/types';
 import { numericColumns } from '../lib/stats';
 import {
@@ -8,6 +8,13 @@ import {
   type ModelDevResult,
   type ModelTask,
 } from '../lib/modeldev';
+import {
+  MODEL_REGISTRY_EVENT,
+  loadModelRegistry,
+  makeLocalModel,
+  saveModelRegistry,
+  upsertRegistryModel,
+} from '../lib/modelRegistry';
 
 type Props = { rows: Row[]; columns: Column[] };
 
@@ -193,6 +200,8 @@ export default function ModelDevelopment({ rows, columns }: Props) {
   const [scenarioDate, setScenarioDate] = useState('');
   const [scored, setScored] = useState<{ label: string; probabilities: number[] | null } | null>(null);
   const [scoreError, setScoreError] = useState('');
+  const [modelName, setModelName] = useState('');
+  const [registered, setRegistered] = useState(false);
 
   const options = targetOptions(task);
   const activeTarget = options.includes(target)
@@ -256,6 +265,7 @@ export default function ModelDevelopment({ rows, columns }: Props) {
   }, [rows, activeTarget, featureKey, task, activeAlgorithm, folds, testFraction, calendarOn, activeDate]);
 
   const run = result.run;
+  useEffect(() => { setRegistered(false); }, [activeTarget, featureKey, activeAlgorithm, folds, testFraction, calendarOn]);
   const featureMeans = useMemo(() => {
     const means: Record<string, number> = {};
     for (const feature of features) {
@@ -307,6 +317,22 @@ export default function ModelDevelopment({ rows, columns }: Props) {
       setCopied(true);
     } catch {
       setCopied(false);
+    }
+  };
+  const registerModel = () => {
+    if (!run) return;
+    try {
+      const name = modelName.trim() || `${activeTarget || 'Model'} · ${run.algorithm}`;
+      const entry = makeLocalModel(name, run.recipe, run.metrics);
+      const next = upsertRegistryModel(loadModelRegistry(), entry);
+      if (!saveModelRegistry(next)) throw new Error('The model registry could not be saved in this browser.');
+      window.dispatchEvent(new CustomEvent(MODEL_REGISTRY_EVENT));
+      setModelName(name);
+      setRegistered(true);
+      setScoreError('');
+    } catch (error) {
+      setRegistered(false);
+      setScoreError(error instanceof Error ? error.message : 'The model could not be registered.');
     }
   };
   const loadRecipe = async (file: File | undefined) => {
@@ -559,6 +585,20 @@ export default function ModelDevelopment({ rows, columns }: Props) {
                 onChange={(event) => { void loadRecipe(event.target.files?.[0]); event.target.value = ''; }}
               />
             </label>
+            <div className="modeldev-register">
+              <label className="stat-prob-field">
+                <span>Model name</span>
+                <input
+                  value={modelName}
+                  placeholder={`${activeTarget || 'Model'} · ${run.algorithm}`}
+                  onChange={(event) => { setModelName(event.target.value); setRegistered(false); }}
+                  aria-label="Registry model name"
+                />
+              </label>
+              <button type="button" className="link-btn" onClick={registerModel}>
+                {registered ? 'Registered in model registry' : 'Register in model registry'}
+              </button>
+            </div>
           </details>
         </>
       )}

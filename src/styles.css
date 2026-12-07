@@ -1413,6 +1413,28 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .analysis-service-run { align-self: center; white-space: nowrap; color: #146b73; font-weight: 700; }
 .analysis-service-result { margin-top: 4px; max-height: 210px; }
 .analysis-service-logs { max-height: 110px; overflow: auto; margin: 4px 0; padding: 6px; border: 1px solid #e1e9ec; border-radius: 3px; background: #f4f8f9; color: #5f6b74; font: 8px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+
+.modeldev-register { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-top: 5px; padding-top: 5px; border-top: 1px solid #e6edef; }
+.modeldev-register .stat-prob-field { flex: 1 1 180px; margin: 0; }
+.analysis-service-register { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-top: 5px; padding-top: 5px; border-top: 1px solid #e6edef; }
+.analysis-service-register .stat-prob-field { flex: 1 1 180px; margin: 0; }
+.registry-select { flex: 1 1 230px; }
+.registry-summary { display: flex; align-items: center; gap: 7px; font-size: 9px; color: #5f6b74; padding-bottom: 3px; flex-wrap: wrap; }
+.registry-status { text-transform: uppercase; letter-spacing: 0.04em; font-size: 8px; font-weight: 700; border-radius: 3px; padding: 2px 5px; }
+.registry-status-draft { background: #fff5dc; color: #8a5a00; }
+.registry-status-approved { background: #e5f5ef; color: #146b54; }
+.registry-status-retired { background: #f0f1f3; color: #6b747b; }
+.registry-description { flex: 2 1 240px; }
+.registry-actions { display: flex; align-items: end; gap: 7px; flex-wrap: wrap; margin: 4px 0; }
+.registry-approver { flex: 1 1 140px; margin: 0; }
+.registry-saved { color: #146b73; }
+.registry-rule-row { display: flex; align-items: end; gap: 6px; flex-wrap: wrap; margin: 3px 0 4px; }
+.registry-rule-row .stat-prob-field { flex: 1 1 100px; margin: 0; }
+.registry-rule-row .stat-prob-field:nth-child(3) { flex: 0 1 82px; }
+.registry-flagged { color: #a02a22; font-weight: 700; }
+.registry-ok { color: #146b54; }
+.registry-rules th:first-child { max-width: 94px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registry-runs th:first-child { max-width: 105px; }
 .supervised-features { max-height: 118px; }
 .supervised-features em { font-style: normal; color: #8a939d; font-size: 8px; margin-left: 2px; font-variant-numeric: tabular-nums; }
 .supervised-compare th:first-child { max-width: 112px; }

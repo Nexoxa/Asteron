@@ -15,6 +15,13 @@ import {
   upsertSnippet,
   type ScriptSnippet,
 } from '../lib/scriptLibrary';
+import {
+  MODEL_REGISTRY_EVENT,
+  loadModelRegistry,
+  makeServiceModel,
+  saveModelRegistry,
+  upsertRegistryModel,
+} from '../lib/modelRegistry';
 
 type Props = { rows: Row[]; columns: Column[] };
 
@@ -100,6 +107,8 @@ export default function ExternalAnalysis({ rows, columns }: Props) {
   const [library, setLibrary] = useState<ScriptSnippet[]>(() => loadScriptLibrary());
   const [libraryName, setLibraryName] = useState('');
   const [selectedSnippet, setSelectedSnippet] = useState('');
+  const [serviceName, setServiceName] = useState('');
+  const [serviceRegistered, setServiceRegistered] = useState(false);
 
   const sentRows = scope === 'all' ? rows.length : scope === 'sample' ? Math.min(sampleSize, rows.length) : 0;
   const responseColumns = useMemo(() => {
@@ -109,7 +118,23 @@ export default function ExternalAnalysis({ rows, columns }: Props) {
     return first ? Object.keys(first) : [];
   }, [result]);
 
+  const registerServiceModel = () => {
+    if (!result?.modelId) return;
+    try {
+      const name = serviceName.trim() || `${RUNTIME_LABELS[runtime]} service model`;
+      const entry = makeServiceModel(name, runtime, result.modelId, result.metrics, result.rows.length || null);
+      const next = upsertRegistryModel(loadModelRegistry(), entry);
+      if (!saveModelRegistry(next)) throw new Error('The model registry could not be saved in this browser.');
+      window.dispatchEvent(new CustomEvent(MODEL_REGISTRY_EVENT));
+      setServiceName(name);
+      setServiceRegistered(true);
+    } catch (error) {
+      setServiceRegistered(false);
+      setError(error instanceof Error ? error.message : 'The service model could not be registered.');
+    }
+  };
   const run = async () => {
+    setServiceRegistered(false);
     setRunning(true);
     setError('');
     setResult(null);
@@ -302,6 +327,22 @@ export default function ExternalAnalysis({ rows, columns }: Props) {
           )}
           {result.rows.length > 20 && <div className="stat-fit-note">Showing the first 20 of {result.rows.length.toLocaleString()} returned rows.</div>}
           {result.logs.length > 0 && <pre className="analysis-service-logs">{result.logs.join('\n')}</pre>}
+          {result.modelId && (
+            <div className="analysis-service-register">
+              <label className="stat-prob-field">
+                <span>Register service model</span>
+                <input
+                  value={serviceName}
+                  placeholder={`${RUNTIME_LABELS[runtime]} service model`}
+                  onChange={(event) => { setServiceName(event.target.value); setServiceRegistered(false); }}
+                  aria-label="Service model registry name"
+                />
+              </label>
+              <button type="button" className="link-btn" onClick={registerServiceModel}>
+                {serviceRegistered ? 'Registered in model registry' : 'Register model reference'}
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

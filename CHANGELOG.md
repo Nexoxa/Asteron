@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.26.0] — 2026-12-07
+
+### Added
+
+- **Model registry and monitoring.** The Statistics panel adds a local registry for local recipes and service model references. Each entry records metadata (owner, description, tags), task, target, features, algorithm, metrics, parameters, a portable recipe or service model id, version, approval identity, monitoring rules and run history; rows, training data, endpoint credentials and bearer tokens are never stored. New version creates a draft in the same lineage, approval requires an approver, retirement keeps the version inspectable, and monitoring rules compare latest-run metrics with `>`, `>=`, `<` or `<=` thresholds. Local models register directly from the Model development recipe; service models register from the External analysis response when it returns a model id. `src/lib/modelRegistry.ts`, `src/components/ModelRegistry.tsx` and `test/modelRegistry.test.ts` cover creation, service references, lineage versions, approval, retirement, metadata, rules, storage and malformed entries. `docs/model-operations.md` and ADR 0007 document live scoring, scheduling prerequisites and the external policy boundary.
+
 ## [2.25.0] — 2026-12-07
 
 ### Added
