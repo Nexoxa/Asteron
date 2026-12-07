@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.21.0] — 2026-12-07
+
+### Added
+
+- **Unsupervised machine learning.** The Statistics panel adds an Unsupervised section for the current scope: choose up to six numeric features, then cluster complete rows with seeded k-means++, agglomerative hierarchical clustering (Ward, complete, average or single linkage) or DBSCAN with an automatic epsilon based on the 85th percentile of min-points-neighbour distances. The section projects the rows on the first two principal components, colours them by cluster and marks DBSCAN noise; compares the three methods by cluster count, noise and silhouette; reports original-scale cluster profiles against the overall means and the two strongest distinguishing features per cluster; flags distance outliers, singleton clusters and noise; and lists the closest row pairs. Feature standardization, k, linkage, epsilon, minimum points and the seed are all explicit, and inertia, silhouette, PCA variance and model parameters are recorded. Hierarchical clustering uses a deterministic 300-row sample on larger inputs and then assigns every row to its nearest centroid; complete cases only. `src/lib/clustering.ts`; `test/clustering.test.ts` covers extraction, standardization, k-means reproducibility, all four linkages, deterministic sampling, DBSCAN noise and automatic epsilon, exact PCA recovery, silhouette, outlier and singleton detection, patterns, similarity and degenerate inputs. Everything runs locally; no rows leave the workspace.
+
 ## [2.20.0] — 2026-12-07
 
 ### Added

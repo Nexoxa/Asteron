@@ -33,6 +33,7 @@ import HypothesisTests from './HypothesisTests';
 import SamplingAnalysis from './SamplingAnalysis';
 import RegressionAnalysis from './RegressionAnalysis';
 import TimeSeriesAnalysis from './TimeSeriesAnalysis';
+import UnsupervisedAnalysis from './UnsupervisedAnalysis';
 
 type Props = {
   rows: Row[];
@@ -386,6 +387,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             <TimeSeriesAnalysis rows={scopedRows} columns={columns} />
 
             <RegressionAnalysis rows={scopedRows} columns={columns} />
+
+            <UnsupervisedAnalysis rows={scopedRows} columns={columns} />
 
             <div className="stat-heading">
               Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}

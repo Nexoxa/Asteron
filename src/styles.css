@@ -1351,6 +1351,31 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .ts-anomalies li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a838f; }
 .ts-anomalies li strong { font-variant-numeric: tabular-nums; }
 .ts-anomalies li .muted { grid-column: 2; }
+.stat-clusters { margin-top: 4px; }
+.stat-clusters-chart { margin: 6px 0 0; }
+.cluster-features { display: flex; flex-wrap: wrap; gap: 3px 8px; margin: 4px 0 2px; max-height: 94px; overflow-y: auto; padding-right: 2px; }
+.cluster-features .stat-test-check-item { font-size: 9px; }
+.stat-prob-check { flex-direction: row; align-items: center; gap: 4px; }
+.stat-prob-check input { width: auto; accent-color: #146b73; }
+.cluster-dot { display: inline-block; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.cluster-legend { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 9px; color: #6b7680; margin: 2px 0 4px; }
+.cluster-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.cluster-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.cluster-table-wrap { overflow-x: auto; }
+.cluster-profiles { min-width: 100%; }
+.cluster-profiles th:first-child { max-width: none; white-space: nowrap; }
+.cluster-profiles th, .cluster-profiles td { font-size: 8.5px; }
+.cluster-overall th, .cluster-overall td { color: #8a939d; border-top: 1px solid #dfe6ec; }
+.cluster-patterns { display: flex; flex-direction: column; gap: 3px; }
+.cluster-pattern-row { display: grid; grid-template-columns: 44px 1fr; gap: 3px 6px; padding: 3px 5px; background: #fff; border: 1px solid #e2e8ee; border-radius: 3px; font-size: 9.5px; color: #3d4750; }
+.cluster-pattern-row > span:first-child { color: #5c6772; white-space: nowrap; }
+.cluster-outliers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.cluster-outliers li { display: grid; grid-template-columns: 54px 1fr; gap: 1px 6px; padding: 3px 5px; background: #fff; border: 1px solid #e2e8ee; border-left: 3px solid #b03a2e; border-radius: 3px; font-size: 9.5px; color: #3d4750; }
+.cluster-outliers li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a838f; }
+.cluster-outliers li .muted { grid-column: 2; }
+.cluster-compare th:first-child { max-width: 74px; }
+.cluster-selected th { color: #146b73; }
+.cluster-similarity th:first-child { max-width: 92px; }
 
 /* ---------- data profiling and lineage ---------- */
 .data-quality {
