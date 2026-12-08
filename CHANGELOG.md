@@ -13,6 +13,16 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.30.0] — 2026-12-08
+
+### Added
+
+- **Predictive maintenance.** The Statistics panel adds a **Predictive maintenance** workspace over the current scope. Column pickers choose the equipment, date, failure flag, downtime, condition measure and criticality columns (`Machine` preferred over `Line`; `1/0`, `yes/no` and worded failures all read). It reports equipment health (events, failures, MTBF, MTTR, availability, last failure, days since), a maintenance trend by month or ISO week with an earlier-versus-recent comparison, a fitted per-machine degradation trend with a chooseable degrading direction, robust median/MAD abnormal readings, condition bands against editable warning/critical limits seeded from the 90th/95th percentiles, a failure forecast from inter-failure intervals with due dates and confidence, and a transparent 0–100 maintenance priority score with bands and stated reasons. Interval extrapolation is labelled a heuristic; fitted failure models remain in Model development, Supervised and the model registry. `src/lib/maintenance.ts`, `src/components/MaintenanceAnalysis.tsx` and `test/maintenance.test.ts` cover column guessing, extraction, health metrics, trends, degradation, outliers, condition bands, forecasts and prioritisation; `docs/predictive-maintenance.md` documents methods, limits and verification.
+
+### Fixed
+
+- **Polyline shapefiles now load.** An ESRI polyline shapefile becomes a line layer instead of being refused, drawing as polylines on the map and feeding the industrial pipeline length and corridor analysis. Multi-part records become `MultiLineString`; Z/M variants read their XY geometry. `src/lib/shapefile.ts` and `test/shapefile.test.ts`.
+
 ## [2.29.0] — 2026-12-08
 
 ### Added

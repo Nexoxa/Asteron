@@ -1911,3 +1911,20 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .industrial-site-type:has(input:checked) { border-color: #9dc3c8; background: #f3fbfa; color: #146b73; }
 .industrial-stale td { color: #9b3d2f; }
 .industrial-assets code { font-size: 9px; }
+
+.maintenance-analysis { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6edf1; }
+.maintenance-summary .stat-value { font-size: 10.5px; }
+.priority-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 8.5px;
+  text-transform: capitalize;
+}
+.priority-badge.priority-critical, .priority-badge.condition-critical { background: #fdecea; border-color: #f3c8c1; color: #9b3d2f; }
+.priority-badge.priority-high, .priority-badge.condition-warning { background: #fdf4e3; border-color: #f0dcb8; color: #8a5a12; }
+.priority-badge.priority-watch { background: #eef4fb; border-color: #cddff2; color: #2f5fa8; }
+.priority-badge.priority-normal, .priority-badge.condition-normal { background: #f2f6f7; border-color: #e2e8ee; color: #5c6772; }
+tr.priority-critical td { font-weight: 600; }
+.degradation-flag td { color: #9b3d2f; }

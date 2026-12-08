@@ -4,9 +4,10 @@ import { createMapLayer, type GeoFeature, type MapLayer } from './geo';
 /**
  * ESRI Shapefile support, offline and dependency-free.
  *
- * A polygon layer becomes a `MapLayer`; a point layer becomes a dataset with
- * Latitude/Longitude columns so the existing map roles and marking apply. Only
- * WGS84 coordinates are accepted, because the bundled basemap is WGS84 too.
+ * A polygon or polyline layer becomes a `MapLayer`; a point layer becomes a
+ * dataset with Latitude/Longitude columns so the existing map roles and marking
+ * apply. Only WGS84 coordinates are accepted, because the bundled basemap is
+ * WGS84 too.
  */
 
 export type ShapefileInput = {
@@ -116,12 +117,9 @@ export function parseShapefile({ name, shp, dbf, prj }: ShapefileInput): Shapefi
   const shapeType = view.getInt32(32, true);
   const pointType = shapeType === 1 || shapeType === 11 || shapeType === 21;
   const polygonType = shapeType === 5 || shapeType === 15 || shapeType === 25;
-  if (!pointType && !polygonType) {
-    throw new Error(
-      shapeType === 3 || shapeType === 13 || shapeType === 23
-        ? 'Polyline shapefiles are not a filled layer; export polygons or points instead.'
-        : `Shape type ${shapeType} is not supported; export polygons or points instead.`
-    );
+  const lineType = shapeType === 3 || shapeType === 13 || shapeType === 23;
+  if (!pointType && !polygonType && !lineType) {
+    throw new Error(`Shape type ${shapeType} is not supported; export polygons, polylines or points instead.`);
   }
 
   const attributes = dbf ? parseDbf(dbf) : { fields: [], records: [] };
@@ -151,10 +149,11 @@ export function parseShapefile({ name, shp, dbf, prj }: ShapefileInput): Shapefi
         if (base + 16 > view.byteLength) break;
         points.push([view.getFloat64(base, true), view.getFloat64(base + 8, true)]);
       }
-    } else if (polygonType && (type === 5 || type === 15)) {
+    } else if ((polygonType && (type === 5 || type === 15)) || (lineType && (type === 3 || type === 13 || type === 23))) {
       if (start + 44 > view.byteLength) continue;
       const parts = view.getInt32(start + 36, true);
       const count = view.getInt32(start + 40, true);
+      // An area needs a ring; a line needs two vertices.
       if (parts < 1 || count < 3) continue;
       const starts: number[] = [];
       for (let p = 0; p < parts; p++) {
@@ -174,16 +173,33 @@ export function parseShapefile({ name, shp, dbf, prj }: ShapefileInput): Shapefi
       const rings = starts.map((from, p) => ring.slice(from, starts[p + 1] ?? count)).filter((r) => r.length >= 3);
       if (!rings.length) continue;
       const label = featureName(record, features.length + 1);
-      features.push({
-        type: 'Feature',
-        properties: { name: label, ...record },
-        geometry: { type: 'Polygon', coordinates: rings },
-      });
+      if (lineType) {
+        const paths = starts
+          .map((from, p) => ring.slice(from, starts[p + 1] ?? count))
+          .filter((path) => path.length >= 2);
+        if (!paths.length) continue;
+        features.push({
+          type: 'Feature',
+          properties: { name: label, ...record },
+          geometry:
+            paths.length === 1
+              ? { type: 'LineString', coordinates: paths[0] }
+              : { type: 'MultiLineString', coordinates: paths },
+        });
+      } else {
+        features.push({
+          type: 'Feature',
+          properties: { name: label, ...record },
+          geometry: { type: 'Polygon', coordinates: rings },
+        });
+      }
     }
   }
 
-  if (polygonType) {
-    if (!features.length) throw new Error('No polygons found in this shapefile.');
+  if (polygonType || lineType) {
+    if (!features.length) {
+      throw new Error(polygonType ? 'No polygons found in this shapefile.' : 'No polylines found in this shapefile.');
+    }
     return { layer: createMapLayer({ name, features, source: 'ESRI Shapefile', attribution: 'Local shapefile' }) };
   }
 

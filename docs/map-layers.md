@@ -51,9 +51,10 @@ marker layer remains interactive over custom geometry.
   mixed in one layer: areas join choropleths and point-in-polygon overlays, while
   lines draw as polylines and feed pipeline length and corridor analysis in the
   industrial workspace. Point-only GeoJSON is rejected; load it as a table.
-- Shapefiles must be WGS84 (EPSG:4326). Polygon shapefiles become feature layers;
-  point shapefiles become data tables. `.dbf` attributes travel with the features
-  and `.prj` is checked before the geometry is drawn.
+- Shapefiles must be WGS84 (EPSG:4326). Polygon and polyline shapefiles become
+  feature layers (a polyline record with several parts becomes a
+  `MultiLineString`); point shapefiles become data tables. `.dbf` attributes
+  travel with the features and `.prj` is checked before the geometry is drawn.
 - Layer geometry is simplified only by the bundled basemap; imported geometry is
   drawn as supplied. Very large files increase document size because layers are
   saved with the analysis.

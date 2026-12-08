@@ -795,7 +795,7 @@ export default function App() {
         addMapLayer(result.layer);
         const fields = [...new Set(Object.keys(result.layer.features[0]?.properties ?? {}).map((key) => key.toUpperCase()))];
         flash(
-          `Map layer "${result.layer.name}" added from a shapefile: ${result.layer.features.length} polygons` +
+          `Map layer "${result.layer.name}" added from a shapefile: ${result.layer.features.length} features` +
             `${fields.length ? ` with attributes ${fields.join(', ')}` : ''} (WGS84).`
         );
       } else {

@@ -47,6 +47,32 @@ function polygonShp(rings: [number, number][][]): ArrayBuffer {
   return buffer;
 }
 
+/** Polyline records share the polygon parts/points layout, without closing rings. */
+function polylineShp(parts: [number, number][][]): ArrayBuffer {
+  const pointCount = parts.reduce((sum, part) => sum + part.length, 0);
+  const size = 4 + 32 + 4 + 4 + parts.length * 4 + pointCount * 16;
+  const { view, buffer } = header(3, 100 + 8 + size);
+  view.setInt32(100, 1, false);
+  view.setInt32(104, size / 2, false);
+  const start = 108;
+  view.setInt32(start, 3, true);
+  view.setInt32(start + 36, parts.length, true);
+  view.setInt32(start + 40, pointCount, true);
+  let cursor = start + 44;
+  let running = 0;
+  for (const part of parts) {
+    view.setInt32(cursor, running, true);
+    cursor += 4;
+    running += part.length;
+  }
+  for (const [x, y] of parts.flat()) {
+    view.setFloat64(cursor, x, true);
+    view.setFloat64(cursor + 8, y, true);
+    cursor += 16;
+  }
+  return buffer;
+}
+
 function dbf(
   fields: { name: string; type: string; length: number; decimals?: number }[],
   records: string[][]
@@ -159,12 +185,41 @@ describe('shapefile reader', () => {
     ).toThrow(/not WGS84/);
   });
 
-  it('skips null shapes and refuses polyline, truncated and foreign files', () => {
+  it('turns polyline shapes into line features with attribute names', () => {
+    const single = parseShapefile({
+      name: 'Pipelines',
+      shp: polylineShp([[[-84.39, 33.75], [-82, 36], [-78, 38]]]),
+      dbf: dbf([{ name: 'NAME', type: 'C', length: 16 }], [['Eastern trunk']]),
+    });
+    if (!('layer' in single)) throw new Error('expected a layer');
+    expect(single.layer.features).toHaveLength(1);
+    const feature = single.layer.features[0];
+    expect(feature.properties.name).toBe('Eastern trunk');
+    expect(feature.geometry.type).toBe('LineString');
+    if (feature.geometry.type !== 'LineString') throw new Error('expected a line');
+    expect(feature.geometry.coordinates).toEqual([[-84.39, 33.75], [-82, 36], [-78, 38]]);
+
+    const multi = parseShapefile({
+      name: 'Pipelines',
+      shp: polylineShp([
+        [[0, 0], [0, 1]],
+        [[2, 2], [2, 3], [2, 4]],
+      ]),
+      dbf: dbf([{ name: 'NAME', type: 'C', length: 10 }], [['Two parts']]),
+    });
+    if (!('layer' in multi)) throw new Error('expected a layer');
+    expect(multi.layer.features[0].geometry.type).toBe('MultiLineString');
+    if (multi.layer.features[0].geometry.type !== 'MultiLineString') throw new Error('expected a multi line');
+    expect(multi.layer.features[0].geometry.coordinates).toHaveLength(2);
+    expect(multi.layer.features[0].geometry.coordinates[1]).toHaveLength(3);
+  });
+
+  it('skips null shapes and refuses empty, truncated and foreign files', () => {
     const empty = header(1, 108);
     empty.view.setInt32(100, 1, false);
     empty.view.setInt32(104, 0, false);
     expect(() => parseShapefile({ name: 'Empty', shp: empty.buffer })).toThrow(/No points found/);
-    expect(() => parseShapefile({ name: 'Lines', shp: header(3, 100).buffer })).toThrow(/filled layer/);
+    expect(() => parseShapefile({ name: 'Lines', shp: header(3, 100).buffer })).toThrow(/No polylines/);
     expect(() => parseShapefile({ name: 'Short', shp: new ArrayBuffer(40) })).toThrow(/truncated/);
     expect(() => parseShapefile({ name: 'Other', shp: new ArrayBuffer(120) })).toThrow(/file code/);
   });

@@ -41,6 +41,7 @@ import SupervisedAnalysis from './SupervisedAnalysis';
 import TimeSeriesAnalysis from './TimeSeriesAnalysis';
 import UnsupervisedAnalysis from './UnsupervisedAnalysis';
 import SpatialAnalysis from './SpatialAnalysis';
+import MaintenanceAnalysis from './MaintenanceAnalysis';
 
 type Props = {
   rows: Row[];
@@ -409,10 +410,11 @@ export default function StatisticsPanel({ rows, columns, marked, mapLayers, onMa
 
             <UnsupervisedAnalysis rows={scopedRows} columns={columns} />
 
+                        <MaintenanceAnalysis rows={scopedRows} columns={columns} />
+
             <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />
 
-            <div className="stat-heading">
-              Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
+            <div className="stat-heading">Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
             </div>
             {matrixColumns.length > 1 ? (
               <>
@@ -477,6 +479,7 @@ export default function StatisticsPanel({ rows, columns, marked, mapLayers, onMa
             </div>
           </>
         )}
+        {!numeric.length && <MaintenanceAnalysis rows={scopedRows} columns={columns} />}
         {!numeric.length && <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />}
         <HypothesisTests rows={scopedRows} columns={columns} activeColumn={active} />
       </div>
