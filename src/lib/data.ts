@@ -426,6 +426,74 @@ function production(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* distribution network                                                */
+/* ------------------------------------------------------------------ */
+
+function supplyNetwork(): Dataset {
+  const rnd = mulberry32(48219);
+  const hubs = [
+    { city: 'Atlanta', region: 'East', lat: 33.75, lon: -84.39 },
+    { city: 'Newark', region: 'East', lat: 40.74, lon: -74.17 },
+    { city: 'Chicago', region: 'Central', lat: 41.88, lon: -87.63 },
+    { city: 'Dallas', region: 'Central', lat: 32.78, lon: -96.8 },
+    { city: 'Kansas City', region: 'Central', lat: 39.1, lon: -94.58 },
+    { city: 'Denver', region: 'West', lat: 39.74, lon: -104.99 },
+    { city: 'Phoenix', region: 'West', lat: 33.45, lon: -112.07 },
+    { city: 'Los Angeles', region: 'West', lat: 34.05, lon: -118.24 },
+    { city: 'Seattle', region: 'West', lat: 47.61, lon: -122.33 },
+    { city: 'Miami', region: 'East', lat: 25.76, lon: -80.19 },
+  ];
+  const rows: Row[] = [];
+  const asOf = new Date('2026-12-01T00:00:00Z');
+  const day = 86_400_000;
+
+  hubs.forEach((hub, index) => {
+    rows.push({
+      __id: rows.length,
+      Asset: `DC-${String(index + 1).padStart(2, '0')} ${hub.city}`,
+      'Asset Type': 'Distribution centre',
+      Status: index === hubs.length - 1 ? 'Planned' : 'Active',
+      Region: hub.region,
+      'Last Delivery': iso(new Date(asOf.getTime() - Math.round(between(rnd, 1, 12)) * day)),
+      'Weekly Demand': Math.round(between(rnd, 18000, 64000)),
+      Latitude: hub.lat,
+      Longitude: hub.lon,
+    });
+  });
+
+  for (let index = 0; index < 108; index++) {
+    const hub = hubs[index % hubs.length];
+    const spread = index % 9 === 8 ? 7.5 : 1.6;
+    const stale = rnd() < 0.22;
+    const missing = rnd() < 0.06;
+    const ageDays = stale ? Math.round(between(rnd, 32, 210)) : Math.round(between(rnd, 0, 28));
+    rows.push({
+      __id: rows.length,
+      Asset: `ST-${String(index + 1).padStart(3, '0')}`,
+      'Asset Type': 'Store',
+      Status: stale ? 'Seasonal' : 'Active',
+      Region: hub.region,
+      'Last Delivery': missing ? '' : iso(new Date(asOf.getTime() - ageDays * day)),
+      'Weekly Demand': Math.round(between(rnd, 400, 9000)),
+      Latitude: r2(clamp(hub.lat + between(rnd, -spread, spread) * 0.8, -85, 85)),
+      Longitude: r2(clamp(hub.lon + between(rnd, -spread, spread), -179, 179)),
+    });
+  }
+
+  const columns: Column[] = [
+    { name: 'Asset', type: 'string' },
+    { name: 'Asset Type', type: 'string' },
+    { name: 'Status', type: 'string' },
+    { name: 'Region', type: 'string' },
+    { name: 'Last Delivery', type: 'date' },
+    { name: 'Weekly Demand', type: 'number' },
+    { name: 'Latitude', type: 'number' },
+    { name: 'Longitude', type: 'number' },
+  ];
+  return { name: 'Distribution Network', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -435,6 +503,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'assay', name: 'Plate Assay Run', description: '384 wells, 8 compounds, dose–response and inhibition', build: assay },
   { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
   { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
+  { key: 'distribution', name: 'Distribution Network', description: '10 distribution centres and 108 stores with demand, delivery dates and geo coordinates', build: supplyNetwork },
 ];
 
 export function buildDataset(key: string): Dataset {

@@ -72,6 +72,30 @@ describe('map layers', () => {
     expect(layerBounds([first, second])).toEqual([-10, 30, 5, 30]);
   });
 
+  it('parses pipeline line layers, mixes them with areas and combines their bounds', () => {
+    const line: GeoFeature = {
+      type: 'Feature',
+      properties: { name: 'North line' },
+      geometry: { type: 'LineString', coordinates: [[0, 0], [0, 2]] },
+    };
+    const layer = parseGeoLayer(JSON.stringify({ type: 'FeatureCollection', features: [line] }), 'Pipelines');
+    expect(layer.features).toHaveLength(1);
+    expect(layerBounds([layer])).toEqual([0, 0, 0, 2]);
+    const mixed = parseGeoLayer(JSON.stringify({ type: 'FeatureCollection', features: [square, line] }), 'Mixed');
+    expect(mixed.features).toHaveLength(2);
+    expect(layerBounds([mixed])).toEqual([-10, 10, 0, 15]);
+    expect(normalizeMapLayers([{ name: 'Pipes', features: [line] }])[0].features[0].geometry.type).toBe('LineString');
+  });
+
+  it('rejects GeoJSON without an area or line feature', () => {
+    expect(() =>
+      parseGeoLayer(
+        JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [0, 0] } }),
+        'Point'
+      )
+    ).toThrow(/Polygon/);
+  });
+
   it('rejects empty GeoJSON and clamps layer styling', () => {
     expect(() => parseGeoLayer(JSON.stringify({ type: 'FeatureCollection', features: [] }), 'Empty')).toThrow(/Polygon/);
     const layer = createMapLayer({ name: 'Clamped', features: [square], opacity: 4 });

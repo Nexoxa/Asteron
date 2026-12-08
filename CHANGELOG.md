@@ -13,6 +13,14 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.29.0] — 2026-12-08
+
+### Added
+
+- **Industrial asset geography.** The Statistics panel adds an **Industrial assets** workspace over the current scope for well, facility, depot, distribution-centre and store tables. Column pickers select the asset id, asset type, status, last-activity date and measure, with names such as `Well`, `Asset Type`, `Status`, `Spud Date`, `Last Delivery` and `Gas MCF` guessed first. The register counts assets by type with measure totals and newest activity; **Site coverage** assigns every demand row to its nearest site by great-circle distance and reports the covered share inside a coverage radius, mean, median and p90 distance, per-site assigned/covered load and the farthest uncovered points; **Geographical asset monitoring** ages each asset from its last activity against an as-of day and flags anything past a stale threshold; **Pipeline network** reads visible line layers for segment lengths, network totals per layer and the assets inside a corridor width of the nearest segment. Reservoir geometry, pipeline flow and connectivity, routed distances and live asset feeds remain documented integration-backed prerequisites. `src/lib/industrialSpatial.ts`, `src/components/IndustrialSpatial.tsx` and `test/industrialSpatial.test.ts` cover column guessing, extraction, type counts, coverage assignment and load, monitoring ages, line lengths, point-to-segment distance and corridor assignment; `docs/industrial-spatial.md` and ADR 0009 document the methods, limits and boundary.
+- **Line map layers.** Layers can now hold `LineString` and `MultiLineString` features alongside polygons: they load from GeoJSON, save and reopen with `.asteron` documents, draw as polylines on the map and extend chart bounds. Polygon analyses ignore lines and line analyses ignore polygons, so one layer can carry both. `src/lib/geo.ts`, `src/charts/MapChart.tsx` and `test/geo.test.ts`.
+- **Distribution Network sample.** Ten distribution centres and 108 stores with asset type, status, weekly demand, last-delivery dates and coordinates — 118 rows for coverage, ageing and corridor analysis without an import.
+
 ## [2.28.0] — 2026-12-08
 
 ### Added

@@ -45,8 +45,12 @@ marker layer remains interactive over custom geometry.
 
 ## Format requirements
 
-- GeoJSON must contain `Polygon` or `MultiPolygon` features. Point data can be
-  loaded as a table with latitude/longitude columns and shown as a marker layer.
+- GeoJSON must contain `Polygon`, `MultiPolygon`, `LineString` or
+  `MultiLineString` features. Point data can be loaded as a table with
+  latitude/longitude columns and shown as a marker layer. Areas and lines can be
+  mixed in one layer: areas join choropleths and point-in-polygon overlays, while
+  lines draw as polylines and feed pipeline length and corridor analysis in the
+  industrial workspace. Point-only GeoJSON is rejected; load it as a table.
 - Shapefiles must be WGS84 (EPSG:4326). Polygon shapefiles become feature layers;
   point shapefiles become data tables. `.dbf` attributes travel with the features
   and `.prj` is checked before the geometry is drawn.

@@ -1,6 +1,8 @@
 export type GeoGeometry =
   | { type: 'Polygon'; coordinates: number[][][] }
-  | { type: 'MultiPolygon'; coordinates: number[][][][] };
+  | { type: 'MultiPolygon'; coordinates: number[][][][] }
+  | { type: 'LineString'; coordinates: number[][] }
+  | { type: 'MultiLineString'; coordinates: number[][][] };
 
 export type GeoFeature = {
   type: 'Feature';
@@ -77,8 +79,7 @@ export function normalizeMapLayer(value: unknown, index = 0): MapLayer | null {
           typeof feature === 'object' &&
           !Array.isArray(feature) &&
           (feature as GeoFeature).type === 'Feature' &&
-          Boolean((feature as GeoFeature).geometry) &&
-          ((feature as GeoFeature).geometry.type === 'Polygon' || (feature as GeoFeature).geometry.type === 'MultiPolygon')
+          isGeoGeometry((feature as GeoFeature).geometry)
       )
     : [];
   if (!features.length) return null;
@@ -121,14 +122,12 @@ export function layerBounds(layers: MapLayer[]): [number, number, number, number
   let lat1 = -Infinity;
   for (const layer of visibleMapLayers(layers)) {
     for (const feature of layer.features) {
-      for (const ring of featureRings(feature)) {
-        for (const [lon, lat] of ring) {
-          if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-          if (lon < lon0) lon0 = lon;
-          if (lon > lon1) lon1 = lon;
-          if (lat < lat0) lat0 = lat;
-          if (lat > lat1) lat1 = lat;
-        }
+      for (const [lon, lat] of featureVertices(feature)) {
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+        if (lon < lon0) lon0 = lon;
+        if (lon > lon1) lon1 = lon;
+        if (lat < lat0) lat0 = lat;
+        if (lat > lat1) lat1 = lat;
       }
     }
   }
@@ -183,7 +182,49 @@ export function mercator(lat: number): number {
 
 export function featureRings(f: GeoFeature): number[][][] {
   if (f.geometry.type === 'Polygon') return f.geometry.coordinates;
-  return f.geometry.coordinates.flat();
+  if (f.geometry.type === 'MultiPolygon') return f.geometry.coordinates.flat();
+  return [];
+}
+
+/** Line paths of a feature, as longitudes and latitudes; empty for areas. */
+export function featureLines(f: GeoFeature): number[][][] {
+  if (f.geometry.type === 'LineString') return [f.geometry.coordinates];
+  if (f.geometry.type === 'MultiLineString') return f.geometry.coordinates;
+  return [];
+}
+
+/** Every longitude/latitude pair a feature is drawn from, areas or lines. */
+export function featureVertices(f: GeoFeature): number[][] {
+  if (f.geometry.type === 'LineString') return f.geometry.coordinates;
+  if (f.geometry.type === 'MultiLineString') return f.geometry.coordinates.flat();
+  return featureRings(f).flat();
+}
+
+/** True for a polygon or multipolygon feature, the only shapes that can hold points. */
+export function isAreaFeature(f: GeoFeature): boolean {
+  return f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon';
+}
+
+export function isLineFeature(f: GeoFeature): boolean {
+  return f.geometry.type === 'LineString' || f.geometry.type === 'MultiLineString';
+}
+
+/** Validates imported or saved geometry so a layer never holds an undrawable shape. */
+export function isGeoGeometry(value: unknown): value is GeoGeometry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as { type?: unknown; coordinates?: unknown };
+  if (!Array.isArray(entry.coordinates)) return false;
+  switch (entry.type) {
+    case 'Polygon':
+    case 'MultiPolygon':
+      return entry.coordinates.length > 0;
+    case 'LineString':
+      return entry.coordinates.length > 1;
+    case 'MultiLineString':
+      return entry.coordinates.length > 0 && entry.coordinates.every((path) => Array.isArray(path) && path.length > 1);
+    default:
+      return false;
+  }
 }
 
 /** Parses a user-supplied GeoJSON (FeatureCollection, Feature, or bare geometry) into map polygons. */
@@ -203,7 +244,7 @@ export function parseGeoLayer(text: string, name: string): MapLayer {
         geometry: geom,
       };
     })
-    .filter((f: any) => f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'));
-  if (!features.length) throw new Error('No Polygon or MultiPolygon features found in this GeoJSON.');
+    .filter((f: any) => isGeoGeometry(f.geometry));
+  if (!features.length) throw new Error('No Polygon, MultiPolygon, LineString or MultiLineString features found in this GeoJSON.');
   return createMapLayer({ name, features, source: 'GeoJSON', attribution: 'Local GeoJSON' });
 }

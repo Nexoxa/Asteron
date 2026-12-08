@@ -51,8 +51,9 @@ export default function MapLayersDialog({ layers, showBasemap, onChange, onBasem
 
           {layers.length === 0 ? (
             <div className="stat-empty-note">
-              No feature layers. Add a local GeoJSON or ESRI Shapefile layer; polygon layers become map features and
-              point layers become data with latitude and longitude.
+              No feature layers. Add a local GeoJSON or ESRI Shapefile layer; polygon layers become map features, line
+              layers draw as polylines for pipelines and routes, and point layers become data with latitude and
+              longitude.
             </div>
           ) : (
             <div className="map-layer-list">

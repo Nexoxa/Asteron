@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Column, Row } from '../lib/types';
 import type { MapLayer } from '../lib/geo';
+import IndustrialSpatial from './IndustrialSpatial';
 import {
   compareSpatialGroups,
   distanceBands,
@@ -653,6 +654,8 @@ export default function SpatialAnalysis({ rows, columns, mapLayers = [], onMark 
           </div>
         </>
       )}
+
+      <IndustrialSpatial rows={rows} columns={columns} mapLayers={mapLayers} />
     </section>
   );
 }

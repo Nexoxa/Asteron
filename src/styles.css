@@ -1890,3 +1890,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .spatial-quadrants > div.dominant strong { color: #146b73; }
 .spatial-pattern-line { font-size: 9.5px; line-height: 1.4; color: #5c6772; margin: 2px 0 4px; }
 .spatial-pattern-line strong { color: #2c353e; }
+
+.industrial-assets { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6edf1; }
+.industrial-summary .stat-value { font-size: 10.5px; }
+.industrial-site-types { display: flex; flex-wrap: wrap; gap: 3px 5px; margin: 3px 0 5px; }
+.industrial-site-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border: 1px solid #e2e8ee;
+  border-radius: 3px;
+  background: #fbfcfd;
+  color: #5c6772;
+  font-size: 9px;
+  cursor: pointer;
+}
+.industrial-site-type input { margin: 0; }
+.industrial-site-type em { font-style: normal; color: #8a939d; font-variant-numeric: tabular-nums; }
+.industrial-site-type:has(input:checked) { border-color: #9dc3c8; background: #f3fbfa; color: #146b73; }
+.industrial-stale td { color: #9b3d2f; }
+.industrial-assets code { font-size: 9px; }

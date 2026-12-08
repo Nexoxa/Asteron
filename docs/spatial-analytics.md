@@ -103,6 +103,8 @@ each feature can be drilled into.
 Manufacturing facility lists, distribution centres, stores and well-head point
 tables work directly: use the site identifier as the group/layer, coordinates
 as latitude/longitude and a production, volume or value field as the measure.
+The [industrial asset workspace](industrial-spatial.md) adds site coverage,
+activity monitoring and pipeline corridors over the same rows.
 
 The following need domain data or a network/topology model and are therefore
 **integration-backed**, not invented from a point table:
@@ -110,7 +112,7 @@ The following need domain data or a network/topology model and are therefore
 | Domain workflow | Prerequisite |
 | --- | --- |
 | Reservoir mapping and well spacing | Reservoir polygon/zone geometry with an explicit CRS; import as a feature layer or provide through an operator integration. |
-| Pipeline-network analysis, flow and connectivity | Line geometry and a network/topology service. A polygon point-in-polygon test cannot model connected pipeline segments. |
+| Pipeline flow, capacity and connectivity | A network/topology service. Line layers now give segment lengths and corridor proximity in the [industrial workspace](industrial-spatial.md), but connected-system and flow models cannot be derived from geometry alone. |
 | Drilling and asset location monitoring | Live asset locations or a refreshable endpoint, plus explicit operator opt-in for remote data. |
 | Supply-chain geography with routed distances | A routing service or precomputed network distances; haversine is straight-line distance. |
 

@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { colorMap, continuousRamp, heatRamp, CONTINUOUS_COLORS, HEAT_COLORS } from '../lib/colors';
 import { extent, fmt, median } from '../lib/scale';
 import { stdDev, variance } from '../lib/stats';
-import { featureRings, layerBounds, loadBasemap, mercator, regionKey, visibleMapLayers, type GeoFeature, type MapLayer } from '../lib/geo';
+import { featureLines, featureRings, isLineFeature, layerBounds, loadBasemap, mercator, regionKey, visibleMapLayers, type GeoFeature, type MapLayer } from '../lib/geo';
 import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 
 type Group = { lat: number; lon: number; c: string; cv: number; ids: number[]; value: number; count: number };
@@ -209,13 +209,19 @@ export default function MapChart({ rows, columns, spec, mapLayer, mapLayers, sho
     return () => el.removeEventListener('wheel', onWheel);
   }, [ox, oy]);
 
-  const polygons: { feature: GeoFeature; layer: MapLayer | null }[] = [
+  const allFeatures: { feature: GeoFeature; layer: MapLayer | null }[] = [
     ...(showBasemap ? (features ?? []).map((feature) => ({ feature, layer: null })) : []),
     ...layers.flatMap((layer) => layer.features.map((feature) => ({ feature, layer }))),
   ];
+  const polygons = allFeatures.filter((entry) => !isLineFeature(entry.feature));
+  const polylines = allFeatures.filter((entry) => isLineFeature(entry.feature));
   const featurePath = (f: GeoFeature) =>
     featureRings(f)
       .map((ring) => ring.map((c, i) => `${i === 0 ? 'M' : 'L'}${SX(c[0]).toFixed(1)},${SY(c[1]).toFixed(1)}`).join(' ') + 'Z')
+      .join(' ');
+  const linePath = (f: GeoFeature) =>
+    featureLines(f)
+      .map((path) => path.map((c, i) => `${i === 0 ? 'M' : 'L'}${SX(c[0]).toFixed(1)},${SY(c[1]).toFixed(1)}`).join(' '))
       .join(' ');
 
   const span = Math.max(L1 - L0, A1 - A0);
@@ -378,6 +384,25 @@ export default function MapChart({ rows, columns, spec, mapLayer, mapLayers, sho
             );
           })}
 
+          {polylines.map(({ feature: f, layer }, i) => {
+            const label = f.properties.name || `line ${i + 1}`;
+            return (
+              <path
+                key={`${layer?.id ?? 'line'}-${label}-${i}`}
+                d={linePath(f)}
+                fill="none"
+                stroke={layer ? layer.stroke : '#cdd8de'}
+                strokeOpacity={layer ? Math.max(0.35, layer.opacity) : 1}
+                strokeWidth={Math.max(1.1, 2.1 / Math.sqrt(view.k))}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pointerEvents="none"
+              >
+                <title>{`${layer ? `${layer.name} · ` : ''}${label} · line`}</title>
+              </path>
+            );
+          })}
+
           {heatCells.length > 0 && (
             <g filter={heat ? `url(#${heatId})` : undefined}>
               {heatCells.map((cell, i) => (
@@ -448,7 +473,7 @@ export default function MapChart({ rows, columns, spec, mapLayer, mapLayers, sho
             No located rows match the filters
           </text>
         )}
-        {!polygons.length && !data.length && (
+        {!allFeatures.length && !data.length && (
           <text x={margins.l + pw / 2} y={margins.t + ph / 2 + 16} textAnchor="middle" fontSize={11} fill="#7a838f">
             No visible map layers
           </text>

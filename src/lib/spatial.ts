@@ -1,5 +1,5 @@
 import type { Column, Row } from './types';
-import type { MapLayer } from './geo';
+import { isAreaFeature, type MapLayer } from './geo';
 import { normalCdf } from './distribution';
 import { chiSquareUpperTail } from './tests';
 
@@ -741,10 +741,13 @@ function geometryContains(
     const [outer, ...holes] = geometry.coordinates;
     return Boolean(outer && pointInRing(lon, lat, outer) && !holes.some((hole) => pointInRing(lon, lat, hole)));
   }
-  return geometry.coordinates.some((polygon) => {
-    const [outer, ...holes] = polygon;
-    return Boolean(outer && pointInRing(lon, lat, outer) && !holes.some((hole) => pointInRing(lon, lat, hole)));
-  });
+  if (geometry.type === 'MultiPolygon') {
+    return geometry.coordinates.some((polygon) => {
+      const [outer, ...holes] = polygon;
+      return Boolean(outer && pointInRing(lon, lat, outer) && !holes.some((hole) => pointInRing(lon, lat, hole)));
+    });
+  }
+  return false;
 }
 
 function geometryBounds(
@@ -754,16 +757,19 @@ function geometryBounds(
   let maxLon = -Infinity;
   let minLat = Infinity;
   let maxLat = -Infinity;
-  const rings = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-  for (const polygon of rings) {
-    for (const ring of polygon) {
-      for (const [lon, lat] of ring) {
-        if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
-        if (lon < minLon) minLon = lon;
-        if (lon > maxLon) maxLon = lon;
-        if (lat < minLat) minLat = lat;
-        if (lat > maxLat) maxLat = lat;
-      }
+  const rings =
+    geometry.type === 'Polygon'
+      ? geometry.coordinates
+      : geometry.type === 'MultiPolygon'
+        ? geometry.coordinates.flat()
+        : [];
+  for (const ring of rings) {
+    for (const [lon, lat] of ring) {
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
     }
   }
   return [minLon, maxLon, minLat, maxLat];
@@ -776,9 +782,12 @@ function geometryBounds(
  */
 export function layerPointSummary(points: SpatialPoint[], layers: MapLayer[]): LayerPointSummary[] {
   return layers
-    .filter((layer) => layer.visible && layer.kind === 'feature' && layer.features.length > 0)
-    .map((layer) => {
-      const buckets = layer.features.map((feature, index) => {
+    .filter((layer) => layer.visible && layer.kind === 'feature')
+    .map((layer): LayerPointSummary | null => {
+      // Only areas can contain a point; line layers feed the pipeline corridor instead.
+      const areas = layer.features.filter(isAreaFeature);
+      if (!areas.length) return null;
+      const buckets = areas.map((feature, index) => {
         const bounds = geometryBounds(feature.geometry);
         return {
           feature,
@@ -828,10 +837,11 @@ export function layerPointSummary(points: SpatialPoint[], layers: MapLayer[]): L
         layerId: layer.id,
         layerName: layer.name,
         attribution: layer.attribution,
-        featureCount: layer.features.length,
+        featureCount: areas.length,
         matched: matchedIds.size,
         unmatched,
         features,
       };
-    });
+    })
+    .filter((entry): entry is LayerPointSummary => entry !== null);
 }
