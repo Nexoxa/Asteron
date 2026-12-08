@@ -1368,6 +1368,8 @@ export default function App() {
             rows={filtered}
             columns={dataset.columns}
             marked={marked}
+            mapLayers={mapLayers}
+            onMark={mark}
             onTab={setSideTab}
             onClose={() => setShowFilters(false)}
           />

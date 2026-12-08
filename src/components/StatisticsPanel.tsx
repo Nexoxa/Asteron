@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { rowsInScope, type SelectionScope } from '../lib/selection';
 import type { Column, Row, SideTab } from '../lib/types';
+import type { MapLayer } from '../lib/geo';
 import {
   correlationMatrix,
   cumulativeFrequency,
@@ -39,11 +40,14 @@ import RegressionAnalysis from './RegressionAnalysis';
 import SupervisedAnalysis from './SupervisedAnalysis';
 import TimeSeriesAnalysis from './TimeSeriesAnalysis';
 import UnsupervisedAnalysis from './UnsupervisedAnalysis';
+import SpatialAnalysis from './SpatialAnalysis';
 
 type Props = {
   rows: Row[];
   columns: Column[];
   marked: Set<number>;
+  mapLayers?: MapLayer[];
+  onMark?: (ids: number[], additive: boolean) => void;
   onTab: (tab: SideTab) => void;
   onClose: () => void;
 };
@@ -67,7 +71,7 @@ const SCOPES: { id: SelectionScope; label: string }[] = [
   { id: 'unmarked', label: 'Unmarked' },
 ];
 
-export default function StatisticsPanel({ rows, columns, marked, onTab, onClose }: Props) {
+export default function StatisticsPanel({ rows, columns, marked, mapLayers, onMark, onTab, onClose }: Props) {
   const numeric = useMemo(() => numericColumns(columns), [columns]);
   const [selected, setSelected] = useState(() => numeric[0] ?? '');
   const [scope, setScope] = useState<SelectionScope>('all');
@@ -405,6 +409,8 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
 
             <UnsupervisedAnalysis rows={scopedRows} columns={columns} />
 
+            <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />
+
             <div className="stat-heading">
               Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
             </div>
@@ -471,6 +477,7 @@ export default function StatisticsPanel({ rows, columns, marked, onTab, onClose 
             </div>
           </>
         )}
+        {!numeric.length && <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />}
         <HypothesisTests rows={scopedRows} columns={columns} activeColumn={active} />
       </div>
     </aside>

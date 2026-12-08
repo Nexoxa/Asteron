@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.28.0] — 2026-12-08
+
+### Added
+
+- **Spatial analytics.** The Statistics panel adds a local **Spatial analytics** workspace over the current scope. From a latitude and longitude column it reports point, unique-location and coincident-row counts, centroid, extent, bounding area, density and a Clark–Evans nearest-neighbour readout; a centre-and-radius **Location scope** filters every analysis below without touching the workspace's global filters. Square-kilometre **Grid grouping** cells, DBSCAN **Geographic hotspots**, a per-group **Layer comparison** of count, centroid, mean nearest distance, standard distance and measure mean, quadrant χ² balance and global Moran's I on a chosen measure provide distribution, comparison, clustering and pattern analysis. **Drill** on a grid cell, hotspot or map-layer feature scopes the detail tables, and **Mark these points** sends the drilled rows through the normal marking model. Visible GeoJSON/Shapefile feature layers loaded through **File → Map layers…** are tested point-in-polygon with matched, outside and per-feature counts; reference and hidden layers are ignored. Reservoir mapping, pipeline-network analysis, routed supply-chain distances and live asset topology are documented as integration-backed with their prerequisites rather than invented from a point table. `src/lib/spatial.ts`, `src/components/SpatialAnalysis.tsx`, `test/spatial.test.ts` and `test/spatial-perf.test.ts` cover coordinate extraction, haversine distances, extents, radius and rectangle filtering, distance bands, grid cells, DBSCAN, group comparison, quadrant balance, Moran's I, polygon holes, visible-layer summaries and a city-scale calculation run. `docs/spatial-analytics.md` and ADR 0008 document the methods, limits, verification steps and industry boundary.
+
 ## [2.27.0] — 2026-12-08
 
 ### Added
