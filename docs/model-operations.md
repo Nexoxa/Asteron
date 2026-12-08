@@ -27,7 +27,7 @@ the registry.
 - **New version** creates a new entry in the same lineage at the next version,
   resets the status to `draft`, clears approval and starts a fresh run history.
 - **Approve** requires an approver identity and records `approvedBy`/`approvedAt`.
-- **Retire** marks the version `retired`; it remains inspectable.
+- **Retire** marks the version `retired`; it remains inspectable. A retired version cannot be approved again; create a new version when it needs to return to service.
 
 Only approved versions should be used for operational scoring. Asteron does not
 enforce a server-side deployment policy, so the service must enforce approval,
@@ -35,18 +35,27 @@ identity and authorization at its own boundary.
 
 ## Monitoring
 
+Use **Record monitoring run** to add a run with a row count, metric values and a
+note. The newest run supplies the latest metrics; every rule evaluates that run
+immediately, so recording a run can move a rule from flagged to within-rule (or
+the reverse) without editing the rule. Metrics are numeric in the manual form and
+blank fields are ignored. Runs never contain rows or credentials.
+
 Add rules against numeric latest-run metrics (`>`, `>=`, `<`, `<=`). The registry
 shows whether each rule is currently flagged, within the rule, or not evaluated
 because the metric is missing. Rules are metadata; alert delivery and scheduled
-evaluation are external-service prerequisites.
+evaluation are external-service prerequisites. A scheduled job can record a run
+through the same shape (`recordRun`) or post the returned metrics to a hosted
+catalog.
 
 ## Live scoring
 
 Live scoring uses the **External analysis service** boundary. Service models
 return a `modelId`, metrics and logged outputs; the registry stores the model id
 and metrics, not credentials or rows. A scheduled job should call the same
-operator-controlled service, then record a new run or update the registry through
-an approved integration.
+operator-controlled service, then record a monitoring run or update the registry
+through an approved integration. The manual run form is the same shape used by
+that integration.
 
 ## Analytical job scheduling
 

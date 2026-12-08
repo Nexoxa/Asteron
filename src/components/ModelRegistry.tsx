@@ -7,6 +7,7 @@ import {
   loadModelRegistry,
   modelRuleStatus,
   newModelVersion,
+  recordRun,
   removeRule,
   retireModel,
   saveModelRegistry,
@@ -43,6 +44,9 @@ export default function ModelRegistry() {
   const [ruleMetric, setRuleMetric] = useState('');
   const [ruleOperator, setRuleOperator] = useState<ModelRuleOperator>('>');
   const [ruleThreshold, setRuleThreshold] = useState('');
+  const [runRows, setRunRows] = useState('');
+  const [runNote, setRunNote] = useState('');
+  const [runMetrics, setRunMetrics] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState('');
 
   const refresh = () => {
@@ -65,7 +69,16 @@ export default function ModelRegistry() {
   const selected = models.find((model) => model.id === selectedId) ?? models[0] ?? null;
   const latest = selected ? latestRun(selected) : null;
   const ruleStatus = useMemo(() => (selected ? modelRuleStatus(selected) : []), [selected]);
-  const metricNames = useMemo(() => (selected ? Object.keys(selected.metrics) : []), [selected]);
+  const metricNames = useMemo(() => {
+    if (!selected) return [];
+    return Array.from(
+      new Set([
+        ...Object.keys(selected.metrics),
+        ...Object.keys(latest?.metrics ?? {}),
+        ...selected.rules.map((rule) => rule.metric),
+      ])
+    );
+  }, [selected, latest]);
 
   useEffect(() => {
     if (!selected) return;
@@ -75,6 +88,9 @@ export default function ModelRegistry() {
     setApprover(selected.approvedBy ?? '');
     setRuleMetric((current) => (Object.keys(selected.metrics).includes(current) ? current : Object.keys(selected.metrics)[0] ?? ''));
     setRuleThreshold('');
+    setRunRows('');
+    setRunNote('');
+    setRunMetrics({});
     setError('');
     setSaved('');
   }, [selected?.id]);
@@ -122,6 +138,35 @@ export default function ModelRegistry() {
   const removeMonitoringRule = (ruleId: string) => {
     if (!selected) return;
     replace(removeRule(selected, ruleId));
+  };
+  const recordMonitoringRun = () => {
+    if (!selected) return;
+    try {
+      const metrics = Object.fromEntries(
+        metricNames
+          .map((name) => [name, runMetrics[name]?.trim() ?? ''] as const)
+          .filter((entry): entry is [string, string] => Boolean(entry[1]))
+          .map(([name, raw]) => {
+            const value = Number(raw);
+            if (!Number.isFinite(value)) throw new Error(`Metric ${name} must be numeric.`);
+            return [name, value] as const;
+          })
+      );
+      replace(
+        recordRun(selected, {
+          rows: runRows.trim() || null,
+          metrics,
+          note: runNote,
+        })
+      );
+      setRunRows('');
+      setRunNote('');
+      setRunMetrics({});
+      setSaved('Monitoring run recorded');
+      setError('');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The monitoring run could not be recorded.');
+    }
   };
   const makeVersion = () => {
     if (!selected) return;
@@ -201,7 +246,9 @@ export default function ModelRegistry() {
                   <span>Approver</span>
                   <input value={approver} onChange={(event) => setApprover(event.target.value)} aria-label="Registry approver" />
                 </label>
-                <button type="button" className="link-btn" onClick={approve} disabled={selected.status === 'approved'}>Approve</button>
+                <button type="button" className="link-btn" onClick={approve} disabled={selected.status !== 'draft'}>
+                  {selected.status === 'retired' ? 'Retired versions cannot be approved' : 'Approve'}
+                </button>
                 <button type="button" className="link-btn" onClick={makeVersion}>New version</button>
                 <button type="button" className="link-btn" onClick={retire} disabled={selected.status === 'retired'}>Retire</button>
               </div>
@@ -217,6 +264,61 @@ export default function ModelRegistry() {
               ) : (
                 <div className="stat-empty-note">No metrics were recorded for this model.</div>
               )}
+
+              <div className="stat-heading">Record monitoring run</div>
+              <div className="stat-fit-note">
+                The newest run feeds the latest metrics and every monitoring rule. Runs store metrics, row count and a
+                note only; rows and service credentials are never captured.
+              </div>
+              <div className="stat-prob-grid">
+                <label className="stat-prob-field">
+                  <span>Rows scored (optional)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={runRows}
+                    onChange={(event) => setRunRows(event.target.value)}
+                    aria-label="Monitoring run rows"
+                  />
+                </label>
+                <label className="stat-prob-field registry-description">
+                  <span>Note (optional)</span>
+                  <input
+                    value={runNote}
+                    onChange={(event) => setRunNote(event.target.value)}
+                    placeholder="Nightly batch, manual check…"
+                    aria-label="Monitoring run note"
+                  />
+                </label>
+              </div>
+              {metricNames.length > 0 && (
+                <div className="stat-prob-grid registry-run-metrics">
+                  {metricNames.map((name) => (
+                    <label className="stat-prob-field" key={name}>
+                      <span>{name}</span>
+                      <input
+                        type="number"
+                        step="any"
+                        value={runMetrics[name] ?? ''}
+                        placeholder={String(latest?.metrics[name] ?? '')}
+                        onChange={(event) => setRunMetrics((current) => ({ ...current, [name]: event.target.value }))}
+                        aria-label={`Monitoring run metric ${name}`}
+                      />
+                    </label>
+                  ))}
+                </div>
+              )}
+              <div className="registry-actions">
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={recordMonitoringRun}
+                  disabled={!runRows.trim() && !runNote.trim() && !Object.values(runMetrics).some((value) => value.trim())}
+                >
+                  Record run
+                </button>
+              </div>
 
               <div className="stat-heading">Monitoring rules</div>
               <div className="registry-rule-row">

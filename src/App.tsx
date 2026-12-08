@@ -26,7 +26,7 @@ import { DEFAULT_AI_MODEL } from './lib/ai';
 import { useDocHistory, type DocSnapshot } from './lib/useDocHistory';
 import { useClampPopover } from './lib/useClampPopover';
 import { computeFormula } from './lib/formula';
-import { parseGeoLayer, type MapLayer } from './lib/geo';
+import { normalizeMapLayers, parseGeoLayer, type MapLayer } from './lib/geo';
 import { parseShapefile } from './lib/shapefile';
 import { toCSV } from './lib/csv';
 import MenuBar, { type MenuDef } from './components/MenuBar';
@@ -42,6 +42,7 @@ import VizFrame from './components/VizFrame';
 import TextAreaCard from './components/TextAreaCard';
 import ComponentCard from './components/ComponentCard';
 import DashboardComponentDialog from './components/DashboardComponentDialog';
+import MapLayersDialog from './components/MapLayersDialog';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
@@ -60,6 +61,7 @@ type DialogState =
   | { kind: 'viz'; viz?: VizSpec }
   | { kind: 'calc' }
   | { kind: 'component'; component?: PageComponent }
+  | { kind: 'mapLayers' }
   | { kind: 'clean' }
   | { kind: 'transform' }
   | { kind: 'about' }
@@ -90,7 +92,8 @@ export default function App() {
   const [aiModel, setAiModel] = useState<string>(DEFAULT_AI_MODEL);
   const [dialog, setDialog] = useState<DialogState>(null);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
-  const [mapLayer, setMapLayer] = useState<MapLayer | null>(null);
+  const [mapLayers, setMapLayers] = useState<MapLayer[]>([]);
+  const [showMapBasemap, setShowMapBasemap] = useState(true);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [bookmarkOpen, setBookmarkOpen] = useState(false);
   const [paramOpen, setParamOpen] = useState(false);
@@ -154,7 +157,8 @@ export default function App() {
     setActivePageId(next[0]?.id ?? '');
     setMarked(new Set());
     setDrills({});
-    setMapLayer(null);
+    setMapLayers([]);
+    setShowMapBasemap(true);
     setBookmarks([]);
     setBookmarkOpen(false);
     setParamOpen(false);
@@ -623,13 +627,15 @@ export default function App() {
   const analysisPayload = () =>
     JSON.stringify({
         app: 'asteron',
-        version: 9,
+        version: 10,
         savedAt: new Date().toISOString(),
         dataset,
         pages,
         parameters,
         filters,
-        mapLayer,
+        mapLayer: mapLayers[0] ?? null,
+        mapLayers,
+        showMapBasemap,
         bookmarks,
         alerts,
         tables: doc.tables,
@@ -696,7 +702,15 @@ export default function App() {
       });
       setActivePageId(openingPages[0]?.id ?? '');
       setFilters(data.filters ?? defaultFilters(data.dataset));
-      setMapLayer(data.mapLayer ?? null);
+      const openingLayers = normalizeMapLayers(data.mapLayers ?? (data.mapLayer ? [data.mapLayer] : []));
+      setMapLayers(openingLayers);
+      setShowMapBasemap(
+        typeof data.showMapBasemap === 'boolean'
+          ? data.showMapBasemap
+          : data.mapLayers === undefined && openingLayers.length > 0
+            ? false
+            : true
+      );
       setBookmarks(Array.isArray(data.bookmarks) ? data.bookmarks : []);
       setBookmarkOpen(false);
       setParamOpen(false);
@@ -735,11 +749,17 @@ export default function App() {
     }
   };
 
+  const addMapLayer = (layer: MapLayer) => {
+    const first = mapLayers.length === 0;
+    setMapLayers((current) => [...current, layer].slice(0, 12));
+    if (first) setShowMapBasemap(false);
+    flash(`Map layer "${layer.name}" added: ${layer.features.length} polygons. Open Map layers to control visibility and style.`);
+  };
+
   const applyMapLayerText = (text: string, name: string) => {
     try {
       const layer = parseGeoLayer(text, name.replace(/\.[^.]+$/, ''));
-      setMapLayer(layer);
-      flash(`Map layer "${layer.name}" loaded: ${layer.features.length} polygons.`);
+      addMapLayer(layer);
     } catch (e: any) {
       flash(`Could not load the map layer: ${e?.message ?? 'invalid GeoJSON'}.`);
     }
@@ -772,10 +792,10 @@ export default function App() {
         prj: prjFile ? await prjFile.text() : undefined,
       });
       if ('layer' in result) {
-        setMapLayer(result.layer);
+        addMapLayer(result.layer);
         const fields = [...new Set(Object.keys(result.layer.features[0]?.properties ?? {}).map((key) => key.toUpperCase()))];
         flash(
-          `Map layer "${result.layer.name}" loaded from a shapefile: ${result.layer.features.length} polygons` +
+          `Map layer "${result.layer.name}" added from a shapefile: ${result.layer.features.length} polygons` +
             `${fields.length ? ` with attributes ${fields.join(', ')}` : ''} (WGS84).`
         );
       } else {
@@ -868,11 +888,12 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [doc, activePageId, filters, mapLayer, bookmarks]);
+  }, [doc, activePageId, filters, mapLayers, showMapBasemap, bookmarks]);
 
   const layerItems: MenuDef['items'] = [
-    { label: mapLayer ? 'Replace map layer (GeoJSON or shapefile)…' : 'Load map layer (GeoJSON or shapefile)…', action: openLayerDialog },
-    ...(mapLayer ? [{ label: `Clear map layer (${mapLayer.name})`, action: () => setMapLayer(null) }] : []),
+    { label: 'Map layers…', action: () => setDialog({ kind: 'mapLayers' }), hint: `${mapLayers.length} custom` },
+    { label: mapLayers.length ? 'Add map layer (GeoJSON or shapefile)…' : 'Load map layer (GeoJSON or shapefile)…', action: openLayerDialog },
+    ...(mapLayers.length ? [{ label: `Clear all map layers (${mapLayers.length})`, action: () => { setMapLayers([]); setShowMapBasemap(true); } }] : []),
   ];
 
   const fileItems: MenuDef['items'] = [
@@ -1141,7 +1162,15 @@ export default function App() {
           )}
         </div>
         <span className="spacer" />
-        {mapLayer && <span className="ds-pill" title="Custom basemap layer">Layer: {mapLayer.name}</span>}
+        {mapLayers.length > 0 && (
+          <button
+            className="ds-pill ds-pill-button"
+            title={`${mapLayers.map((layer) => layer.name).join(' · ')} — manage map layers`}
+            onClick={() => setDialog({ kind: 'mapLayers' })}
+          >
+            Layers: {mapLayers.filter((layer) => layer.visible).length}/{mapLayers.length}
+          </button>
+        )}
         <span className="ds-pill" title="Active dataset">{dataset.name}</span>
         <span className="ds-meta">{dataset.rows.length.toLocaleString()} rows · {dataset.columns.length} columns</span>
       </div>
@@ -1238,7 +1267,8 @@ export default function App() {
               spec={v}
               rows={filtered}
               columns={dataset.columns}
-              mapLayer={mapLayer}
+              mapLayers={mapLayers}
+              showBasemap={showMapBasemap}
               marked={marked}
               drillLevels={drills[v.id] ?? []}
               editing={editing}
@@ -1506,6 +1536,16 @@ export default function App() {
           pages={pages}
           initial={dialog.component}
           onSave={saveComponent}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'mapLayers' && (
+        <MapLayersDialog
+          layers={mapLayers}
+          showBasemap={showMapBasemap}
+          onChange={setMapLayers}
+          onBasemap={setShowMapBasemap}
+          onAdd={openLayerDialog}
           onClose={() => setDialog(null)}
         />
       )}

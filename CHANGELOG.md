@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.27.0] — 2026-12-08
+
+### Added
+
+- **Multiple map layers.** A map can now draw up to 12 custom GeoJSON or local ESRI Shapefile feature layers together with the bundled US/world reference basemap. **File → Map layers…** provides per-layer visibility, fill, stroke and opacity, a feature/reference role that controls stacking, ordering and removal, plus a reference-basemap toggle with attribution. Layers save and reopen with `.asteron` documents (schema version 10), and older single-`mapLayer` documents migrate to one layer. Marker, heat and choropleth remain per-visualization data layers and can sit over the feature layers. `src/lib/geo.ts`, `src/charts/MapChart.tsx`, `src/components/MapLayersDialog.tsx`, `src/App.tsx` and `test/geo.test.ts`; `docs/map-layers.md` and ADR 0004 document the layer model and the integration-backed image/WMS boundary.
+- **Monitoring runs in the model registry.** A registered model now has a **Record monitoring run** form for a row count, numeric metric values and a note. The new run becomes the latest run, so latest metrics and every monitoring rule evaluate it immediately; runs never store rows or credentials. `src/lib/modelRegistry.ts`, `src/components/ModelRegistry.tsx` and `test/modelRegistry.test.ts`; `docs/model-operations.md` and ADR 0007 document the record shape and scheduled-run boundary.
+
+### Fixed
+
+- A retired model version can no longer be approved. The registry disables approval and `approveModel` rejects it with a message to create a new version instead.
+
 ## [2.26.0] — 2026-12-07
 
 ### Added

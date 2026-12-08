@@ -11,6 +11,8 @@ type Props = {
   columns: Column[];
   marked: Set<number>;
   mapLayer?: MapLayer | null;
+  mapLayers?: MapLayer[];
+  showBasemap?: boolean;
   drillLevels?: DrillLevel[];
   onMark: (ids: number[], additive: boolean) => void;
   onDrill?: (level: DrillLevel) => void;
@@ -28,6 +30,8 @@ export default function VizFrame({
   columns,
   marked,
   mapLayer,
+  mapLayers,
+  showBasemap,
   drillLevels = [],
   onMark,
   onDrill,
@@ -102,6 +106,8 @@ export default function VizFrame({
             columns={columns}
             spec={effectiveSpec}
             mapLayer={mapLayer}
+            mapLayers={mapLayers}
+            showBasemap={showBasemap}
             marked={marked}
             onMark={handleMark}
             width={width}

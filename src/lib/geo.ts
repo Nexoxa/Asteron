@@ -12,7 +12,128 @@ export type GeoFeature = {
 
 export type GeoCollection = { type: 'FeatureCollection'; features: GeoFeature[] };
 
-export type MapLayer = { name: string; features: GeoFeature[]; source?: string };
+export type MapLayerKind = 'feature' | 'reference';
+
+export type MapLayer = {
+  id: string;
+  name: string;
+  kind: MapLayerKind;
+  features: GeoFeature[];
+  source?: string;
+  attribution?: string;
+  visible: boolean;
+  color: string;
+  stroke: string;
+  opacity: number;
+};
+
+export type MapLayerOptions = {
+  name: string;
+  features: GeoFeature[];
+  id?: string;
+  kind?: MapLayerKind;
+  source?: string;
+  attribution?: string;
+  visible?: boolean;
+  color?: string;
+  stroke?: string;
+  opacity?: number;
+};
+
+export const DEFAULT_LAYER_COLOR = '#e9a3ba';
+export const DEFAULT_LAYER_STROKE = '#c77f98';
+
+function layerId(): string {
+  return `layer-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+/** Builds a normalized vector layer, filling the style a map needs. */
+export function createMapLayer(options: MapLayerOptions): MapLayer {
+  const name = options.name.trim();
+  if (!name) throw new Error('Give the map layer a name.');
+  const opacity = Number(options.opacity);
+  return {
+    id: options.id?.trim() || layerId(),
+    name: name.slice(0, 100),
+    kind: options.kind === 'reference' ? 'reference' : 'feature',
+    features: options.features,
+    source: options.source?.slice(0, 80),
+    attribution: options.attribution?.slice(0, 200),
+    visible: options.visible !== false,
+    color: options.color || DEFAULT_LAYER_COLOR,
+    stroke: options.stroke || DEFAULT_LAYER_STROKE,
+    opacity: Number.isFinite(opacity) ? Math.max(0.05, Math.min(1, opacity)) : 0.55,
+  };
+}
+
+/** Reads a saved layer, including the single-layer mapLayer field from older analyses. */
+export function normalizeMapLayer(value: unknown, index = 0): MapLayer | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entry = value as Record<string, unknown>;
+  const features = Array.isArray(entry.features)
+    ? entry.features.filter(
+        (feature): feature is GeoFeature =>
+          Boolean(feature) &&
+          typeof feature === 'object' &&
+          !Array.isArray(feature) &&
+          (feature as GeoFeature).type === 'Feature' &&
+          Boolean((feature as GeoFeature).geometry) &&
+          ((feature as GeoFeature).geometry.type === 'Polygon' || (feature as GeoFeature).geometry.type === 'MultiPolygon')
+      )
+    : [];
+  if (!features.length) return null;
+  const name = typeof entry.name === 'string' && entry.name.trim() ? entry.name : `Layer ${index + 1}`;
+  try {
+    return createMapLayer({
+      id: typeof entry.id === 'string' ? entry.id : undefined,
+      name,
+      features,
+      kind: entry.kind === 'reference' ? 'reference' : 'feature',
+      source: typeof entry.source === 'string' ? entry.source : undefined,
+      attribution: typeof entry.attribution === 'string' ? entry.attribution : undefined,
+      visible: entry.visible !== false,
+      color: typeof entry.color === 'string' ? entry.color : undefined,
+      stroke: typeof entry.stroke === 'string' ? entry.stroke : undefined,
+      opacity: typeof entry.opacity === 'number' ? entry.opacity : undefined,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeMapLayers(value: unknown): MapLayer[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry, index) => normalizeMapLayer(entry, index))
+    .filter((entry): entry is MapLayer => entry !== null)
+    .slice(0, 12);
+}
+
+export function visibleMapLayers(layers: MapLayer[]): MapLayer[] {
+  return layers.filter((layer) => layer.visible && layer.features.length > 0);
+}
+
+/** Combined longitude/latitude extent of the visible vector layers. */
+export function layerBounds(layers: MapLayer[]): [number, number, number, number] | null {
+  let lon0 = Infinity;
+  let lon1 = -Infinity;
+  let lat0 = Infinity;
+  let lat1 = -Infinity;
+  for (const layer of visibleMapLayers(layers)) {
+    for (const feature of layer.features) {
+      for (const ring of featureRings(feature)) {
+        for (const [lon, lat] of ring) {
+          if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+          if (lon < lon0) lon0 = lon;
+          if (lon > lon1) lon1 = lon;
+          if (lat < lat0) lat0 = lat;
+          if (lat > lat1) lat1 = lat;
+        }
+      }
+    }
+  }
+  return Number.isFinite(lon0) ? [lon0, lon1, lat0, lat1] : null;
+}
 
 /** USPS code to the full state name used by the bundled US basemap. */
 const US_STATE_NAMES: Record<string, string> = {
@@ -72,13 +193,17 @@ export function parseGeoLayer(text: string, name: string): MapLayer {
   const features: GeoFeature[] = raw
     .map((f: any) => {
       const geom = f.type === 'Feature' ? f.geometry : f;
+      const properties = f.properties && typeof f.properties === 'object' ? f.properties : {};
       return {
         type: 'Feature' as const,
-        properties: { name: f.properties?.name ?? f.properties?.NAME ?? f.properties?.ADMIN ?? '' },
+        properties: {
+          ...properties,
+          name: properties.name ?? properties.NAME ?? properties.ADMIN ?? '',
+        },
         geometry: geom,
       };
     })
     .filter((f: any) => f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'));
   if (!features.length) throw new Error('No Polygon or MultiPolygon features found in this GeoJSON.');
-  return { name, features };
+  return createMapLayer({ name, features, source: 'GeoJSON', attribution: 'Local GeoJSON' });
 }

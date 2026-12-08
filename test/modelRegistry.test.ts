@@ -11,6 +11,7 @@ import {
   modelRuleStatus,
   newModelVersion,
   parseModelRegistry,
+  recordRun,
   removeRule,
   retireModel,
   saveModelRegistry,
@@ -82,6 +83,12 @@ describe('model registry', () => {
     expect(retireModel(updated).status).toBe('retired');
   });
 
+  it('refuses to approve a retired version', () => {
+    const retired = retireModel(approveModel(localModel(), 'Reviewer'));
+    expect(() => approveModel(retired, 'Another reviewer')).toThrow(/Retired versions cannot be approved/);
+    expect(retired.status).toBe('retired');
+  });
+
   it('evaluates monitoring rules against the latest run and handles missing metrics', () => {
     const model = addRule(addRule(localModel(), { metric: 'accuracy', operator: '>', threshold: 0.9, enabled: true }), {
       metric: 'auc',
@@ -97,6 +104,30 @@ describe('model registry', () => {
     expect(status[1].triggered).toBeNull();
     expect(removeRule(model, model.rules[0].id).rules).toHaveLength(1);
     expect(() => addRule(model, { metric: 'accuracy', operator: '>', threshold: Number.NaN, enabled: true })).toThrow(/numeric/);
+  });
+
+  it('records runs ahead of history and evaluates rules against the new latest run', () => {
+    const model = addRule(approveModel(localModel(), 'Reviewer'), {
+      metric: 'accuracy',
+      operator: '>',
+      threshold: 0.9,
+      enabled: true,
+    });
+    expect(modelRuleStatus(model)[0].triggered).toBe(true);
+    const next = recordRun(
+      model,
+      { rows: '120', metrics: { accuracy: 0.84, macroF1: 0.8 }, note: 'Nightly batch' },
+      new Date('2026-12-08T12:00:00Z')
+    );
+    expect(next.runs[0].rows).toBe(120);
+    expect(next.runs[0].note).toBe('Nightly batch');
+    expect(next.runs[1].note).toBe('Initial evaluation');
+    expect(latestRun(next)?.metrics.accuracy).toBe(0.84);
+    expect(modelRuleStatus(next)[0]).toMatchObject({ value: 0.84, triggered: false });
+    expect(next.metrics.accuracy).toBe(0.84);
+    expect(next.metrics.macroF1).toBe(0.8);
+    expect(next.metrics.logLoss).toBe(0.2);
+    expect(() => recordRun(model, { metrics: {}, note: '  ' })).toThrow(/at least one/);
   });
 
   it('round-trips through storage and ignores malformed entries', () => {

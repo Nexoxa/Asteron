@@ -27,9 +27,21 @@ A map visual needs boundaries and points, and the project promises that it works
 - **Silently reprojecting unknown CRS files.** Guessing a projection puts shapes in the wrong place while looking correct; refusing with the declared name is honest.
 - **Bundling raster basemap images.** Adds tens of megabytes and licensing questions for a vector basemap that already renders offline.
 
+## Update — multiple layers (2.27.0)
+
+The layer model now carries an id, kind (`feature` or `reference`), visibility,
+fill, stroke and opacity. Analyses can hold up to 12 local layers, drawn together
+with the bundled reference basemap; the layer manager controls visibility,
+ordering, styling and the basemap toggle. Data layers (markers, heat,
+choropleth) remain visualization properties. Image and WMS layers stay
+integration-backed under the original decision: they require an operator-supplied
+service, attribution and explicit action. See `docs/map-layers.md` for the
+operational details.
+
 ## Consequences
 
 - Shapefile import runs in the renderer, so it is covered by unit tests with synthetic binary fixtures rather than by a browser interaction test; the native file picker cannot be automated by the preview tooling.
 - Both the browser file input and the desktop File menu accept a `.shp` together with its `.dbf` and `.prj` sidecars: the browser hands over every selected file and the desktop layer menu finds the sidecars next to the chosen `.shp`, so one parser and one error message serve both clients.
 - Region matching and choropleth shading keep working for GeoJSON and shapefile layers, because both produce the same `MapLayer` shape.
 - Adding WMS support later means a new opt-in input that supplies the service URL and attribution, not a change to this layer model.
+- Multiple local layers share the same normalized layer shape, so region matching, marking and persistence do not need a second code path.

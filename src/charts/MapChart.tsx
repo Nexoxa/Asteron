@@ -3,7 +3,7 @@ import type { ChartProps } from '../lib/types';
 import { colorMap, continuousRamp, heatRamp, CONTINUOUS_COLORS, HEAT_COLORS } from '../lib/colors';
 import { extent, fmt, median } from '../lib/scale';
 import { stdDev, variance } from '../lib/stats';
-import { featureRings, loadBasemap, mercator, regionKey, type GeoFeature } from '../lib/geo';
+import { featureRings, layerBounds, loadBasemap, mercator, regionKey, visibleMapLayers, type GeoFeature, type MapLayer } from '../lib/geo';
 import { ChartWrap, GradientLegend, Hint, Legend, markProps } from './primitives';
 
 type Group = { lat: number; lon: number; c: string; cv: number; ids: number[]; value: number; count: number };
@@ -36,7 +36,12 @@ function aggNumbers(vals: number[], agg: string): number {
   }
 }
 
-export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark, width, height }: ChartProps) {
+export default function MapChart({ rows, columns, spec, mapLayer, mapLayers, showBasemap = true, marked, onMark, width, height }: ChartProps) {
+  const layers = useMemo(() => {
+    const visible = visibleMapLayers(mapLayers?.length ? mapLayers : mapLayer ? [mapLayer] : []);
+    // Reference layers sit beneath feature layers; the layer dialog orders each group.
+    return [...visible].sort((a, b) => (a.kind === 'reference' ? 0 : 1) - (b.kind === 'reference' ? 0 : 1));
+  }, [mapLayers, mapLayer]);
   const latName = spec.x;
   const lonName = spec.y;
   const colorName = spec.colorBy;
@@ -87,22 +92,11 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
   }, [data, sizeName, agg]);
 
   const bounds = useMemo(() => {
-    let lon0 = Infinity;
-    let lon1 = -Infinity;
-    let lat0 = Infinity;
-    let lat1 = -Infinity;
-    if (mapLayer) {
-      for (const f of mapLayer.features) {
-        for (const ring of featureRings(f)) {
-          for (const [lon, lat] of ring) {
-            if (lon < lon0) lon0 = lon;
-            if (lon > lon1) lon1 = lon;
-            if (lat < lat0) lat0 = lat;
-            if (lat > lat1) lat1 = lat;
-          }
-        }
-      }
-    }
+    const layerExtent = layerBounds(layers);
+    let lon0 = layerExtent ? layerExtent[0] : Infinity;
+    let lon1 = layerExtent ? layerExtent[1] : -Infinity;
+    let lat0 = layerExtent ? layerExtent[2] : Infinity;
+    let lat1 = layerExtent ? layerExtent[3] : -Infinity;
     for (const d of data) {
       if (d.lon < lon0) lon0 = d.lon;
       if (d.lon > lon1) lon1 = d.lon;
@@ -110,13 +104,13 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
       if (d.lat > lat1) lat1 = d.lat;
     }
     return Number.isFinite(lon0) ? ([lon0, lon1, lat0, lat1] as const) : null;
-  }, [data, mapLayer]);
+  }, [data, layers]);
 
   const isUS = !bounds || (bounds[0] > -175 && bounds[1] < -50 && bounds[2] > 10 && bounds[3] < 76);
 
   useEffect(() => {
-    if (mapLayer) {
-      setFeatures(null);
+    if (!showBasemap) {
+      setFeatures([]);
       return;
     }
     let alive = true;
@@ -127,11 +121,12 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
     return () => {
       alive = false;
     };
-  }, [isUS, mapLayer]);
+  }, [isUS, showBasemap]);
 
+  const layerKey = layers.map((layer) => `${layer.id}:${layer.visible}`).join('|');
   useEffect(() => {
     setView({ k: 1, tx: 0, ty: 0 });
-  }, [mapLayer?.name, isUS]);
+  }, [layerKey, showBasemap, isUS]);
 
   const regions = useMemo(() => {
     const out = new Map<string, { ids: number[]; value: number }>();
@@ -214,7 +209,10 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
     return () => el.removeEventListener('wheel', onWheel);
   }, [ox, oy]);
 
-  const polygons = mapLayer ? mapLayer.features : features ?? [];
+  const polygons: { feature: GeoFeature; layer: MapLayer | null }[] = [
+    ...(showBasemap ? (features ?? []).map((feature) => ({ feature, layer: null })) : []),
+    ...layers.flatMap((layer) => layer.features.map((feature) => ({ feature, layer }))),
+  ];
   const featurePath = (f: GeoFeature) =>
     featureRings(f)
       .map((ring) => ring.map((c, i) => `${i === 0 ? 'M' : 'L'}${SX(c[0]).toFixed(1)},${SY(c[1]).toFixed(1)}`).join(' ') + 'Z')
@@ -353,27 +351,28 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
         </defs>
         <rect x={margins.l} y={margins.t} width={pw} height={ph} fill="#eaf3f6" stroke="#d5dee4" />
         <g clipPath={`url(#${clipId})`}>
-          {polygons.map((f, i) => {
+          {polygons.map(({ feature: f, layer }, i) => {
             const region = choropleth ? regions.get(regionKey(f.properties.name ?? '')) : undefined;
+            const label = f.properties.name || 'feature';
             return (
               <path
-                key={`${f.properties.name ?? 'f'}-${i}`}
+                key={`${layer?.id ?? 'basemap'}-${label}-${i}`}
                 d={featurePath(f)}
-                fill={region ? regionColor(region.value) : mapLayer ? '#e9a3ba' : '#f6f8f9'}
-                fillOpacity={mapLayer && !choropleth ? 0.55 : 1}
+                fill={region ? regionColor(region.value) : layer ? layer.color : '#f6f8f9'}
+                fillOpacity={region ? 1 : layer ? layer.opacity : 1}
                 fillRule="evenodd"
-                stroke={mapLayer ? '#c77f98' : '#cdd8de'}
+                stroke={layer ? layer.stroke : '#cdd8de'}
                 strokeWidth={0.9 / Math.sqrt(view.k)}
                 strokeLinejoin="round"
                 style={{ cursor: region ? 'pointer' : undefined }}
                 {...(region
-                  ? markProps(`${f.properties.name} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })}`, (additive) => onMark(region.ids, additive))
+                  ? markProps(`${label} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })}`, (additive) => onMark(region.ids, additive))
                   : {})}
               >
                 <title>
                   {region
-                    ? `${f.properties.name} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })} · ${region.ids.length} row${region.ids.length === 1 ? '' : 's'}`
-                    : `${f.properties.name} · no data`}
+                    ? `${label}${layer ? ` · ${layer.name}` : ''} · ${sizeName ? `${agg}(${sizeName})` : 'rows'}: ${fmt(region.value, { compact: true })} · ${region.ids.length} row${region.ids.length === 1 ? '' : 's'}`
+                    : `${layer ? `${layer.name} · ` : ''}${label} · no data`}
                 </title>
               </path>
             );
@@ -436,19 +435,22 @@ export default function MapChart({ rows, columns, spec, mapLayer, marked, onMark
 
         <text x={margins.l + 6} y={margins.t - 5} fontSize={8.5} fill="#8a939d" textAnchor="start">
           {choropleth
-            ? features === null && !mapLayer
+            ? features === null && showBasemap
               ? 'Loading basemap…'
-              : `Choropleth: ${mapLayer ? mapLayer.name : isUS ? 'US states' : 'world countries'} · ${regions.size} regions matched · ×${view.k.toFixed(1)}`
-            : mapLayer
-              ? `Basemap: ${mapLayer.name} (${mapLayer.source ?? 'GeoJSON'}) · ${groups.length} locations · ×${view.k.toFixed(1)}`
-              : features === null
-                ? 'Loading basemap…'
-                : `Basemap: ${isUS ? 'US states' : 'world countries'} · ${groups.length} locations · ×${view.k.toFixed(1)}`}
+              : `Choropleth: ${layers.length ? layers.map((layer) => layer.name).join(', ') : isUS ? 'US states' : 'world countries'} · ${regions.size} regions matched · ×${view.k.toFixed(1)}`
+            : features === null && showBasemap && !layers.length
+              ? 'Loading basemap…'
+              : `${layers.length ? `Layers: ${layers.map((layer) => layer.name).join(', ')}` : `Basemap: ${isUS ? 'US states' : 'world countries'}`} · ${groups.length} locations · ×${view.k.toFixed(1)}`}
         </text>
 
-        {!data.length && (
+        {!data.length && !choropleth && (
           <text x={margins.l + pw / 2} y={margins.t + ph / 2} textAnchor="middle" fontSize={11} fill="#7a838f">
             No located rows match the filters
+          </text>
+        )}
+        {!polygons.length && !data.length && (
+          <text x={margins.l + pw / 2} y={margins.t + ph / 2 + 16} textAnchor="middle" fontSize={11} fill="#7a838f">
+            No visible map layers
           </text>
         )}
       </svg>

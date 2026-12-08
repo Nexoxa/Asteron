@@ -234,6 +234,8 @@ export type ChartProps = {
   columns: Column[];
   spec: VizSpec;
   mapLayer?: MapLayer | null;
+  mapLayers?: MapLayer[];
+  showBasemap?: boolean;
   marked: Set<number>;
   onMark: (ids: number[], additive: boolean) => void;
   width: number;

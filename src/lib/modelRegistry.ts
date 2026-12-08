@@ -283,9 +283,48 @@ export function newModelVersion(model: RegistryModel, now = new Date()): Registr
 }
 
 export function approveModel(model: RegistryModel, approvedBy: string, now = new Date()): RegistryModel {
+  if (model.status === 'retired') throw new Error('Retired versions cannot be approved. Create a new version instead.');
   const approver = approvedBy.trim();
   if (!approver) throw new Error('Record who approved this model.');
   return { ...model, status: 'approved', approvedBy: approver.slice(0, 80), approvedAt: now.toISOString(), updatedAt: now.toISOString() };
+}
+
+export type ModelRunInput = {
+  rows?: number | string | null;
+  metrics: Record<string, number | string | null | undefined>;
+  note?: string;
+  modelId?: string;
+};
+
+/**
+ * Adds a monitoring run ahead of the older history. Rules deliberately read the
+ * newest run, so recording a run changes their status without editing a rule.
+ */
+export function recordRun(model: RegistryModel, input: ModelRunInput, now = new Date()): RegistryModel {
+  const metrics = cleanMetrics(input.metrics);
+  const note = input.note?.trim().slice(0, 200) ?? '';
+  const rawRows = input.rows === null || input.rows === undefined || input.rows === '' ? Number.NaN : Number(input.rows);
+  const rows = Number.isFinite(rawRows) ? Math.max(0, Math.round(rawRows)) : null;
+  if (!Object.keys(metrics).length && !note && rows === null) {
+    throw new Error('Record at least one metric, a row count, or a note.');
+  }
+  const run: ModelRun = {
+    id: id('run', now),
+    at: now.toISOString(),
+    rows,
+    metrics,
+    modelId: input.modelId?.trim() || model.modelId,
+    note: note || 'Monitoring run',
+  };
+  return {
+    ...model,
+    // Keep the metric catalog from earlier runs so rules can still be added for
+    // a measure this run did not report. The newest run's own metrics stay the
+    // source for latest values and rule evaluation.
+    metrics: Object.keys(metrics).length ? { ...model.metrics, ...metrics } : model.metrics,
+    runs: [run, ...model.runs].slice(0, 50),
+    updatedAt: now.toISOString(),
+  };
 }
 
 export function retireModel(model: RegistryModel, now = new Date()): RegistryModel {

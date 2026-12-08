@@ -18,10 +18,13 @@ recipe or service model reference, metrics, monitoring rules and run history.
 Rows, endpoint credentials and bearer tokens are never stored.
 
 Versioning creates a new draft in the same lineage. Approval requires an
-approver identity; retirement keeps the version inspectable. Monitoring rules
-evaluate numeric latest-run metrics and report flagged, within-rule or
-not-evaluated status. Live scoring remains on the opt-in analytical-service
-boundary documented in ADR 0006 and `docs/analysis-service.md`.
+approver identity; retirement keeps the version inspectable, and a retired
+version cannot be approved again. Monitoring rules evaluate numeric latest-run
+metrics and report flagged, within-rule or not-evaluated status. Operators can
+record a new run with a row count, metrics and a note; that run becomes the
+latest run for every rule. Live scoring remains on the opt-in
+analytical-service boundary documented in ADR 0006 and
+`docs/analysis-service.md`.
 
 ## Alternatives
 

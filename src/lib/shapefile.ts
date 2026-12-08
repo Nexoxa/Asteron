@@ -1,5 +1,5 @@
 import type { Column, Dataset, Row } from './types';
-import type { GeoFeature, MapLayer } from './geo';
+import { createMapLayer, type GeoFeature, type MapLayer } from './geo';
 
 /**
  * ESRI Shapefile support, offline and dependency-free.
@@ -184,7 +184,7 @@ export function parseShapefile({ name, shp, dbf, prj }: ShapefileInput): Shapefi
 
   if (polygonType) {
     if (!features.length) throw new Error('No polygons found in this shapefile.');
-    return { layer: { name, features, source: 'ESRI Shapefile' } };
+    return { layer: createMapLayer({ name, features, source: 'ESRI Shapefile', attribution: 'Local shapefile' }) };
   }
 
   if (!points.length) throw new Error('No points found in this shapefile.');

@@ -64,7 +64,7 @@ default filters  →  derived filtered rows  →  visuals
 - JSON import accepts an array of records or an object containing an array.
 - Types are inferred from present values; dates are normalized to `YYYY-MM-DD` where recognized.
 - URL import is an explicit CORS-bound fetch from the renderer.
-- Map layers are GeoJSON or ESRI Shapefiles parsed into features and bounds; bundled US/world geometry stays local. Shapefiles must be WGS84, and point shapefiles load as data with Latitude/Longitude.
+- Map layers are GeoJSON or ESRI Shapefiles parsed into normalized features and bounds; bundled US/world geometry stays local. Up to 12 local layers are drawn together with the optional reference basemap, each with visibility, fill, stroke, opacity and a feature/reference role. Shapefiles must be WGS84, and point shapefiles load as data with Latitude/Longitude. See `docs/map-layers.md` for data, image and WMS boundaries.
 
 Planned connectors will add a server-side boundary and must not ship credentials in the renderer.
 
@@ -102,7 +102,7 @@ Planned expression work includes aggregates, window/`OVER` frames, ranking, cumu
 
 `src/lib/analysisService.ts` and `src/components/ExternalAnalysis.tsx` add the opt-in analytical-service boundary. The operator supplies an HTTPS endpoint (loopback HTTP is allowed for development), a Python/R/enterprise-R runtime, a script and a data scope. The default scope sends column metadata only; sample rows (25–250) and all filtered rows are explicit choices. The client validates the endpoint, rejects credentials in the URL, applies a 30-second timeout, sends an optional bearer token held only in component memory, and validates returned columns, rows, logs, metrics and model id. `src/lib/scriptLibrary.ts` stores reusable snippets as script text only; credentials and data never enter storage. The request/response contract and prerequisites are in `docs/analysis-service.md`; ADR 0006 records the decision. This provides integration-backed Python, R, enterprise R, external ML and server-side model execution without bundling a runtime or moving data automatically.
 
-`src/lib/modelRegistry.ts` and `src/components/ModelRegistry.tsx` add model operations on top of local recipes and service references. A registry entry records name, owner, description, tags, task, target, features, algorithm, metrics, parameters, a portable recipe or service model id, version, status, approval identity, monitoring rules and run history. Entries never include rows, training data, endpoint credentials or bearer tokens. Versioning creates a new draft in the same lineage, approval requires an approver and retirement keeps the version inspectable. Monitoring rules compare latest-run numeric metrics with `>`, `>=`, `<` and `<=` thresholds and show flagged, within-rule or not-evaluated status. Storage is local (`asteron.model-registry`); a hosted deployment can mirror the same shape behind its catalog. Scheduled evaluation and alert delivery are external prerequisites, documented in `docs/model-operations.md`; ADR 0007 records the decision.
+`src/lib/modelRegistry.ts` and `src/components/ModelRegistry.tsx` add model operations on top of local recipes and service references. A registry entry records name, owner, description, tags, task, target, features, algorithm, metrics, parameters, a portable recipe or service model id, version, status, approval identity, monitoring rules and run history. Entries never include rows, training data, endpoint credentials or bearer tokens. Versioning creates a new draft in the same lineage, approval requires an approver and retirement keeps the version inspectable. Operators record monitoring runs with a row count, numeric metrics and a note; the newest run supplies the latest metrics and every rule evaluates it immediately. Monitoring rules compare latest-run numeric metrics with `>`, `>=`, `<` and `<=` thresholds and show flagged, within-rule or not-evaluated status. Retired versions cannot be approved. Storage is local (`asteron.model-registry`); a hosted deployment can mirror the same shape behind its catalog. Scheduled evaluation and alert delivery are external prerequisites, documented in `docs/model-operations.md`; ADR 0007 records the decision.
 
 Model execution is deliberately local. This is an explicit exception to the server-side execution note in the 7.1 capability template: Asteron has no application server, the renderer is the trust boundary, and no row, parameter set or model leaves the device. A future hosted deployment must move fitting behind an authenticated endpoint and keep the same scored-output contract.
 
@@ -134,6 +134,7 @@ type ChartProps = {
   rows: Row[]; columns: Column[]; spec: VizSpec;
   marked: Set<number>; onMark(ids: number[], additive: boolean): void;
   width: number; height: number; mapLayer?: MapLayer | null;
+  mapLayers?: MapLayer[]; showBasemap?: boolean;
 };
 ```
 
@@ -153,18 +154,20 @@ Interaction conventions:
 ```json
 {
   "app": "asteron",
-  "version": 7,
+  "version": 10,
   "savedAt": "2026-11-29T00:00:00.000Z",
   "dataset": { "name": "...", "columns": [], "rows": [] },
   "pages": [],
   "filters": {},
   "mapLayer": null,
+  "mapLayers": [],
+  "showMapBasemap": true,
   "bookmarks": [],
   "alerts": []
 }
 ```
 
-There is no hidden state. Opening a document restores the dataset, pages, filters, map layer, bookmarks and alerts; bookmarks additionally capture a point-in-time page/filter/marking snapshot. Earlier `.dxp` documents are accepted on open and saved as `.asteron`.
+There is no hidden state. Opening a document restores the dataset, pages, filters, map layers (including visibility and styling), the reference-basemap toggle, bookmarks and alerts; an older document's single `mapLayer` becomes one layer. Bookmarks additionally capture a point-in-time page/filter/marking snapshot. Earlier `.dxp` documents are accepted on open and saved as `.asteron`.
 
 Schema changes must be additive where possible. When a field is removed or semantics change, increment `version` and add a migration in the open path. Do not silently reinterpret old documents.
 
