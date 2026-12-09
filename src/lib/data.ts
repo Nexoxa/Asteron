@@ -560,6 +560,62 @@ function reliabilityFleet(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* process line                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Synthetic four-machine process line: physical parameters, offsets, drift and spikes. */
+function processLine(): Dataset {
+  const rnd = mulberry32(77123);
+  const rows: Row[] = [];
+  const machines = ['Reactor A', 'Reactor B', 'Reactor C', 'Compressor D'];
+  const start = Date.UTC(2026, 4, 1);
+  const step = 6 * 60 * 60 * 1000;
+
+  machines.forEach((machine, machineIndex) => {
+    for (let index = 0; index < 120; index++) {
+      const offset = machine === 'Reactor B' ? 6 : 0;
+      const drift = machine === 'Reactor C' ? 0.025 * index : 0;
+      const spike = machine === 'Reactor B' && (index === 30 || index === 60 || index === 90) ? 18 : 0;
+      const temperature = r2(180 + offset + drift + spike + between(rnd, -1.6, 1.6));
+      const pressure = r2(6.2 + (machine === 'Compressor D' ? 0.45 : 0) + between(rnd, -0.12, 0.12));
+      const flow = r2(120 + (machine === 'Compressor D' && index === 80 ? -28 : 0) + between(rnd, -6, 6));
+      const speed = Math.round(1450 + between(rnd, -25, 25));
+      const output = Math.max(
+        50,
+        r2(500 + 1.6 * (temperature - 180) + 22 * (pressure - 6.2) + 0.9 * (flow - 120) + between(rnd, -15, 15))
+      );
+      rows.push({
+        __id: rows.length,
+        Date: iso(new Date(start + machineIndex * 3600000 + index * step)),
+        Machine: machine,
+        Shift: index % 3 === 0 ? 'Day' : index % 3 === 1 ? 'Swing' : 'Night',
+        Grade: index % 5 === 0 ? 'B' : 'A',
+        'Temperature C': temperature,
+        'Pressure Bar': pressure,
+        'Flow Rate L/min': flow,
+        'Speed RPM': speed,
+        'Output kg/h': output,
+        'Viscosity cP': r2(320 - 0.7 * (temperature - 180) + between(rnd, -4, 4)),
+      });
+    }
+  });
+
+  const columns: Column[] = [
+    { name: 'Date', type: 'date' },
+    { name: 'Machine', type: 'string' },
+    { name: 'Shift', type: 'string' },
+    { name: 'Grade', type: 'string' },
+    { name: 'Temperature C', type: 'number' },
+    { name: 'Pressure Bar', type: 'number' },
+    { name: 'Flow Rate L/min', type: 'number' },
+    { name: 'Speed RPM', type: 'number' },
+    { name: 'Output kg/h', type: 'number' },
+    { name: 'Viscosity cP', type: 'number' },
+  ];
+  return { name: 'Process Line', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -569,6 +625,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'assay', name: 'Plate Assay Run', description: '384 wells, 8 compounds, dose–response and inhibition', build: assay },
   { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
   { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
+  { key: 'process', name: 'Process Line', description: '480 readings, 4 machines, temperature, pressure, flow, speed, output and viscosity', build: processLine },
   { key: 'reliability', name: 'Pump Fleet Reliability', description: '12 pumps, 120 failures, run-hour spells, censored tails and downtime', build: reliabilityFleet },
   { key: 'distribution', name: 'Distribution Network', description: '10 distribution centres and 108 stores with demand, delivery dates and geo coordinates', build: supplyNetwork },
 ];

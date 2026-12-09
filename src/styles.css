@@ -1964,3 +1964,46 @@ tr.priority-critical td { font-weight: 600; }
 .pattern-badge.pattern-insufficient { background: #f2f6f7; border-color: #e2e8ee; color: #7a858e; }
 .reliability-chart { margin: 2px 0 6px; }
 .reliability-chart svg { width: 100%; height: auto; }
+
+.process-engineering { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e6edf1; }
+.process-summary .stat-value { font-size: 10.5px; }
+.process-kind {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid #e2e8ee;
+  border-radius: 3px;
+  font-size: 8.5px;
+  background: #f7f9fa;
+  color: #5c6772;
+}
+.process-kind-temperature { background: #fdf1ee; border-color: #f0d2ca; color: #9b3d2f; }
+.process-kind-pressure { background: #eef4fb; border-color: #cddff2; color: #2f5fa8; }
+.process-kind-flow { background: #eaf6f4; border-color: #c4e3dd; color: #146b73; }
+.process-kind-speed { background: #fdf6e6; border-color: #efdfb9; color: #8a5a12; }
+.process-offset-track {
+  display: inline-block;
+  width: 56px;
+  height: 5px;
+  border-radius: 2px;
+  background: #eef2f5;
+  overflow: hidden;
+  vertical-align: middle;
+}
+.process-offset-fill { display: block; height: 100%; }
+.process-offset-fill.high { background: #c25a4a; }
+.process-offset-fill.low { background: #2f5fa8; }
+.process-condition-table td { vertical-align: top; white-space: nowrap; }
+.process-condition-table td span { display: block; font-variant-numeric: tabular-nums; }
+.process-condition-table td em { font-style: normal; font-size: 8.5px; color: #7a858e; }
+.process-condition-high { background: #fdf2ef; }
+.process-condition-low { background: #f0f5fc; }
+.process-recommendation {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font-size: 8.5px;
+}
+.process-recommendation-increase { background: #fdecea; border-color: #f3c8c1; color: #9b3d2f; }
+.process-recommendation-decrease { background: #eef4fb; border-color: #cddff2; color: #2f5fa8; }
+.process-recommendation-hold { background: #f2f6f7; border-color: #e2e8ee; color: #5c6772; }

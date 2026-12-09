@@ -59,4 +59,4 @@ Asteron ships a **Production Line** sample that turns the generic engines (aggre
 ## Limitations
 
 - Live plant connectors (MES, historians, OPC-UA) are not shipped; this is a local sample. Importing plant exports through CSV/JSON works today.
-- No batch genealogy or work-order scheduling. Predictive maintenance and reliability engineering are available in the Statistics panel; the bundled **Pump Fleet Reliability** sample covers time-to-failure and censored spells. Fitted failure models stay in Model development and the model registry, not in the reliability defaults.
+- No batch genealogy or work-order scheduling. Predictive maintenance, reliability engineering and process engineering are available in the Statistics panel, with the **Pump Fleet Reliability** and **Process Line** samples. Fitted failure models stay in Model development and the model registry, not in the reliability defaults.

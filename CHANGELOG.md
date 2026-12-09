@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.32.0] — 2026-12-08
+
+### Added
+
+- **Process engineering.** The Statistics panel adds a **Process engineering** workspace over the current scope. It profiles every numeric parameter (count, mean, SD, CV, p5–p95, drift over row order, lag-1 autocorrelation and robust outliers), compares one parameter across machines or shifts with standardised offsets and a one-way ANOVA, maps a machine-by-parameter operating-condition matrix with high/low offsets, finds robust deviations with per-group baselines, scans half-split stability shifts, and builds an observed operating window from the best-performing quarter with recommended directions, effect sizes and p10–p90 ranges. Column selectors cover grouping, parameter, response and maximise/minimise. `src/lib/process.ts`, `src/components/ProcessEngineering.tsx` and `test/process.test.ts` (10 tests) cover profiles, comparisons, conditions, deviations, shifts, optimisation and the fixture; `docs/process-engineering.md` maps all eleven capabilities, including the existing SPC and capability charts, and documents methods, limits and verification.
+- **Process Line sample.** 480 readings across four machines with temperature, pressure, flow, speed, output and viscosity, plus a hot machine, a pressure offset, a temperature drift and three spikes, so the process workspace opens on a complete example. `src/lib/data.ts`.
+
+### Fixed
+
+- **Duplicate React key in the sampling histogram.** Bins that formatted to the same label produced duplicate keys and repeated console warnings; the bin index now keeps each rect unique. `src/components/SamplingAnalysis.tsx`.
+
 ## [2.31.0] — 2026-12-08
 
 ### Added

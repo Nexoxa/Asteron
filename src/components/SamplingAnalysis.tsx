@@ -149,9 +149,9 @@ export default function SamplingAnalysis({ values, column }: Props) {
             height={plot.bottom - plot.pad}
             fill="rgba(43, 163, 174, 0.09)"
           />
-          {plot.bins.map((bin) => (
+          {plot.bins.map((bin, index) => (
             <rect
-              key={bin.label}
+              key={`${bin.label}-${index}`}
               x={plot.px(bin.lo) + 0.5}
               y={plot.py(bin.count)}
               width={Math.max(0.5, plot.px(bin.hi) - plot.px(bin.lo) - 1)}
