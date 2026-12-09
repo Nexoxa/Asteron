@@ -2024,5 +2024,10 @@ tr.priority-critical td { font-weight: 600; }
 .energy-status-over { background: #eaf6f4; border-color: #c4e3dd; color: #146b73; }
 .energy-scatter { margin: 2px 0 6px; }
 .energy-scatter svg { width: 100%; height: auto; }
+.well-spacing { margin: 6px 0 4px; }
+.well-spacing-chart { margin: 2px 0 6px; }
+.well-spacing-chart svg { width: 100%; height: auto; max-height: 300px; }
+.well-spacing-summary .stat-value { font-size: 10.5px; }
+.well-spacing-stacked-row td { background: #fdf3f1; }
 .energy-setup { margin: 2px 0 8px; font-size: 10px; color: #5c6772; }
 .energy-setup summary { cursor: pointer; color: #2ba3ae; }

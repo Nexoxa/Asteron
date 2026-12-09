@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.34.0] — 2026-12-09
+
+### Added
+
+- **3D well spacing.** The energy workspace adds a **Well spacing (3D)** section over the current scope. It keeps the latest wellhead per well, projects the selected facility, formation or all wells to local kilometres, and reports pairwise surface, vertical and straight-line 3D distances, nearest neighbours, convex-hull area, acres per well and stacked wells. A drag-rotatable 3D view draws the wellheads, total depth and nearest-neighbour links; the pair table lists true distances. `src/lib/wellSpacing.ts`, `src/components/WellSpacing.tsx` and `test/wellSpacing.test.ts` (8 tests) cover wellhead extraction, distance identities, stacked wells, nearest selection, hull area, single-well guards and the deterministic sample. `docs/industrial-visualization.md` maps issue #72's six capabilities to the chart, Process, Energy, Map, Spatial and Production Line workspaces and documents the spacing method, display exaggeration and limits.
+
 ## [2.33.1] — 2026-12-09
 
 ### Fixed

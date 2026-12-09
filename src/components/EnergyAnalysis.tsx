@@ -1,5 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from 'react';
 import type { Column, Row } from '../lib/types';
+import WellSpacing from './WellSpacing';
 import {
   drillingSummary,
   energySummary,
@@ -138,6 +139,8 @@ export default function EnergyAnalysis({ rows, columns }: Props) {
         {select('ROP', 'rop', numericNames)}
         {select('Drilling days', 'drillingDays', numericNames)}
         {select('Reservoir pressure', 'reservoirPressure', numericNames)}
+        {select('Latitude', 'latitude', numericNames)}
+        {select('Longitude', 'longitude', numericNames)}
       </div>
     </>
   );
@@ -167,9 +170,12 @@ export default function EnergyAnalysis({ rows, columns }: Props) {
       )}
 
       {!used.oil && !used.energy ? (
-        <div className="data-empty">
-          Choose an oil rate or energy column. The workspace needs one production or consumption measure to analyse.
-        </div>
+        <>
+          <div className="data-empty">
+            Choose an oil rate or energy column. The workspace needs one production or consumption measure to analyse.
+          </div>
+          <WellSpacing rows={rows} columns={used} />
+        </>
       ) : (
         <>
           <div className="stat-grid energy-summary">
@@ -380,6 +386,8 @@ export default function EnergyAnalysis({ rows, columns }: Props) {
               </div>
             </>
           )}
+
+          <WellSpacing rows={rows} columns={used} />
 
           <div className="fp-note">
             Decline is a log-linear least-squares fit of oil rate against month index over the first 75% of each well's
