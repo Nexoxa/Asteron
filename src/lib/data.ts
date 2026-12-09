@@ -616,6 +616,90 @@ function processLine(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* energy field                                                        */
+/* ------------------------------------------------------------------ */
+
+const ENERGY_BASINS = [
+  { basin: 'Permian', formation: 'Wolfcamp', lat: 31.85, lon: -102.4, tariff: 0.11 },
+  { basin: 'Williston', formation: 'Bakken', lat: 47.9, lon: -103.0, tariff: 0.09 },
+  { basin: 'Eagle Ford', formation: 'Eagle Ford', lat: 28.9, lon: -98.5, tariff: 0.1 },
+  { basin: 'Gulf Coast', formation: 'Frio', lat: 29.7, lon: -95.2, tariff: 0.13 },
+];
+
+/** Synthetic oil and gas field: 20 wells over 24 months with decline and energy use. */
+function energyField(): Dataset {
+  const rnd = mulberry32(24087);
+  const rows: Row[] = [];
+
+  ENERGY_BASINS.forEach((basin, basinIndex) => {
+    for (let index = 0; index < 5; index++) {
+      const ordinal = basinIndex * 5 + index;
+      const well = `${basin.basin} ${String(index + 1).padStart(2, '0')}`;
+      const facility = `${basin.basin} Hub`;
+      const q0 = between(rnd, 500, 1300);
+      const decline = between(rnd, 0.012, 0.032);
+      const gor = between(rnd, 800, 2400);
+      const depth = Math.round(between(rnd, 6000, 14000));
+      const rop = Math.round(between(rnd, 30, 90));
+      const drillingDays = Math.round((depth / rop / 24) * between(rnd, 1.1, 1.4));
+      const latitude = Math.round((basin.lat + between(rnd, -0.35, 0.35)) * 10000) / 10000;
+      const longitude = Math.round((basin.lon + between(rnd, -0.35, 0.35)) * 10000) / 10000;
+      const underperformer = ordinal === 3 || ordinal === 9 || ordinal === 15;
+      const outperformer = ordinal === 6;
+
+      for (let month = 0; month < 24; month++) {
+        let oil = q0 * Math.exp(-decline * month) * between(rnd, 0.95, 1.05);
+        if (month >= 18 && underperformer) oil *= 0.65;
+        if (month >= 18 && outperformer) oil *= 1.18;
+        const waterCut = clamp(0.12 + 0.018 * month + between(rnd, -0.02, 0.02), 0.05, 0.8);
+        const water = (oil * waterCut) / (1 - waterCut);
+        const gas = (oil * gor) / 1000 * between(rnd, 0.9, 1.1);
+        const energy = 2500 + oil * 32 + between(rnd, -300, 300) + (month >= 18 && underperformer ? 900 : 0);
+        rows.push({
+          __id: rows.length,
+          Well: well,
+          Facility: facility,
+          Basin: basin.basin,
+          Formation: basin.formation,
+          Date: month < 12 ? `2025-${String(month + 1).padStart(2, '0')}-01` : `2026-${String(month - 11).padStart(2, '0')}-01`,
+          'Oil BBL/d': r2(Math.max(10, oil)),
+          'Gas MCF/d': r2(Math.max(1, gas)),
+          'Water BBL/d': r2(Math.max(0, water)),
+          'Energy kWh': Math.round(Math.max(500, energy)),
+          'Tariff $/kWh': r2(basin.tariff + between(rnd, -0.01, 0.01)),
+          'Reservoir Pressure psi': Math.round(depth * 0.45 - month * 6 + between(rnd, -80, 80)),
+          'Depth ft': depth,
+          'ROP ft/hr': rop,
+          'Drilling Days': drillingDays,
+          Latitude: latitude,
+          Longitude: longitude,
+        });
+      }
+    }
+  });
+
+  const columns: Column[] = [
+    { name: 'Well', type: 'string' },
+    { name: 'Facility', type: 'string' },
+    { name: 'Basin', type: 'string' },
+    { name: 'Formation', type: 'string' },
+    { name: 'Date', type: 'date' },
+    { name: 'Oil BBL/d', type: 'number' },
+    { name: 'Gas MCF/d', type: 'number' },
+    { name: 'Water BBL/d', type: 'number' },
+    { name: 'Energy kWh', type: 'number' },
+    { name: 'Tariff $/kWh', type: 'number' },
+    { name: 'Reservoir Pressure psi', type: 'number' },
+    { name: 'Depth ft', type: 'number' },
+    { name: 'ROP ft/hr', type: 'number' },
+    { name: 'Drilling Days', type: 'number' },
+    { name: 'Latitude', type: 'number' },
+    { name: 'Longitude', type: 'number' },
+  ];
+  return { name: 'Energy Field', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -626,6 +710,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
   { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
   { key: 'process', name: 'Process Line', description: '480 readings, 4 machines, temperature, pressure, flow, speed, output and viscosity', build: processLine },
+  { key: 'energy', name: 'Energy Field', description: '20 wells over 24 months with oil, gas, water, decline, energy use and drilling', build: energyField },
   { key: 'reliability', name: 'Pump Fleet Reliability', description: '12 pumps, 120 failures, run-hour spells, censored tails and downtime', build: reliabilityFleet },
   { key: 'distribution', name: 'Distribution Network', description: '10 distribution centres and 108 stores with demand, delivery dates and geo coordinates', build: supplyNetwork },
 ];

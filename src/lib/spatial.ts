@@ -387,9 +387,12 @@ export function spatialSummary(points: SpatialPoint[]): SpatialSummary | null {
   const center = centroid(points);
   const bounds = spatialBounds(points);
   if (!center || !bounds) return null;
-  const nearest = nearestSummary(points);
-  const locations = new Set(points.map((point) => `${point.lat.toFixed(7)}|${point.lon.toFixed(7)}`));
-  const density = bounds.areaKm2 > 0 ? points.length / bounds.areaKm2 : null;
+  const uniquePoints = Array.from(
+    new Map(points.map((point) => [`${point.lat.toFixed(7)}|${point.lon.toFixed(7)}`, point])).values()
+  );
+  const nearest = nearestSummary(uniquePoints);
+  const locations = uniquePoints.length;
+  const density = bounds.areaKm2 > 0 ? uniquePoints.length / bounds.areaKm2 : null;
   const expectedNearestKm = density && density > 0 ? 0.5 / Math.sqrt(density) : null;
   const nearestNeighborIndex =
     nearest && expectedNearestKm && expectedNearestKm > 0 ? nearest.meanKm / expectedNearestKm : null;
@@ -403,8 +406,8 @@ export function spatialSummary(points: SpatialPoint[]): SpatialSummary | null {
           : 'random';
   return {
     n: points.length,
-    uniqueLocations: locations.size,
-    coincident: points.length - locations.size,
+    uniqueLocations: locations,
+    coincident: points.length - locations,
     centroid: center,
     bounds,
     densityPer1000Km2: density === null ? null : density * 1000,

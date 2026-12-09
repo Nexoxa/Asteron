@@ -311,7 +311,7 @@ export default function SpatialAnalysis({ rows, columns, mapLayers = [], onMark 
                 <div className="stat-cell"><span className="stat-label">Centroid</span><span className="stat-value" title={coordinateText(baseSummary.centroid)}>{coordinateText(baseSummary.centroid)}</span></div>
                 <div className="stat-cell"><span className="stat-label">Extent</span><span className="stat-value">{km(baseSummary.bounds.widthKm)} × {km(baseSummary.bounds.heightKm)}</span></div>
                 <div className="stat-cell"><span className="stat-label">Bounding area</span><span className="stat-value">{area(baseSummary.bounds.areaKm2)}</span></div>
-                <div className="stat-cell"><span className="stat-label">Density</span><span className="stat-value">{baseSummary.densityPer1000Km2 === null ? '—' : `${fmt(baseSummary.densityPer1000Km2, 1)} / 1,000 km²`}</span></div>
+                <div className="stat-cell"><span className="stat-label">Density</span><span className="stat-value">{baseSummary.densityPer1000Km2 === null ? '—' : `${fmt(baseSummary.densityPer1000Km2, 2)} / 1,000 km²`}</span></div>
                 <div className="stat-cell"><span className="stat-label">Mean nearest</span><span className="stat-value">{km(baseSummary.nearest?.meanKm)}</span></div>
                 <div className="stat-cell"><span className="stat-label">Nearest-neighbour index</span><span className="stat-value">{fmt(baseSummary.nearestNeighborIndex)}</span></div>
                 <div className="stat-cell"><span className="stat-label">Pattern</span><span className="stat-value">{PATTERNS[baseSummary.pattern]}</span></div>
@@ -323,7 +323,7 @@ export default function SpatialAnalysis({ rows, columns, mapLayers = [], onMark 
                       baseSummary.expectedNearestKm
                     )} expected for a random pattern (index ${fmt(baseSummary.nearestNeighborIndex)}).${
                       baseSummary.coincident > 0
-                        ? ` ${baseSummary.coincident.toLocaleString()} rows share a coordinate, so nearest distances can be zero.`
+                        ? ` ${baseSummary.coincident.toLocaleString()} rows share a coordinate and count once for nearest distances and density.`
                         : ''
                     }`}
               </div>

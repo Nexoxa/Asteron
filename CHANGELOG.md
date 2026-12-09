@@ -13,6 +13,18 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.33.0] — 2026-12-09
+
+### Added
+
+- **Energy analytics.** The Statistics panel adds an **Energy analytics** workspace over the current scope. It fits per-well exponential decline curves with R², latest-quarter gaps and status, next-12-month rates and cumulative oil; ranks underperforming wells by lost barrels per month with a stated check; summarises monthly energy, cost and kWh per barrel with facility shares and half-split consumption and intensity changes; reports drilling depth, rate of penetration, days, feet per day and days per 1,000 ft; and plots reservoir pressure against depth with formation summaries and gradients. Column selectors cover date, well, facility, formation, oil, gas, water, energy, tariff, depth, ROP, drilling days and reservoir pressure. `src/lib/energy.ts`, `src/components/EnergyAnalysis.tsx` and `test/energy.test.ts` (8 tests) cover column guessing, decline fits, well performance, opportunities, energy trends, drilling and reservoir summaries; `docs/energy-analytics.md` maps all ten capabilities, including time-series, sensor and spatial analysis, and documents methods, limits and verification.
+- **Energy Field sample.** 20 wells across four basins over 24 months, with oil, gas and water rates, energy use and tariff, reservoir pressure, depth, rate of penetration, drilling days and coordinates, plus three underperformers and one outperformer, so the workspace opens on a complete example. `src/lib/data.ts`.
+
+### Fixed
+
+- **Coincident spatial points.** Nearest-neighbour distance, expected distance and density now count each unique coordinate once while still reporting row and coincident counts. Repeated monthly well rows no longer produce a zero-distance pattern, and the summary states how duplicates are handled. `src/lib/spatial.ts`, `src/components/SpatialAnalysis.tsx` and `test/spatial.test.ts`.
+- **Energy workspace noise.** Datasets without oil, energy or well columns now show a compact empty state with a collapsed manual mapping section instead of thirteen visible selectors. `src/components/EnergyAnalysis.tsx`.
+
 ## [2.32.0] — 2026-12-08
 
 ### Added

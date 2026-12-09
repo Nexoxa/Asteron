@@ -107,6 +107,20 @@ describe('spatial summaries', () => {
     expect(summary.pattern).toBe('clustered');
   });
 
+  it('counts repeated coordinates once for nearest distances and density', () => {
+    const points: SpatialPoint[] = [];
+    for (let index = 0; index < 10; index++) {
+      points.push(point(index + 1, 0, 0));
+      points.push(point(index + 11, 0, 1));
+      points.push(point(index + 21, 1, 0));
+    }
+    const summary = spatialSummary(points)!;
+    expect(summary.n).toBe(30);
+    expect(summary.uniqueLocations).toBe(3);
+    expect(summary.coincident).toBe(27);
+    expect(summary.nearest!.meanKm).toBeGreaterThan(50);
+  });
+
   it('places nearest points in distance order and uses stable ids for ties', () => {
     const points = [point(1, 0, 0), point(2, 0, 0.01), point(3, 0, 1)];
     expect(nearestPoints(points, { lat: 0, lon: 0 }, 2).map((entry) => entry.id)).toEqual([1, 2]);
