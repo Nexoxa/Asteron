@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analysisFileName, analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv } from '../src/lib/reports';
-import { readUrlSource } from '../src/lib/refresh';
+import { createUrlSource, readUrlSource } from '../src/lib/refresh';
 import type { Column, Row } from '../src/lib/types';
 
 const columns: Column[] = [
@@ -51,7 +51,7 @@ describe('saved reports', () => {
 
   it('survives a document JSON round-trip with reports and URL sources', () => {
     const report = recordRun(createReport('Weekly', 'page-1', 500), { rows: 950, outcome: 'ok', at: 2_000 });
-    const source = { url: 'http://127.0.0.1:5280/orders.csv', intervalMinutes: 5, lastRefresh: 1_000 };
+    const source = { ...createUrlSource('http://127.0.0.1:5280/orders.csv', 1_000), intervalSeconds: 300 };
     const payload = JSON.parse(JSON.stringify({ app: 'asteron', version: 8, reports: [report], urlSource: source }));
     expect(readReports(payload.reports)).toEqual([report]);
     expect(readUrlSource(payload.urlSource)).toEqual(source);
@@ -77,11 +77,9 @@ describe('saved reports', () => {
       .toEqual([{ id: 'a', name: 'b', pageId: 'c', intervalMinutes: 1, lastRun: 1, runs: [] }]);
     expect(readUrlSource(null)).toBeNull();
     expect(readUrlSource({ url: '   ' })).toBeNull();
-    expect(readUrlSource({ url: 'https://api.example.com/x.csv' })).toEqual({
-      url: 'https://api.example.com/x.csv',
-      intervalMinutes: 0,
-      lastRefresh: 0,
-    });
+    expect(readUrlSource({ url: 'https://api.example.com/x.csv' })).toEqual(
+      createUrlSource('https://api.example.com/x.csv', 0),
+    );
   });
 
   it('describes the last run or the empty schedule', () => {

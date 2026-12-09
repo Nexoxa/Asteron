@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.35.0] — 2026-12-09
+
+### Added
+
+- **Live URL polling.** An HTTP CSV or JSON source can now poll at 5 s, 15 s, 30 s, 1 min, 5 min or 15 min. Replace mode refreshes the table; **Append rows** adds new events with optional key de-duplication and a 50,000-row newest-first buffer. The status bar shows a live, stale, error, paused or manual badge, the last update age and failure count, with pause/resume, **Refresh now**, a 15-second request timeout and exponential retry backoff capped at two minutes. Default filters widen to include new rows until the user changes a filter. `src/lib/refresh.ts`, `src/App.tsx` and `test/refresh.test.ts` (11 tests) cover migration from minute-based documents, due and pause rules, backoff, freshness states, append/dedupe/cap and new columns. `docs/real-time-ingestion.md` maps issue #73's six capabilities and documents the transport, buffer and filter semantics.
+
 ## [2.34.0] — 2026-12-09
 
 ### Added

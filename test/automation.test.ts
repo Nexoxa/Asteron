@@ -9,6 +9,7 @@ import {
   scheduleDue,
 } from '../src/lib/automation';
 import { parseCSV } from '../src/lib/csv';
+import { createUrlSource } from '../src/lib/refresh';
 import type { Dataset } from '../src/lib/types';
 
 const prepare = (): Dataset => ({
@@ -52,13 +53,14 @@ describe('analytical automation', () => {
 
   it('refreshes the URL source before re-preparing, and reports failures honestly', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('amount\n3\n', { status: 200 })));
-    const { dataset: next, schedule } = await runAnalysis(prepare(), { url: 'http://a/orders.csv', intervalMinutes: 0, lastRefresh: 0 });
+    const source = { ...createUrlSource('http://a/orders.csv', 0), lastRefresh: 0 };
+    const { dataset: next, schedule } = await runAnalysis(prepare(), source);
     expect(next.rows.map((row) => row['Amount ×2'])).toEqual([6]);
     expect(schedule.runs[0].rows).toBe(1);
 
     vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 503 })));
     await expect(
-      runAnalysis(prepare(), { url: 'http://a/orders.csv', intervalMinutes: 0, lastRefresh: 0 }),
+      runAnalysis(prepare(), source),
     ).rejects.toThrow('HTTP 503');
   });
 

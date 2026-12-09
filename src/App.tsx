@@ -48,7 +48,18 @@ import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
-import { applyPreparation, fetchSource, isDue, readUrlSource, refreshSummary, type UrlSource } from './lib/refresh';
+import {
+  appendDataset,
+  applyPreparation,
+  createUrlSource,
+  fetchSource,
+  isDue,
+  liveState,
+  readUrlSource,
+  refreshSummary,
+  type LiveMode,
+  type UrlSource,
+} from './lib/refresh';
 import { analysisFileName as savedAnalysisFileName, analysisLink, createReport, describeRun, dueReport, readReports, recordRun, reportCsv, type SavedReport } from './lib/reports';
 import { analysisSteps, createSchedule, describeSchedule, readSchedule, recordAnalysisRun, runAnalysis, scheduleDue, type AnalysisSchedule } from './lib/automation';
 
@@ -144,6 +155,8 @@ export default function App() {
   }, [dataset.name]);
 
   const [urlSource, setUrlSource] = useState<UrlSource | null>(null);
+  const refreshing = useRef(false);
+  const filtersEdited = useRef(false);
   const [reports, setReports] = useState<SavedReport[]>([]);
   const [schedule, setSchedule] = useState<AnalysisSchedule>(() => createSchedule());
   const [reportName, setReportName] = useState('Monthly sales');
@@ -153,6 +166,7 @@ export default function App() {
     setUrlSource(null);
     const next = analysisFor(ds);
     reset({ dataset: ds, pages: next, parameters: [], alerts: [] });
+    filtersEdited.current = false;
     setFilters(defaultFilters(ds));
     setActivePageId(next[0]?.id ?? '');
     setMarked(new Set());
@@ -182,6 +196,7 @@ export default function App() {
     // A right or full join introduces rows that are blank on the left, and every
     // join can add columns. Keeping the old value selections would silently hide
     // exactly those rows, so filters restart from the joined table's extents.
+    filtersEdited.current = false;
     setFilters(defaultFilters(joined));
     setMarked(new Set());
     setDrills({});
@@ -194,6 +209,7 @@ export default function App() {
     commit({ dataset: cleaned });
     // A cleaning step changes the value domains (trimmed labels, new types), so
     // stale value selections would hide rows that still exist.
+    filtersEdited.current = false;
     setFilters(defaultFilters(cleaned));
     setMarked(new Set());
     setDrills({});
@@ -204,6 +220,7 @@ export default function App() {
   const applyTransform = (transformed: Dataset) => {
     const steps = transformed.transforms?.length ?? 0;
     commit({ dataset: transformed });
+    filtersEdited.current = false;
     setFilters(defaultFilters(transformed));
     setMarked(new Set());
     setDrills({});
@@ -212,16 +229,57 @@ export default function App() {
   };
 
   const refreshNow = async () => {
-    if (!urlSource) return;
+    if (!urlSource || refreshing.current) return;
+    refreshing.current = true;
+    const source = urlSource;
     try {
-      const fresh = await fetchSource(urlSource);
+      const fresh = await fetchSource(source);
       const prepared = applyPreparation(fresh, doc.tables, dataset.cleansing, dataset.transforms);
-      commit({ dataset: prepared });
-      setUrlSource({ ...urlSource, lastRefresh: Date.now() });
-      const steps = (prepared.cleansing?.length ?? 0) + (prepared.transforms?.length ?? 0);
-      flash(`Refreshed · ${prepared.rows.length.toLocaleString()} rows · ${steps} preparation step${steps === 1 ? '' : 's'} re-applied`);
+      let next = prepared;
+      let added = prepared.rows.length;
+      let skipped = 0;
+      let droppedNow = 0;
+      if (source.mode === 'append') {
+        const merged = appendDataset(dataset, prepared, source.keyColumn, source.maxRows);
+        next = merged.dataset;
+        added = merged.added;
+        skipped = merged.skipped;
+        droppedNow = merged.dropped;
+      }
+      commit({ dataset: next });
+      if (!filtersEdited.current) setFilters(defaultFilters(next));
+      const now = Date.now();
+      setUrlSource((current) =>
+        current && current.url === source.url
+          ? {
+              ...current,
+              lastRefresh: now,
+              lastAttempt: now,
+              failures: 0,
+              dropped: (current.dropped ?? 0) + droppedNow,
+            }
+          : current,
+      );
+      if (source.mode === 'append') {
+        flash(
+          `Live update · +${added.toLocaleString()} row${added === 1 ? '' : 's'}${
+            skipped ? ` · ${skipped.toLocaleString()} duplicate${skipped === 1 ? '' : 's'} skipped` : ''
+          }${droppedNow ? ` · ${droppedNow.toLocaleString()} oldest dropped` : ''}`,
+        );
+      } else {
+        const steps = (prepared.cleansing?.length ?? 0) + (prepared.transforms?.length ?? 0);
+        flash(`Refreshed · ${prepared.rows.length.toLocaleString()} rows · ${steps} preparation step${steps === 1 ? '' : 's'} re-applied`);
+      }
     } catch (e: any) {
-      flash(`Refresh failed · ${e?.message ?? 'request failed'}`);
+      const now = Date.now();
+      setUrlSource((current) =>
+        current && current.url === source.url
+          ? { ...current, lastAttempt: now, failures: (current.failures ?? 0) + 1 }
+          : current,
+      );
+      flash(`Refresh failed · ${e?.message ?? 'request failed'} · retry backoff active`);
+    } finally {
+      refreshing.current = false;
     }
   };
 
@@ -315,10 +373,10 @@ export default function App() {
   }, [reports]);
 
   useEffect(() => {
-    if (!urlSource?.intervalMinutes) return;
+    if (!urlSource?.intervalSeconds || urlSource.paused) return;
     const timer = window.setInterval(() => {
       if (isDue(urlSource)) void latestRefresh.current();
-    }, 15_000);
+    }, 1_000);
     return () => window.clearInterval(timer);
   }, [urlSource]);
 
@@ -331,8 +389,14 @@ export default function App() {
     });
   };
 
-  const changeFilter = (col: string, f: FilterMap[string]) => setFilters((prev) => ({ ...prev, [col]: f }));
-  const resetFilters = () => setFilters(defaultFilters(dataset));
+  const changeFilter = (col: string, f: FilterMap[string]) => {
+    filtersEdited.current = true;
+    setFilters((prev) => ({ ...prev, [col]: f }));
+  };
+  const resetFilters = () => {
+    filtersEdited.current = false;
+    setFilters(defaultFilters(dataset));
+  };
 
   const patchPage = (id: string, patch: Partial<Page>, key?: string) =>
     commitPages((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)), key);
@@ -371,6 +435,7 @@ export default function App() {
   const applyBookmark = (bm: Bookmark) => {
     reset({ dataset, pages: bm.pages, parameters: bm.parameters ?? [] });
     setActivePageId(bm.pageId || bm.pages[0]?.id || '');
+    filtersEdited.current = true;
     setFilters(bm.filters);
     setMarked(new Set(bm.marked));
     setDrills({});
@@ -581,6 +646,7 @@ export default function App() {
     if (target.dataset !== dataset) {
       // Column sets and row populations can differ after undo/redo of a join or
       // a removed column, so filters restart from the restored table's extents.
+      filtersEdited.current = false;
       setFilters(defaultFilters(target.dataset));
       setMarked(new Set());
     }
@@ -701,6 +767,7 @@ export default function App() {
         tables: Array.isArray(data.tables) ? data.tables : [],
       });
       setActivePageId(openingPages[0]?.id ?? '');
+      filtersEdited.current = Boolean(data.filters);
       setFilters(data.filters ?? defaultFilters(data.dataset));
       const openingLayers = normalizeMapLayers(data.mapLayers ?? (data.mapLayer ? [data.mapLayer] : []));
       setMapLayers(openingLayers);
@@ -1418,17 +1485,54 @@ export default function App() {
       <div className="statusbar">
         {urlSource && (
           <span className="status-refresh">
-            <span>{refreshSummary(urlSource)}</span>
+            <span className={`live-badge live-${liveState(urlSource)}`} title={`Live source state: ${liveState(urlSource)}`}>
+              {liveState(urlSource)}
+            </span>
+            <span aria-live="polite">{refreshSummary(urlSource)}</span>
             <select
-              value={urlSource.intervalMinutes}
-              onChange={(e) => setUrlSource({ ...urlSource, intervalMinutes: Number(e.target.value) })}
-              aria-label="Refresh interval"
+              value={urlSource.intervalSeconds}
+              onChange={(e) => setUrlSource({ ...urlSource, intervalSeconds: Number(e.target.value) })}
+              aria-label="Live refresh interval"
             >
-              {[0, 1, 5, 15, 30].map((minutes) => (
-                <option key={minutes} value={minutes}>{minutes ? `every ${minutes} min` : 'manual only'}</option>
+              {[0, 5, 15, 30, 60, 300, 900].map((seconds) => (
+                <option key={seconds} value={seconds}>
+                  {seconds ? `every ${seconds < 60 ? `${seconds}s` : `${seconds / 60}m`}` : 'manual only'}
+                </option>
               ))}
             </select>
-            <button className="tbtn" onClick={refreshNow} title="Fetch the URL again and re-apply the preparation steps">Refresh now</button>
+            <select
+              value={urlSource.mode}
+              onChange={(e) => setUrlSource({ ...urlSource, mode: e.target.value as LiveMode })}
+              aria-label="Live mode"
+            >
+              <option value="replace">Replace rows</option>
+              <option value="append">Append rows</option>
+            </select>
+            {urlSource.mode === 'append' && (
+              <select
+                value={urlSource.keyColumn}
+                onChange={(e) => setUrlSource({ ...urlSource, keyColumn: e.target.value })}
+                aria-label="Live key column"
+                title="Skip incoming rows whose key already exists"
+              >
+                <option value="">No key</option>
+                {dataset.columns.map((column) => (
+                  <option key={column.name} value={column.name}>{column.name}</option>
+                ))}
+              </select>
+            )}
+            {urlSource.intervalSeconds > 0 && (
+              <button className="tbtn" onClick={() => setUrlSource({ ...urlSource, paused: !urlSource.paused })}>
+                {urlSource.paused ? 'Resume' : 'Pause'}
+              </button>
+            )}
+            <button
+              className="tbtn"
+              onClick={refreshNow}
+              title={`Fetch the URL again and re-apply preparation. Buffer ${urlSource.maxRows.toLocaleString()} rows · ${urlSource.dropped.toLocaleString()} dropped.`}
+            >
+              Refresh now
+            </button>
           </span>
         )}
         <span className="status-reports">
@@ -1511,7 +1615,7 @@ export default function App() {
             if (dialog.reference) addReferenceTable(ds);
             else loadDataset(ds);
             if (!dialog.reference && sourceUrl) {
-              setUrlSource({ url: sourceUrl, intervalMinutes: 0, lastRefresh: Date.now() });
+              setUrlSource(createUrlSource(sourceUrl));
             }
           }}
           onClose={() => setDialog(null)}
