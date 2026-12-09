@@ -80,6 +80,18 @@ describe('energy columns and decline fitting', () => {
     });
   });
 
+  it('does not read a tariff or cost column as the energy measure', () => {
+    const guessed = findEnergyColumns([
+      { name: 'Well Name', type: 'string' },
+      { name: 'Date', type: 'date' },
+      { name: 'Oil Rate BBL/d', type: 'number' },
+      { name: 'Electricity kWh', type: 'number' },
+      { name: 'Cost per kWh', type: 'number' },
+    ]);
+    expect(guessed.energy).toBe('Electricity kWh');
+    expect(guessed.tariff).toBe('Cost per kWh');
+  });
+
   it('fits a clean exponential decline and recovers the rate', () => {
     const fit = declineFit(Array.from({ length: 24 }, (_, index) => ({
       index,

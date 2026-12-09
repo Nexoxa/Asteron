@@ -30,9 +30,9 @@ export type EnergyColumns = {
 
 const norm = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-function bestColumn(columns: Column[], patterns: RegExp[], type?: Column['type']): string {
+function bestColumn(columns: Column[], patterns: RegExp[], type?: Column['type'], exclude?: RegExp): string {
   const ranked = columns
-    .filter((column) => !type || column.type === type)
+    .filter((column) => (!type || column.type === type) && (!exclude || !exclude.test(norm(column.name))))
     .map((column) => ({ name: column.name, rank: patterns.findIndex((pattern) => pattern.test(norm(column.name))) }))
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.name.length - b.name.length || a.name.localeCompare(b.name));
@@ -49,7 +49,7 @@ export function findEnergyColumns(columns: Column[]): EnergyColumns {
     oil: bestColumn(columns, [/^(oil|oilbbl|oilrate|oilbopd|bopd|oilbblperday)$/, /oil.*(bbl|rate|bopd)/], 'number'),
     gas: bestColumn(columns, [/^(gas|gasmcf|gasrate|gasmcfperday|mcfd)$/, /gas.*(mcf|rate)/], 'number'),
     water: bestColumn(columns, [/^(water|waterbbl|waterrate|waterbwpd|bwpd)$/, /water.*(bbl|rate)/], 'number'),
-    energy: bestColumn(columns, [/^(energy|energykwh|kwh|power|consumption|electricity)$/, /(energy|kwh|electric|power)/], 'number'),
+    energy: bestColumn(columns, [/^(energy|energykwh|kwh|power|consumption|electricity)$/, /(energy|kwh|electric|power)/], 'number', /(tariff|cost|price)/),
     tariff: bestColumn(columns, [/^(tariff|price|tariffperkwh|costperkwh|rateperkwh)$/, /(tariff|costperkwh|priceperkwh)/], 'number'),
     depth: bestColumn(columns, [/^(depth|depthft|totaldepth|tvd|measureddepth)$/, /depth/], 'number'),
     rop: bestColumn(columns, [/^(rop|ropfthr|penetrationrate|drillingrate)$/, /(rop|penetrationrate|drillingrate)/], 'number'),

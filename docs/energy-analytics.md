@@ -25,9 +25,11 @@ accounting or vendor API is called, and no row is sent anywhere.
 Column names are guessed from common names: `Well`, `Well Name`, `Oil BBL/d`,
 `Oil Rate`, `Gas MCF/d`, `Water BBL/d`, `Energy kWh`, `Tariff $/kWh`,
 `Reservoir Pressure psi`, `Depth ft`, `ROP ft/hr`, `Drilling Days`, `Latitude`
-and `Longitude`. Every selector can be changed. Dataset without oil, energy or
-well columns shows a compact empty state with a collapsed **Map columns
-manually** section, so unrelated tables are not filled with energy controls.
+and `Longitude`. Columns named with cost, price or tariff are not used as the
+consumption measure; the tariff selector still finds them. Every selector can
+be changed. A dataset without oil, energy or well columns shows a compact empty
+state with a collapsed **Map columns manually** section, so unrelated tables
+are not filled with energy controls.
 
 ## Capability map
 
@@ -133,12 +135,12 @@ manually** section, so unrelated tables are not filled with energy controls.
 12. Tab through the selects; confirm each has a visible focus ring and a
     screen-reader label.
 
-Automated coverage is in `test/energy.test.ts` (8 tests): column guessing,
-log-linear decline and R², per-well water cut and intensity, underperformer
-detection and lost barrels, forecast identity, energy trend and facility
-shares, half-split change, drilling fallback and reservoir gradients, plus the
-deterministic 20-well fixture. `test/spatial.test.ts` covers coincident
-coordinates.
+Automated coverage is in `test/energy.test.ts` (9 tests): column guessing and
+tariff exclusion, log-linear decline and R², per-well water cut and intensity,
+underperformer detection and lost barrels, forecast identity, energy trend and
+facility shares, half-split change, drilling fallback and reservoir gradients,
+plus the deterministic 20-well fixture. `test/spatial.test.ts` covers
+coincident coordinates.
 
 ## Offline and privacy
 

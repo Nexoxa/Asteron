@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.33.1] — 2026-12-09
+
+### Fixed
+
+- **Energy guess on imported field data.** A column named `Cost per kWh` could be chosen as the consumption measure because its name contains `kWh`, which produced tiny energy totals and a near-zero intensity. Tariff, cost and price columns are now excluded from the energy guess; the tariff selector still finds them. `src/lib/energy.ts`, `test/energy.test.ts` (9 tests).
+
 ## [2.33.0] — 2026-12-09
 
 ### Added
