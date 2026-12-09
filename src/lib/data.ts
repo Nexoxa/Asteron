@@ -494,6 +494,72 @@ function supplyNetwork(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* pump fleet reliability                                             */
+/* ------------------------------------------------------------------ */
+
+const RELIABILITY_UNITS = [
+  { unit: 'Pump P-101', downtime: 90, criticality: 'High' },
+  { unit: 'Pump P-102', downtime: 55, criticality: 'Medium' },
+  { unit: 'Pump P-103', downtime: 30, criticality: 'Low' },
+  { unit: 'Pump P-104', downtime: 120, criticality: 'High' },
+  { unit: 'Pump P-105', downtime: 70, criticality: 'Medium' },
+  { unit: 'Pump P-106', downtime: 25, criticality: 'Low' },
+  { unit: 'Pump P-107', downtime: 100, criticality: 'High' },
+  { unit: 'Pump P-108', downtime: 60, criticality: 'Medium' },
+  { unit: 'Pump P-109', downtime: 35, criticality: 'Low' },
+  { unit: 'Pump P-110', downtime: 110, criticality: 'High' },
+  { unit: 'Pump P-111', downtime: 65, criticality: 'Medium' },
+  { unit: 'Pump P-112', downtime: 20, criticality: 'Low' },
+];
+
+/** Synthetic pump fleet: ten failure spells per unit plus one right-censored tail. */
+function reliabilityFleet(): Dataset {
+  const rnd = mulberry32(91827);
+  const rows: Row[] = [];
+  const day = 86_400_000;
+  const SHAPE = 1.8;
+  const SCALE = 900;
+
+  RELIABILITY_UNITS.forEach((spec, index) => {
+    let clock = Date.UTC(2025, 0, 6 + index * 3);
+    for (let event = 0; event < 10; event++) {
+      const spell = Math.max(4, Math.round(SCALE * Math.pow(-Math.log(1 - Math.max(1e-6, rnd())), 1 / SHAPE)));
+      clock += Math.max(1, Math.round(spell / 16)) * day;
+      rows.push({
+        __id: rows.length,
+        Unit: spec.unit,
+        Date: iso(new Date(clock)),
+        Failure: 1,
+        'Run Hours': spell,
+        'Downtime Min': Math.round(spec.downtime * between(rnd, 0.6, 1.7)),
+        Criticality: spec.criticality,
+      });
+    }
+    const tail = Math.max(8, Math.round(between(rnd, 120, 700)));
+    clock += Math.max(1, Math.round(tail / 16)) * day;
+    rows.push({
+      __id: rows.length,
+      Unit: spec.unit,
+      Date: iso(new Date(clock)),
+      Failure: 0,
+      'Run Hours': tail,
+      'Downtime Min': '',
+      Criticality: spec.criticality,
+    });
+  });
+
+  const columns: Column[] = [
+    { name: 'Unit', type: 'string' },
+    { name: 'Date', type: 'date' },
+    { name: 'Failure', type: 'number' },
+    { name: 'Run Hours', type: 'number' },
+    { name: 'Downtime Min', type: 'number' },
+    { name: 'Criticality', type: 'string' },
+  ];
+  return { name: 'Pump Fleet Reliability', columns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -503,6 +569,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'assay', name: 'Plate Assay Run', description: '384 wells, 8 compounds, dose–response and inhibition', build: assay },
   { key: 'marketing', name: 'Brand Share Tracker', description: '720 store/brand promotions with market growth and share change', build: marketing },
   { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
+  { key: 'reliability', name: 'Pump Fleet Reliability', description: '12 pumps, 120 failures, run-hour spells, censored tails and downtime', build: reliabilityFleet },
   { key: 'distribution', name: 'Distribution Network', description: '10 distribution centres and 108 stores with demand, delivery dates and geo coordinates', build: supplyNetwork },
 ];
 

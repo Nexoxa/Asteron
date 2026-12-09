@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.31.0] — 2026-12-08
+
+### Added
+
+- **Reliability engineering.** The Statistics panel adds a **Reliability engineering** workspace over the current scope. It builds time-to-failure spells from a recorded duration column or from intervals between dated failures with a right-censored tail, then reports a maximum-likelihood Weibull fit (shape, scale, profile-likelihood 95% interval, mean/median/B10 life), an exponential fit compared by AIC, a Weibull probability plot with median ranks, Kaplan–Meier survival steps with Greenwood intervals and median survival, failure rates and MTBF per equipment, fleet reliability and expected failures at a chosen horizon, failure-pattern classification (wear-out, infant mortality, random, mixed) and a transparent risk-based maintenance ranking with bands and actions. Column selectors cover equipment, date, failure flag, time to failure, downtime/consequence and criticality. `src/lib/reliability.ts`, `src/components/ReliabilityAnalysis.tsx` and `test/reliability.test.ts` (17 tests) cover column guessing, spell building, censored fits, lifetime identities, patterns, survival, rates, prediction and risk; `docs/reliability-engineering.md` documents inputs, methods, limits and verification.
+- **Pump Fleet Reliability sample.** Twelve pumps with 120 failure spells and 12 right-censored tails, run hours, downtime and criticality, so the reliability workspace opens on a complete time-to-failure example. `src/lib/data.ts`.
+
 ## [2.30.0] — 2026-12-08
 
 ### Added
