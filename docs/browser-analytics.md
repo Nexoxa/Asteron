@@ -41,6 +41,8 @@ keyboard events (`webContents.sendInputEvent`) and checks, in order:
 6. `Ctrl+K` opens Find with an input focused; `Escape` closes it.
 7. Native **File → Save Analysis** writes the document with the filter, and
    **File → Open Analysis** restores its pages, filter and components.
+8. Real mouse clicks start the guided tour, move it to page 2 with **Next** and
+   close it with **Exit**.
 
 The run prints one `PASS` or `FAIL` line per step and exits non-zero on a
 failure. `ASTERON_PARITY_OPEN` and `ASTERON_PARITY_SAVE` override the fixture and

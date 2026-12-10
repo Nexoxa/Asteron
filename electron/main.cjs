@@ -464,6 +464,26 @@ async function runParityTest(win) {
       JSON.stringify(reopened)
     );
 
+    await clickAt(`[...document.querySelectorAll('.find-btn')].find((button) => button.textContent.includes('Guide'))`);
+    const guideStart = await js(`({
+      open: !!document.querySelector('.guide-bar'),
+      progress: document.querySelector('.guide-progress')?.textContent.trim() ?? '',
+      focused: document.activeElement?.classList.contains('guide-bar') ?? false
+    })`);
+    check('mouse click on Guide starts the guided tour', guideStart.open && guideStart.progress === 'Step 1 of 2' && guideStart.focused, JSON.stringify(guideStart));
+
+    await clickAt(`[...document.querySelectorAll('.guide-bar .tbtn')].find((button) => button.textContent.trim() === 'Next')`);
+    const guideNext = await js(`({
+      progress: document.querySelector('.guide-progress')?.textContent.trim() ?? '',
+      page: document.querySelector('.tab.active')?.textContent.trim() ?? '',
+      finish: [...document.querySelectorAll('.guide-bar .tbtn')].some((button) => button.textContent.trim() === 'Finish')
+    })`);
+    check('mouse click on Next moves the guide to the second page', guideNext.progress === 'Step 2 of 2' && guideNext.page.startsWith('Detail') && guideNext.finish, JSON.stringify(guideNext));
+
+    await clickAt(`document.querySelector('.guide-bar .icon-btn[aria-label="Exit guide"]')`);
+    const guideClosed = await js(`!document.querySelector('.guide-bar')`);
+    check('mouse click on Exit closes the guided tour', guideClosed, `closed: ${guideClosed}`);
+
     const passed = results.filter((result) => result.ok).length;
     const ok = passed === results.length;
     console.log(
