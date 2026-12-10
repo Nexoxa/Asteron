@@ -4,6 +4,7 @@ import { parseDrillPath } from '../lib/drill';
 import { JOIN_LABELS, joinDatasets, type JoinType } from '../lib/join';
 import { VIZ_CATALOG } from '../charts/registry';
 import { SAMPLES, buildDataset } from '../lib/data';
+import { INDUSTRY_SOLUTIONS, solutionNeedsFile } from '../lib/industrySolutions';
 import { parseCSV, parseJSONRecords } from '../lib/csv';
 
 /* ------------------------------------------------------------------ */
@@ -11,11 +12,12 @@ import { parseCSV, parseJSONRecords } from '../lib/csv';
 /* ------------------------------------------------------------------ */
 
 export function DataSourceDialog({ onLoad, onClose }: { onLoad: (ds: Dataset, sourceUrl?: string) => void; onClose: () => void }) {
-  const [tab, setTab] = useState<'sample' | 'file' | 'paste' | 'url'>('sample');
+  const [tab, setTab] = useState<'sample' | 'industry' | 'file' | 'paste' | 'url'>('sample');
   const [paste, setPaste] = useState('');
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const loadText = (text: string, name: string, sourceUrl?: string) => {
     try {
@@ -57,9 +59,9 @@ export function DataSourceDialog({ onLoad, onClose }: { onLoad: (ds: Dataset, so
           <button className="icon-btn" onClick={onClose}>✕</button>
         </div>
         <div className="dialog-tabs">
-          {(['sample', 'file', 'paste', 'url'] as const).map((t) => (
-            <button key={t} className={`dtab ${tab === t ? 'active' : ''}`} onClick={() => { setTab(t); setError(''); }}>
-              {t === 'sample' ? 'Sample analyses' : t === 'file' ? 'CSV / JSON file' : t === 'paste' ? 'Paste data' : 'Endpoint URL'}
+          {(['sample', 'industry', 'file', 'paste', 'url'] as const).map((t) => (
+            <button key={t} className={`dtab ${tab === t ? 'active' : ''}`} onClick={() => { setTab(t); setError(''); setNotice(''); }}>
+              {t === 'sample' ? 'Sample analyses' : t === 'industry' ? 'Industry solutions' : t === 'file' ? 'CSV / JSON file' : t === 'paste' ? 'Paste data' : 'Endpoint URL'}
             </button>
           ))}
         </div>
@@ -76,8 +78,46 @@ export function DataSourceDialog({ onLoad, onClose }: { onLoad: (ds: Dataset, so
             </div>
           )}
 
+          {tab === 'industry' && (
+            <>
+              <p className="mutedsmall">
+                Start from a synthetic sample, or load a de-identified local file. No industry model, credential or
+                customer data is bundled.
+              </p>
+              <div className="sample-grid">
+                {INDUSTRY_SOLUTIONS.map((solution) => {
+                  const sampleName = solution.sample ? SAMPLES.find((sample) => sample.key === solution.sample)?.name : null;
+                  return (
+                    <button
+                      key={solution.id}
+                      className="sample-card solution-card"
+                      onClick={() => {
+                        if (solution.sample) {
+                          onLoad(buildDataset(solution.sample));
+                          return;
+                        }
+                        setNotice(solution.prerequisite ?? '');
+                        setTab('file');
+                        setError('');
+                      }}
+                    >
+                      <span className="solution-industry">{solution.industry}</span>
+                      <span className="sample-name">{solution.title}</span>
+                      <span className="sample-desc">{solution.description}</span>
+                      <span className="solution-focus">{solution.focus.join(' · ')}</span>
+                      <span className="sample-open">
+                        {solutionNeedsFile(solution) ? 'Choose a local file →' : `Open ${sampleName} →`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
           {tab === 'file' && (
             <div className="drop">
+              {notice && <div className="dialog-note">{notice}</div>}
               <p>Choose a <strong>.csv</strong>, <strong>.tsv</strong> or <strong>.json</strong> file. The first row is used as column headers; types are inferred.</p>
               <input
                 type="file"

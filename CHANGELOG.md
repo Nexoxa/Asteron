@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.37.0] — 2026-12-10
+
+### Added
+
+- **Industry solutions catalog.** **Data source → Industry solutions** lists all 13 backlog industries in order. Twelve entries open a bundled synthetic sample and name the measures and workspace to use; healthcare opens the local file tab with a de-identified-data prerequisite because no patient data is bundled. No proprietary schema or industry model is claimed. `src/lib/industrySolutions.ts`, `src/components/Dialogs.tsx` and `test/industrySolutions.test.ts` (5 tests) cover the catalog, sample builds and the healthcare boundary. ADR 0010 records the decision; `docs/industry-solutions.md` maps each industry and its limits.
+
 ## [2.36.0] — 2026-12-09
 
 ### Added
