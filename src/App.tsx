@@ -46,6 +46,7 @@ import MapLayersDialog from './components/MapLayersDialog';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
+import PageTemplatesDialog from './components/PageTemplatesDialog';
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import {
@@ -72,6 +73,7 @@ type DialogState =
   | { kind: 'viz'; viz?: VizSpec }
   | { kind: 'calc' }
   | { kind: 'component'; component?: PageComponent }
+  | { kind: 'templates' }
   | { kind: 'mapLayers' }
   | { kind: 'clean' }
   | { kind: 'transform' }
@@ -405,6 +407,14 @@ export default function App() {
     const p: Page = { id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, title: `Page ${pages.length + 1}`, text: '', vizzes: [] };
     commitPages((prev) => [...prev, p]);
     setActivePageId(p.id);
+  };
+
+  const applyTemplatePage = (page: Page, skipped: number) => {
+    const next = normalizePageComponents(page);
+    commitPages((prev) => [...prev, next]);
+    setActivePageId(next.id);
+    setDialog(null);
+    flash(`Template “${next.title}” added as a page${skipped ? ` · ${skipped} visual${skipped === 1 ? '' : 's'} skipped` : ''}.`);
   };
 
   const closePage = (id: string) => {
@@ -983,7 +993,8 @@ export default function App() {
       { label: 'Add visualization…', detail: 'Insert a chart into the active page', run: () => setDialog({ kind: 'viz' }) },
       { label: 'Add calculated column…', detail: 'Create a formula-backed column', run: () => setDialog({ kind: 'calc' }) },
       { label: 'Add page', detail: 'Create a new analysis page', run: addPage },
-    { label: 'Add dashboard component…', detail: 'Image, hyperlink or action button', run: () => setDialog({ kind: 'component' }) },
+          { label: 'Add dashboard component…', detail: 'Image, hyperlink or action button', run: () => setDialog({ kind: 'component' }) },
+      { label: 'Page templates…', detail: 'Save or reuse a page layout', run: () => setDialog({ kind: 'templates' }) },
       { label: 'Open data source…', detail: 'CSV, JSON, paste or endpoint', run: () => setDialog({ kind: 'data' }) },
       { label: 'Join tables…', detail: 'Combine the data with a reference table on a key', run: () => setDialog({ kind: 'join' }) },
       { label: 'Clean data…', detail: 'Duplicates, missing values, text, types and outliers', run: () => setDialog({ kind: 'clean' }) },
@@ -1047,6 +1058,7 @@ export default function App() {
           items: [
             { label: 'Add visualization…', action: () => setDialog({ kind: 'viz' }) },
             { label: 'Add dashboard component…', action: () => setDialog({ kind: 'component' }), hint: 'Image · link · button' },
+            { label: 'Page templates…', action: () => setDialog({ kind: 'templates' }), hint: 'Reuse a saved page' },
             { label: 'Add page', action: addPage },
           ],
         }]
@@ -1076,6 +1088,7 @@ export default function App() {
         <button className="tbtn" onClick={() => setDialog({ kind: 'data' })} title="Open CSV, JSON or endpoint data" disabled={!editing}>▤ Data source</button>
         <button className="tbtn primary" onClick={() => setDialog({ kind: 'viz' })} title="Insert a new visualization" disabled={!editing}>＋ Add visualization</button>
         <button className="tbtn" onClick={() => setDialog({ kind: 'component' })} title="Add an image, hyperlink or action button to this page" disabled={!editing}>▣ Component</button>
+        <button className="tbtn" onClick={() => setDialog({ kind: 'templates' })} title="Save or reuse a page layout" disabled={!editing}>▥ Templates</button>
         <button className="tbtn icon-tbtn" onClick={undoDoc} disabled={!canUndo} title="Undo (Ctrl+Z)">↶</button>
         <button className="tbtn icon-tbtn" onClick={redoDoc} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)">↷</button>
         <button className="tbtn" onClick={exportCSV} title="Download the filtered rows as CSV">⇩ Export CSV</button>
@@ -1642,6 +1655,14 @@ export default function App() {
           pages={pages}
           initial={dialog.component}
           onSave={saveComponent}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'templates' && (
+        <PageTemplatesDialog
+          page={activePage}
+          columns={dataset.columns}
+          onApply={applyTemplatePage}
           onClose={() => setDialog(null)}
         />
       )}

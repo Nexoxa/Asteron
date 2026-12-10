@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.38.0] — 2026-12-10
+
+### Added
+
+- **Local page template library.** **Templates** in the toolbar and **Insert → Page templates…** save a page's text, visualization specs and dashboard components under a name, then apply it as a new page on the current table. Templates store definitions only (no rows, filters, URLs or credentials), keep up to 30 entries in the browser, show missing columns before apply and skip visuals that cannot render. `src/lib/pageTemplates.ts`, `src/components/PageTemplatesDialog.tsx` and `test/pageTemplates.test.ts` (6 tests) cover validation, storage, column fit, new ids and component copy. ADR 0011 and `docs/reusable-content.md` map every reuse capability from issue #121, including the integration-backed Mods and central-library boundaries.
+
 ## [2.37.0] — 2026-12-10
 
 ### Added
