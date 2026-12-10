@@ -2044,5 +2044,14 @@ tr.priority-critical td { font-weight: 600; }
 .well-spacing-chart svg { width: 100%; height: auto; max-height: 300px; }
 .well-spacing-summary .stat-value { font-size: 10.5px; }
 .well-spacing-stacked-row td { background: #fdf3f1; }
+.well-path { margin: 10px 0 4px; padding-top: 10px; border-top: 1px solid #e6edf1; }
+.well-path-summary .stat-value { font-size: 10.5px; }
+.well-path-pair-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.well-path-chart { margin: 4px 0 6px; }
+.well-path-chart svg { width: 100%; height: auto; max-height: 240px; display: block; }
+.well-path-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 6px; font-size: 9px; color: #5c6772; }
+.well-path-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.well-path-swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.well-path-table { overflow-x: auto; }
 .energy-setup { margin: 2px 0 8px; font-size: 10px; color: #5c6772; }
 .energy-setup summary { cursor: pointer; color: #2ba3ae; }

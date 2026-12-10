@@ -700,6 +700,54 @@ function energyField(): Dataset {
 }
 
 /* ------------------------------------------------------------------ */
+/* directional survey pad                                              */
+/* ------------------------------------------------------------------ */
+
+/** Synthetic directional survey: four wells, 14 stations, a 600 ft closest pair. */
+function wellSurveyPad(): Dataset {
+  const surveyColumns: Column[] = [
+    { name: 'Well', type: 'string' },
+    { name: 'Facility', type: 'string' },
+    { name: 'Formation', type: 'string' },
+    { name: 'MD ft', type: 'number' },
+    { name: 'Inclination deg', type: 'number' },
+    { name: 'Azimuth deg', type: 'number' },
+    { name: 'TVD ft', type: 'number' },
+    { name: 'Northing ft', type: 'number' },
+    { name: 'Easting ft', type: 'number' },
+  ];
+  const stations: [string, string, number, number, number, number, number, number][] = [
+    ['Vertical A', 'Pad A', 0, 0, 0, 0, 0, 0],
+    ['Vertical A', 'Pad A', 3000, 0, 0, 3000, 0, 0],
+    ['Vertical A', 'Pad A', 6000, 0, 0, 6000, 0, 0],
+    ['Vertical B', 'Pad A', 0, 0, 0, 0, 1000, 0],
+    ['Vertical B', 'Pad A', 3000, 0, 0, 3000, 1000, 0],
+    ['Vertical B', 'Pad A', 6000, 0, 0, 6000, 1000, 0],
+    ['Horizontal C', 'Pad B', 0, 0, 0, 0, 2000, 0],
+    ['Horizontal C', 'Pad B', 1500, 60, 0, 1400, 2300, 0],
+    ['Horizontal C', 'Pad B', 3000, 90, 0, 2500, 3800, 0],
+    ['Horizontal C', 'Pad B', 6000, 90, 0, 2600, 6800, 0],
+    ['Horizontal D', 'Pad B', 0, 0, 0, 0, 2000, 600],
+    ['Horizontal D', 'Pad B', 1500, 60, 0, 1400, 2300, 600],
+    ['Horizontal D', 'Pad B', 3000, 90, 0, 2500, 3800, 600],
+    ['Horizontal D', 'Pad B', 6000, 90, 0, 2600, 6800, 600],
+  ];
+  const rows: Row[] = stations.map(([well, facility, md, inclination, azimuth, tvd, northing, easting], index) => ({
+    __id: index,
+    Well: well,
+    Facility: facility,
+    Formation: 'Wolfcamp',
+    'MD ft': md,
+    'Inclination deg': inclination,
+    'Azimuth deg': azimuth,
+    'TVD ft': tvd,
+    'Northing ft': northing,
+    'Easting ft': easting,
+  }));
+  return { name: 'Well Survey Pad', columns: surveyColumns, rows };
+}
+
+/* ------------------------------------------------------------------ */
 /* samples + analysis definitions                                      */
 /* ------------------------------------------------------------------ */
 
@@ -711,6 +759,7 @@ export const SAMPLES: { key: string; name: string; description: string; build: (
   { key: 'production', name: 'Production Line', description: '1,200 work orders, 6 machines, 3 shifts, yield, defects, downtime and OEE', build: production },
   { key: 'process', name: 'Process Line', description: '480 readings, 4 machines, temperature, pressure, flow, speed, output and viscosity', build: processLine },
   { key: 'energy', name: 'Energy Field', description: '20 wells over 24 months with oil, gas, water, decline, energy use and drilling', build: energyField },
+  { key: 'survey', name: 'Well Survey Pad', description: '4 directional wells, 14 survey stations, TVD and plan coordinates, 600 ft closest separation', build: wellSurveyPad },
   { key: 'reliability', name: 'Pump Fleet Reliability', description: '12 pumps, 120 failures, run-hour spells, censored tails and downtime', build: reliabilityFleet },
   { key: 'distribution', name: 'Distribution Network', description: '10 distribution centres and 108 stores with demand, delivery dates and geo coordinates', build: supplyNetwork },
 ];

@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.36.0] — 2026-12-09
+
+### Added
+
+- **Directional survey well path separation.** The Statistics panel detects survey tables (`Well`, `MD`, and either `TVD`/`Northing`/`Easting` or inclination/azimuth), groups stations by well and reports the shortest 3D distance between station-to-station segments. Supplied positions are used directly; otherwise TVD and plan coordinates are integrated with the minimum-curvature method. The section adds a plan view, closest-approach MD/TVD, 1,000 ft and 500 ft pair counts and a closest-pair table. The new **Well Survey Pad** sample has 4 wells, 14 stations and a 600 ft closest pair. `src/lib/wellPath.ts`, `src/components/WellPathSeparation.tsx` and `test/wellPath.test.ts` (10 tests) cover geometry, minimum curvature, supplied positions, thresholds and the sample. `docs/well-path-separation.md` documents inputs and limits.
+- **Real-time visualization.** `docs/real-time-visualization.md` maps issue #74's charts, streaming line, KPI, trend, time-based monitoring and dashboards to the existing visuals, which now refresh from the live table. It records the reconnect, backpressure and stale-data behaviour verified for issue #73.
+
 ## [2.35.0] — 2026-12-09
 
 ### Added

@@ -45,6 +45,7 @@ import MaintenanceAnalysis from './MaintenanceAnalysis';
 import ReliabilityAnalysis from './ReliabilityAnalysis';
 import ProcessEngineering from './ProcessEngineering';
 import EnergyAnalysis from './EnergyAnalysis';
+import WellPathSeparation from './WellPathSeparation';
 
 type Props = {
   rows: Row[];
@@ -421,6 +422,8 @@ export default function StatisticsPanel({ rows, columns, marked, mapLayers, onMa
 
             <EnergyAnalysis rows={scopedRows} columns={columns} />
 
+            <WellPathSeparation rows={scopedRows} columns={columns} />
+
             <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />
 
             <div className="stat-heading">Correlation{matrixColumns.length > 1 ? ` · ${matrixColumns.length} numeric columns` : ''}
@@ -492,6 +495,7 @@ export default function StatisticsPanel({ rows, columns, marked, mapLayers, onMa
         {!numeric.length && <ReliabilityAnalysis rows={scopedRows} columns={columns} />}
         {!numeric.length && <ProcessEngineering rows={scopedRows} columns={columns} />}
         {!numeric.length && <EnergyAnalysis rows={scopedRows} columns={columns} />}
+        {!numeric.length && <WellPathSeparation rows={scopedRows} columns={columns} />}
         {!numeric.length && <SpatialAnalysis rows={scopedRows} columns={columns} mapLayers={mapLayers} onMark={onMark} />}
         <HypothesisTests rows={scopedRows} columns={columns} activeColumn={active} />
       </div>
