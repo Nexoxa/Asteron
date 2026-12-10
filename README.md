@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.38.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.40.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -133,6 +133,7 @@ npm run issues:sync -- --refresh       # update generated bodies on existing iss
 npm test
 npm run build
 npm run desktop:smoke
+npm run desktop:parity
 ```
 
 The test suite runs on Vitest. The build runs `tsc --noEmit` followed by a Vite production bundle. CI runs the tests and build on every push and pull request.

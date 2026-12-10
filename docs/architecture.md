@@ -181,6 +181,9 @@ Schema changes must be additive where possible. When a field is removed or seman
 - Navigation lockdown: external HTTP(S) links open in the system browser; in-app navigation is restricted.
 - Permission denial for renderer permission requests.
 - A smoke-test path used by `npm run desktop:smoke`.
+- A parity path used by `npm run desktop:parity`, which drives real mouse and
+  keyboard input over the synthetic fixture and checks filters, marking,
+  drill-down, dashboard components, Find and native save/reopen.
 
 The renderer never receives filesystem paths for writes; it sends validated string content and a suggested name over IPC.
 

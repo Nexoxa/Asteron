@@ -1,0 +1,105 @@
+{
+  "app": "asteron",
+  "version": 10,
+  "savedAt": "2026-12-10T00:00:00.000Z",
+  "dataset": {
+    "name": "Parity fixture",
+    "columns": [
+      { "name": "Category", "type": "string" },
+      { "name": "Sub-Category", "type": "string" },
+      { "name": "Region", "type": "string" },
+      { "name": "Sales", "type": "number" },
+      { "name": "Profit", "type": "number" },
+      { "name": "Date", "type": "date" }
+    ],
+    "rows": [
+      { "__id": 0, "Category": "Office", "Sub-Category": "Chairs", "Region": "East", "Sales": 1200, "Profit": 120, "Date": "2026-01-05" },
+      { "__id": 1, "Category": "Office", "Sub-Category": "Desks", "Region": "East", "Sales": 1800, "Profit": 210, "Date": "2026-01-19" },
+      { "__id": 2, "Category": "Office", "Sub-Category": "Chairs", "Region": "West", "Sales": 900, "Profit": 60, "Date": "2026-02-02" },
+      { "__id": 3, "Category": "Office", "Sub-Category": "Desks", "Region": "West", "Sales": 2200, "Profit": 260, "Date": "2026-02-16" },
+      { "__id": 4, "Category": "Technology", "Sub-Category": "Phones", "Region": "East", "Sales": 1500, "Profit": 180, "Date": "2026-03-02" },
+      { "__id": 5, "Category": "Technology", "Sub-Category": "Phones", "Region": "West", "Sales": 1300, "Profit": 140, "Date": "2026-03-16" },
+      { "__id": 6, "Category": "Technology", "Sub-Category": "Laptops", "Region": "East", "Sales": 2600, "Profit": 340, "Date": "2026-04-06" },
+      { "__id": 7, "Category": "Technology", "Sub-Category": "Laptops", "Region": "West", "Sales": 2400, "Profit": 300, "Date": "2026-04-20" },
+      { "__id": 8, "Category": "Furniture", "Sub-Category": "Tables", "Region": "East", "Sales": 700, "Profit": 40, "Date": "2026-05-04" },
+      { "__id": 9, "Category": "Furniture", "Sub-Category": "Tables", "Region": "West", "Sales": 1100, "Profit": 90, "Date": "2026-05-18" },
+      { "__id": 10, "Category": "Furniture", "Sub-Category": "Chairs", "Region": "East", "Sales": 800, "Profit": 55, "Date": "2026-06-01" },
+      { "__id": 11, "Category": "Furniture", "Sub-Category": "Chairs", "Region": "West", "Sales": 1000, "Profit": 70, "Date": "2026-06-15" }
+    ]
+  },
+  "pages": [
+    {
+      "id": "page-1",
+      "title": "Overview",
+      "text": "Desktop parity fixture. Synthetic rows only.",
+      "components": [
+        {
+          "id": "comp-1",
+          "type": "button",
+          "title": "Open detail",
+          "text": "Parity action",
+          "action": { "kind": "go-to-page", "pageId": "page-2" },
+          "primary": true,
+          "width": 4,
+          "height": 90
+        },
+        {
+          "id": "comp-2",
+          "type": "embed",
+          "title": "Embedded page",
+          "href": "https://example.com",
+          "text": "Loaded only on request",
+          "width": 4,
+          "height": 90
+        }
+      ],
+      "vizzes": [
+        {
+          "id": "viz-mark",
+          "type": "bar",
+          "title": "Mark by category",
+          "x": "Category",
+          "y": "Sales",
+          "agg": "sum",
+          "width": 4,
+          "height": 280,
+          "clickAction": "mark"
+        },
+        {
+          "id": "viz-drill",
+          "type": "bar",
+          "title": "Drill by category",
+          "x": "Category",
+          "y": "Sales",
+          "agg": "sum",
+          "width": 4,
+          "height": 280,
+          "clickAction": "drill",
+          "drillPath": ["Category", "Sub-Category"]
+        }
+      ]
+    },
+    {
+      "id": "page-2",
+      "title": "Detail",
+      "text": "Destination page for the parity action button.",
+      "vizzes": [
+        {
+          "id": "viz-detail",
+          "type": "table",
+          "title": "Rows",
+          "width": 12,
+          "height": 280
+        }
+      ]
+    }
+  ],
+  "parameters": [],
+  "alerts": [],
+  "tables": [],
+  "bookmarks": [],
+  "mapLayers": [],
+  "showMapBasemap": true,
+  "reports": [],
+  "schedule": { "intervalMinutes": 0, "lastRun": null }
+}

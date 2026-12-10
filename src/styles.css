@@ -469,6 +469,17 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 0;
 }
 .icon-btn:hover { background: #e3eaee; color: #20252c; }
+.viz-ext {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  color: #7b8590;
+  text-decoration: none;
+  border-radius: 2px;
+  font-size: 11px;
+}
+.viz-ext:hover { background: #e3eaee; color: #20252c; }
 
 /* ---------- charts ---------- */
 .chart-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }

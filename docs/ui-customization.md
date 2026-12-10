@@ -33,14 +33,15 @@ dialog validates every value against a fixed list; it never injects CSS.
 | Custom color schemes | Built in | Four chart palettes plus six accent colors. Per-visualization colors use the same palette. |
 | Navigation controls | Built in | Page tabs, previous/next page buttons, open-page buttons, bookmarks, Find (Ctrl+K) and the guided tour. |
 | Custom visual components | Built in, with a boundary | Dashboard components (image, hyperlink, action button, embedded page) are authored on any page. New chart types or packaged components need the Mods SDK and its manifest and sandbox, which is not shipped. |
-| Embedded content | Built in, opt-in | An image, a hyperlink or an embedded page. The embedded page is requested only after the reader presses **Load**, runs in a sandbox without same-origin access and sends no referrer. |
+| Embedded content | Built in, opt-in | An image, a hyperlink or an embedded page. The embedded page is requested only after the reader presses **Load**, runs in a sandbox without same-origin access and sends no referrer. The card header has an **↗** link that opens the same URL in a new tab. |
 | Guided analytical interfaces | Built in | **Guide** in the title bar, or **View → Start guided tour**, walks the pages in tab order. Next, Previous, the left and right arrow keys and Escape control it. Each step shows the page title and its first text line. |
 
 ### Embedded page limits
 
 - Only `http` and `https` URLs without a user name or password are accepted.
 - The target site must allow framing. A site that sends `X-Frame-Options: DENY`
-  or a restrictive frame policy stays blank; keep the URL as a hyperlink too.
+  or a restrictive frame policy stays blank; use the **↗** link in the card
+  header, which opens the URL in a new tab.
 - The sandbox allows scripts, forms and popups but not same-origin access, so the
   embedded page cannot read the analysis.
 - The frame is never created while the card is unopened, so a dashboard does not
@@ -70,7 +71,8 @@ values and shortcuts behave the same in both.
 4. Open **Guide**. The first page opens with a guide bar. Press the right arrow,
    then Escape. The bar closes and the page stays.
 5. Add an **Embedded page** component with `https://example.com`. The card shows
-   the host and **Load embedded page**; the frame appears only after the press.
+   the host, the **↗** link and **Load embedded page**; the frame appears only
+   after the press, and the link opens the URL in a new tab.
 
 ## Related
 

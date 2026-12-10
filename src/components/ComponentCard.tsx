@@ -39,6 +39,17 @@ export default function ComponentCard({
         <span className="viz-title" title={title}>
           {title}
         </span>
+        {component.type === 'embed' && embedUrl && (
+          <a
+            className="viz-ext"
+            href={embedUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            title="Open the embedded page in a new tab"
+          >
+            ↗
+          </a>
+        )}
         {editing && (
           <button className="icon-btn" onClick={onEdit} title="Component properties">
             ✎

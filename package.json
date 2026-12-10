@@ -1,7 +1,7 @@
 {
   "name": "asteron",
   "productName": "Asteron",
-  "version": "2.39.0",
+  "version": "2.40.0",
   "private": true,
   "description": "Open-source, local-first visual analytics and data science workspace.",
   "author": "Nexoxa and Asteron contributors",
@@ -39,6 +39,7 @@
     "desktop": "npm run build && electron . --dist",
     "desktop:dev": "concurrently -k -s command-DESKTOP -n VITE,DESKTOP -c cyan,green \"npm run dev\" \"wait-on http://127.0.0.1:5273 && electron .\"",
     "desktop:smoke": "npm run build && electron . --dist --smoke",
+    "desktop:parity": "npm run build && electron . --dist --parity",
     "package:win": "npm run build && electron-builder --win nsis",
     "issues:render": "node scripts/sync-issues.mjs --render",
     "issues:sync": "node scripts/sync-issues.mjs --apply"

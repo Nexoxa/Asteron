@@ -30,7 +30,8 @@ Asteron separates the analysis document from the reader's interface.
 5. **Embedded pages are opt-in and sandboxed.** An embedded-page component stores
    a URL. The iframe is created only when the reader presses Load, uses
    `sandbox="allow-scripts allow-forms allow-popups"` without same-origin access
-   and sends no referrer. Only http(s) URLs without credentials are accepted.
+   and sends no referrer. Only http(s) URLs without credentials are accepted. The
+   card header carries an open-in-new-tab link to the same URL.
 
 ## Alternatives considered
 
@@ -54,7 +55,7 @@ Asteron separates the analysis document from the reader's interface.
 - Changing the chart palette remounts the canvas so memoized chart colors are
   rebuilt. Chart-local zoom and hover state reset on a palette change.
 - Embedded pages depend on the target site allowing framing. Sites that send
-  `X-Frame-Options: DENY` stay blank; the card keeps the URL so the reader can
-  open it in a new tab instead.
+  `X-Frame-Options: DENY` stay blank; the card header's **↗** link opens the URL
+  in a new tab instead.
 - Mods, custom chart components and a shared central theme catalog remain
   integration or extension work, as recorded in `docs/ui-customization.md`.

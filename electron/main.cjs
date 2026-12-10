@@ -7,11 +7,21 @@ const path = require('node:path');
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5273';
 const SMOKE = process.argv.includes('--smoke');
+const PARITY = process.argv.includes('--parity');
 const FORCE_DIST = process.argv.includes('--dist');
+const HEADLESS = SMOKE || PARITY;
 const SMOKE_EXPECT = (process.argv.find((arg) => arg.startsWith('--smoke-expect=')) || '').slice('--smoke-expect='.length);
 const SMOKE_SAVE_PATH = SMOKE && process.env.ASTERON_SMOKE_SAVE_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_SAVE_PATH)
   : '';
+const PARITY_OPEN_PATH = process.env.ASTERON_PARITY_OPEN
+  ? path.resolve(process.env.ASTERON_PARITY_OPEN)
+  : '';
+const PARITY_SAVE_PATH = process.env.ASTERON_PARITY_SAVE
+  ? path.resolve(process.env.ASTERON_PARITY_SAVE)
+  : '';
+const PARITY_FIXTURE = path.join(__dirname, '..', 'test', 'fixtures', 'desktop-parity.asteron');
+let parityOpenPath = PARITY_OPEN_PATH || PARITY_FIXTURE;
 const SMOKE_OPEN_PATH = SMOKE && process.env.ASTERON_SMOKE_OPEN_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_OPEN_PATH)
   : '';
@@ -103,6 +113,10 @@ async function readLayerFiles(selectedPaths) {
   return files;
 }
 
+function paritySavePath() {
+  return PARITY_SAVE_PATH || path.join(app.getPath('temp'), 'asteron-parity.asteron');
+}
+
 async function sendOpenFile(filePath) {
   if (!filePath) return;
   try {
@@ -112,7 +126,7 @@ async function sendOpenFile(filePath) {
       return;
     }
     mainWindow.webContents.send('desktop:open-file', payload);
-    if (!SMOKE) mainWindow.show();
+    if (!HEADLESS) mainWindow.show();
     mainWindow.focus();
   } catch (error) {
     dialog.showErrorBox('Could not open analysis', `${filePath}\n\n${error.message}`);
@@ -191,6 +205,7 @@ function registerIpc() {
 
   ipcMain.handle('desktop:open-analysis', async () => {
     if (SMOKE_OPEN_PATH) return readAnalysis(SMOKE_OPEN_PATH);
+    if (PARITY && parityOpenPath) return readAnalysis(parityOpenPath);
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Open Asteron Analysis',
       properties: ['openFile'],
@@ -202,7 +217,7 @@ function registerIpc() {
 
   ipcMain.handle('desktop:save-analysis', async (_event, content, suggestedName) => {
     if (typeof content !== 'string') throw new Error('Invalid analysis payload.');
-    let filePath = SMOKE_SAVE_PATH;
+    let filePath = SMOKE_SAVE_PATH || (PARITY ? paritySavePath() : '');
     if (!filePath) {
       const result = await dialog.showSaveDialog(mainWindow, {
         title: 'Save Asteron Analysis',
@@ -269,7 +284,7 @@ async function createWindow() {
   });
 
   mainWindow.once('ready-to-show', () => {
-    if (!SMOKE) mainWindow.show();
+    if (!HEADLESS) mainWindow.show();
   });
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -299,6 +314,172 @@ async function createWindow() {
   }
 
   if (SMOKE) runSmokeTest(mainWindow);
+  if (PARITY) runParityTest(mainWindow);
+}
+
+// Drives real Chromium input events through the desktop shell. The same
+// renderer serves the browser, so filters, marking, drill-down, a dashboard
+// action button, Find and the native Save/Open menu are exercised on the
+// desktop path with the synthetic fixture in test/fixtures.
+async function runParityTest(win) {
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const results = [];
+  const js = (code) => win.webContents.executeJavaScript(code);
+  const statusText = () => js(`document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`);
+  const waitFor = async (expression, timeout = 5000) => {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      if (await js(expression)) return true;
+      await wait(150);
+    }
+    return false;
+  };
+  const pointOf = (expression) => js(`(() => {
+    const node = ${expression};
+    if (!node) return null;
+    node.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const rect = node.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  })()`);
+  const clickAt = async (expression) => {
+    const point = await pointOf(expression);
+    if (!point) throw new Error(`Parity could not find a click target: ${expression}`);
+    const x = Math.round(point.x);
+    const y = Math.round(point.y);
+    win.webContents.sendInputEvent({ type: 'mouseMove', x, y });
+    win.webContents.sendInputEvent({ type: 'mouseDown', x, y, button: 'left', clickCount: 1 });
+    win.webContents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
+    await wait(350);
+  };
+  const press = async (keyCode, modifiers = []) => {
+    win.webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+    win.webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+    await wait(300);
+  };
+  const check = (name, ok, detail) => {
+    results.push({ name, ok, detail });
+    console.log(`[parity] ${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
+  };
+  const card = (title) => `[...document.querySelectorAll('.viz-card')].find((item) => item.querySelector('.viz-title')?.textContent.includes(${JSON.stringify(title)}))`;
+
+  try {
+    await wait(1200);
+    const fileMenu = Menu.getApplicationMenu()?.items.find((item) => item.label === 'File');
+    const menuClick = (label) => {
+      const item = fileMenu?.submenu?.items.find((entry) => entry.label.startsWith(label));
+      if (!item) throw new Error(`Parity could not find File → ${label}`);
+      item.click();
+    };
+
+    menuClick('Open Analysis');
+    const loaded = await waitFor(`document.querySelectorAll('.tab').length === 2 && !!document.querySelector('.comp-action')`);
+    check('Open Analysis loads a two-page document', loaded, await statusText());
+
+    const before = await js(`({
+      action: document.querySelector('.comp-action')?.textContent.trim() ?? null,
+      tabs: document.querySelectorAll('.tab').length
+    })`);
+    check('dashboard action button renders', before.action === 'Open detail' && before.tabs === 2, JSON.stringify(before));
+
+    await clickAt(`[...document.querySelectorAll('.fp-col')].find((col) => col.querySelector('.fp-col-name')?.textContent === 'Region')?.querySelector('.fp-check input')`);
+    const filtered = await waitFor(`(document.querySelector('.statusbar')?.textContent ?? '').includes('6 of 12 rows')`, 2000);
+    check('mouse click on a filter checkbox applies the filter', filtered, await statusText());
+
+    await clickAt(`${card('Mark by category')}?.querySelector('svg g[style] rect')`);
+    const marked = await waitFor(`(document.querySelector('.statusbar')?.textContent ?? '').includes('2 marked')`, 2000);
+    check('mouse click on a bar marks the category rows', marked, await statusText());
+
+    await clickAt(`${card('Drill by category')}?.querySelector('svg g[style] rect')`);
+    const drilled = await js(`(() => {
+      const node = ${card('Drill by category')};
+      return {
+        crumb: node?.querySelector('.drill-crumb')?.textContent.trim() ?? '',
+        root: !!node?.querySelector('.drill-root')
+      };
+    })()`);
+    check('mouse click on a drill bar opens the drill path', drilled.root && drilled.crumb.length > 0, JSON.stringify(drilled));
+
+    await clickAt(`${card('Drill by category')}?.querySelector('.drill-root')`);
+    const crumbAfterReset = await js(`!!${card('Drill by category')}?.querySelector('.drill-crumb')`);
+    check('breadcrumb All resets the drill path', crumbAfterReset === false, `crumb present: ${crumbAfterReset}`);
+
+    await clickAt(`document.querySelector('.comp-action')`);
+    const activeTab = await js(`document.querySelector('.tab.active')?.textContent.trim() ?? ''`);
+    check('action button opens the target page', activeTab.startsWith('Detail'), activeTab);
+
+    await press('K', ['control']);
+    const find = await js(`({
+      open: !!document.querySelector('.find-panel'),
+      focused: document.activeElement?.tagName ?? ''
+    })`);
+    check('Ctrl+K opens Find with keyboard focus', find.open && find.focused === 'INPUT', JSON.stringify(find));
+    await press('Escape');
+    const findClosed = await js(`!document.querySelector('.find-panel')`);
+    check('Escape closes Find', findClosed, `closed: ${findClosed}`);
+
+    const savePath = paritySavePath();
+    await fs.unlink(savePath).catch(() => {});
+    menuClick('Save Analysis');
+    let savedText = null;
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      await wait(100);
+      savedText = await fs.readFile(savePath, 'utf8').catch(() => null);
+      if (savedText) break;
+    }
+    let saved = null;
+    try {
+      saved = savedText ? JSON.parse(savedText) : null;
+    } catch {
+      saved = null;
+    }
+    const filterSaved =
+      saved?.filters?.Region?.kind === 'values' &&
+      saved.filters.Region.values.length === 1 &&
+      saved.filters.Region.values[0] === 'West';
+    check(
+      'File → Save Analysis writes the document',
+      !!saved && saved.dataset?.rows?.length === 12 && saved.pages?.length === 2 && filterSaved,
+      saved
+        ? `rows=${saved.dataset?.rows?.length} pages=${saved.pages?.length} region=${JSON.stringify(saved.filters?.Region)}`
+        : 'no file written'
+    );
+
+    parityOpenPath = savePath;
+    menuClick('Open Analysis');
+    const reopenedReady = await waitFor(`(document.querySelector('.statusbar')?.textContent ?? '').includes('Opened 2 pages and 12 rows')`, 5000);
+    const reopened = await js(`({
+      status: document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? '',
+      tabs: document.querySelectorAll('.tab').length,
+      active: document.querySelector('.tab.active')?.textContent.trim() ?? '',
+      action: !!document.querySelector('.comp-action')
+    })`);
+    const filterKept =
+      reopened.status.includes('Opened 2 pages and 12 rows') &&
+      reopened.status.includes('6 of 12 rows') &&
+      reopened.status.includes('1 filter applied');
+    check(
+      'saved document reopens with pages, filters and components',
+      reopenedReady && filterKept && reopened.tabs === 2 && reopened.active.startsWith('Overview') && reopened.action,
+      JSON.stringify(reopened)
+    );
+
+    const passed = results.filter((result) => result.ok).length;
+    const ok = passed === results.length;
+    console.log(
+      `[parity] ${JSON.stringify({
+        pass: ok,
+        passed,
+        total: results.length,
+        saved: saved ? { rows: saved.dataset?.rows?.length, pages: saved.pages?.length } : null,
+      })}`
+    );
+    setTimeout(() => app.exit(ok ? 0 : 1), 150);
+  } catch (error) {
+    console.error('[parity] failed', error);
+    console.log(`[parity] ${JSON.stringify({ pass: false, results })}`);
+    app.exit(1);
+  }
 }
 
 async function runSmokeTest(win) {
@@ -519,7 +700,7 @@ async function runSmokeTest(win) {
   }
 }
 
-const gotLock = SMOKE ? true : app.requestSingleInstanceLock();
+const gotLock = HEADLESS ? true : app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {

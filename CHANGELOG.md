@@ -13,6 +13,13 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.40.0] — 2026-12-10
+
+### Added
+
+- **Desktop and browser parity check.** `npm run desktop:parity` builds the production bundle and drives real Chromium mouse and keyboard input through the desktop shell against `test/fixtures/desktop-parity.asteron`: it opens a two-page document, unchecks a filter value, marks a bar, drills into a category and resets with the breadcrumb, runs a dashboard action button, opens Find with Ctrl+K and closes it with Escape, then saves through the native File menu and reopens the file with its pages, filter and components intact. `electron/main.cjs` gains a `--parity` path that reports each step and exits non-zero on a failure; `docs/browser-analytics.md` maps issue #115's eight browser capabilities and records the browser checks and the remaining limits.
+- **Embedded page link.** An embedded-page card now shows an **↗** link in its header that opens the same URL in a new tab, so a site that refuses framing still has a path. `docs/ui-customization.md`, ADR 0012 and the card header styles record it.
+
 ## [2.39.0] — 2026-12-10
 
 ### Added
