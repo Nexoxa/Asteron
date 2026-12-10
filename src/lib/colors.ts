@@ -13,10 +13,36 @@ export const PALETTE = [
   '#c2683a',
 ];
 
+// Series colors the reader can switch in Appearance. The order is the color
+// order, so a palette with enough colors keeps the same series stable.
+export const SERIES_PALETTES = {
+  default: PALETTE,
+  colorblind: ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#56b4e9', '#d55e00', '#f0e442', '#000000'],
+  warm: ['#c1440e', '#e07a1f', '#f2b134', '#a63d40', '#7f4f24', '#d96c5f', '#e8a87c', '#8c2f39'],
+  cool: ['#1d4e89', '#2ba3ae', '#5c6bc0', '#0f7f8a', '#6a4c93', '#3a9bd5', '#22a06b', '#4b6584'],
+} as const;
+
+export type SeriesPaletteName = keyof typeof SERIES_PALETTES;
+
+let seriesColors: readonly string[] = PALETTE;
+
+/** Charts read this at render; change it before a render pass, then remount them. */
+export function setSeriesPalette(name: SeriesPaletteName): void {
+  seriesColors = SERIES_PALETTES[name] ?? PALETTE;
+}
+
+export function resetSeriesPalette(): void {
+  seriesColors = PALETTE;
+}
+
+export function activeSeriesPalette(): readonly string[] {
+  return seriesColors;
+}
+
 export function colorMap(keys: string[]): Record<string, string> {
   const sorted = [...keys].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const map: Record<string, string> = {};
-  sorted.forEach((k, i) => (map[k] = PALETTE[i % PALETTE.length]));
+  sorted.forEach((k, i) => (map[k] = seriesColors[i % seriesColors.length]));
   return map;
 }
 

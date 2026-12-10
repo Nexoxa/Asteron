@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import type { DashboardAction, DocumentParameter, Page, PageComponent } from '../lib/types';
 import { actionSummary, componentColumns, componentHeight, substituteParameters } from '../lib/dashboard';
+import { checkEmbedUrl, embedFrameKey } from '../lib/embed';
 
 type Props = {
   component: PageComponent;
@@ -22,6 +24,11 @@ export default function ComponentCard({
 }: Props) {
   const title = substituteParameters(component.title, parameters) || component.type;
   const caption = substituteParameters(component.text ?? '', parameters);
+  const [loaded, setLoaded] = useState(false);
+  const embed = component.type === 'embed' ? checkEmbedUrl(component.href) : null;
+  const embedUrl = embed && embed.ok ? embed.url : '';
+  const embedHost = embed && embed.ok ? embed.host : '';
+  const embedError = embed && embed.ok === false ? embed.error : '';
 
   return (
     <section
@@ -85,6 +92,35 @@ export default function ComponentCard({
             </button>
             {editing && <span className="comp-action-hint">{actionSummary(component.action, pages)}</span>}
             {!editing && caption && <span className="comp-caption">{caption}</span>}
+          </div>
+        )}
+
+        {component.type === 'embed' && (
+          <div className="comp-embed">
+            {embedError ? (
+              <div className="comp-missing">{embedError}</div>
+            ) : loaded && embedUrl ? (
+              <iframe
+                key={embedFrameKey(embedUrl)}
+                className="comp-embed-frame"
+                src={embedUrl}
+                title={title}
+                sandbox="allow-scripts allow-forms allow-popups"
+                referrerPolicy="no-referrer"
+                loading="lazy"
+              />
+            ) : (
+              <div className="comp-embed-prompt">
+                <span className="comp-embed-host">{embedHost}</span>
+                <p className="comp-embed-note">{caption || 'The page loads only after you choose Load.'}</p>
+                <button className="tbtn primary" onClick={() => setLoaded(true)}>
+                  Load embedded page
+                </button>
+                <span className="comp-embed-note">
+                  Sandboxed, no same-origin access. The analysis never sends data to it.
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>

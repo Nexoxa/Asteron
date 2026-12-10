@@ -191,7 +191,7 @@ export type DashboardAction =
 // read without a migration, and validateComponent() enforces what each type needs.
 export type PageComponent = {
   id: string;
-  type: 'image' | 'link' | 'button';
+  type: 'image' | 'link' | 'button' | 'embed';
   title: string;
   src?: string;
   href?: string;

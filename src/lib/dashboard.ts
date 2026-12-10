@@ -5,6 +5,7 @@ import type {
   PageComponent,
   SideTab,
 } from './types';
+import { checkEmbedUrl } from './embed';
 
 export const PANEL_LABELS: Record<SideTab, string> = {
   filters: 'Filters',
@@ -21,6 +22,7 @@ export const COMPONENT_LABELS: Record<PageComponent['type'], string> = {
   image: 'Image',
   link: 'Hyperlink',
   button: 'Action button',
+  embed: 'Embedded page',
 };
 
 export const ACTION_LABELS: Record<DashboardAction['kind'], string> = {
@@ -132,6 +134,7 @@ export const DEFAULT_COMPONENT_HEIGHTS: Record<PageComponent['type'], number> = 
   image: 180,
   link: 110,
   button: 84,
+  embed: 260,
 };
 
 /**
@@ -171,6 +174,10 @@ export function validateComponent(component: PageComponent, pages: Page[]): stri
   if (component.type === 'link') {
     if (!component.href?.trim()) errors.push('Add the hyperlink target.');
     else if (!isSafeLink(component.href)) errors.push('The hyperlink must be an http(s) or mailto: URL.');
+  }
+  if (component.type === 'embed') {
+    const check = checkEmbedUrl(component.href);
+    if (check.ok === false) errors.push(check.error);
   }
   if (component.type === 'button') {
     if (!component.title.trim()) errors.push('Give the button a label.');

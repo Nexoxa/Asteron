@@ -47,6 +47,16 @@ import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import PageTemplatesDialog from './components/PageTemplatesDialog';
+import AppearanceDialog from './components/AppearanceDialog';
+import GuideBar from './components/GuideBar';
+import {
+  appearanceAttributes,
+  loadAppearance,
+  saveAppearance,
+  type Appearance,
+} from './lib/appearance';
+import { setSeriesPalette } from './lib/colors';
+import { guideMove, guideSteps } from './lib/guide';
 import CleanDataDialog from './components/CleanDataDialog';
 import TransformDataDialog from './components/TransformDataDialog';
 import {
@@ -74,6 +84,7 @@ type DialogState =
   | { kind: 'calc' }
   | { kind: 'component'; component?: PageComponent }
   | { kind: 'templates' }
+  | { kind: 'appearance' }
   | { kind: 'mapLayers' }
   | { kind: 'clean' }
   | { kind: 'transform' }
@@ -104,6 +115,14 @@ export default function App() {
   const [aiKey, setAiKey] = useState('');
   const [aiModel, setAiModel] = useState<string>(DEFAULT_AI_MODEL);
   const [dialog, setDialog] = useState<DialogState>(null);
+  // Appearance is per browser profile: it never travels inside the document.
+  const [appearance, setAppearance] = useState<Appearance>(() => {
+    const initial = loadAppearance();
+    setSeriesPalette(initial.palette);
+    return initial;
+  });
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideAt, setGuideAt] = useState(0);
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const [mapLayers, setMapLayers] = useState<MapLayer[]>([]);
   const [showMapBasemap, setShowMapBasemap] = useState(true);
@@ -130,6 +149,15 @@ export default function App() {
     setNotice(msg);
     window.setTimeout(() => setNotice((n) => (n === msg ? '' : n)), 6000);
   };
+
+  useEffect(() => {
+    const { theme, motion, variables } = appearanceAttributes(appearance);
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.dataset.motion = motion;
+    for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value);
+    saveAppearance(appearance);
+  }, [appearance]);
 
   const alertStates = useMemo(() => evaluateAlerts(alerts, filtered), [alerts, filtered]);
   const triggeredAlerts = alertStates.filter((state) => state.triggered).length;
@@ -408,6 +436,33 @@ export default function App() {
     commitPages((prev) => [...prev, p]);
     setActivePageId(p.id);
   };
+
+  const changeAppearance = (next: Appearance) => {
+    setSeriesPalette(next.palette);
+    setAppearance(next);
+  };
+
+  const guideList = guideSteps(pages);
+
+  const startGuide = () => {
+    if (!guideList.length) {
+      flash('This analysis has no pages to guide through.');
+      return;
+    }
+    setGuideAt(0);
+    setActivePageId(guideList[0].pageId);
+    setGuideOpen(true);
+    flash(`Guided tour started · ${guideList.length} step${guideList.length === 1 ? '' : 's'}. Use Next, Previous, the arrow keys or Escape.`);
+  };
+
+  const goToGuideStep = (index: number) => {
+    const next = guideMove(index, 0, guideList.length);
+    setGuideAt(next);
+    const step = guideList[next];
+    if (step) setActivePageId(step.pageId);
+  };
+
+  const stopGuide = () => setGuideOpen(false);
 
   const applyTemplatePage = (page: Page, skipped: number) => {
     const next = normalizePageComponents(page);
@@ -1039,6 +1094,12 @@ export default function App() {
       label: 'View',
       items: [
         { label: 'Find…', action: () => setFindOpen(true), hint: 'Ctrl+K' },
+        { label: 'Appearance…', action: () => setDialog({ kind: 'appearance' }), hint: `theme: ${appearance.theme}` },
+        {
+          label: guideOpen ? 'Stop guided tour' : 'Start guided tour',
+          action: guideOpen ? stopGuide : startGuide,
+          hint: `${guideList.length} page${guideList.length === 1 ? '' : 's'}`,
+        },
         { separator: true },
         { label: showFilters ? 'Hide side panel' : 'Show side panel', action: () => setShowFilters((v) => !v) },
         { label: 'Details-on-demand', action: () => { setShowFilters(true); setSideTab('details'); } },
@@ -1076,6 +1137,8 @@ export default function App() {
         <span className="title-ds">{dataset.name}</span>
         <span className="spacer" />
         <span className="title-meta">{activePage?.title ?? 'Analysis'}</span>
+        <button className="find-btn" onClick={() => setDialog({ kind: 'appearance' })} title="Theme, accent color and chart color scheme">◐ Appearance</button>
+        <button className={`find-btn ${guideOpen ? 'on' : ''}`} onClick={guideOpen ? stopGuide : startGuide} title="Step through the pages in order">▸ Guide</button>
         <button className="find-btn" onClick={() => setFindOpen(true)} title="Find pages, visualizations, columns and commands (Ctrl+K)">⌕ Find</button>
         <button className="mode-btn" onClick={() => setEditing((v) => !v)} title="Switch between authoring and presentation">
           {editing ? 'Editing' : 'Viewing'} ▾
@@ -1320,7 +1383,7 @@ export default function App() {
           <button className="rail-btn" title="Bookmarks" onClick={() => setBookmarkOpen((v) => !v)}>◈</button>
         </nav>
 
-        <main className="canvas">
+        <main className="canvas" key={appearance.palette}>
           {showText && activePage && (
             <TextAreaCard
               text={editing ? activePage.text : substituteParameters(activePage.text, parameters)}
@@ -1611,6 +1674,14 @@ export default function App() {
         <span title={notice || undefined}>{notice || (canUndo ? 'Undo available' : 'Local analysis engine')}</span>
       </div>
 
+      {guideOpen && guideList.length > 0 && (
+        <GuideBar
+          steps={guideList}
+          index={Math.min(guideAt, guideList.length - 1)}
+          onGo={goToGuideStep}
+          onClose={stopGuide}
+        />
+      )}
       {findOpen && (
         <FindDialog
           pages={pages}
@@ -1657,6 +1728,9 @@ export default function App() {
           onSave={saveComponent}
           onClose={() => setDialog(null)}
         />
+      )}
+      {dialog?.kind === 'appearance' && (
+        <AppearanceDialog appearance={appearance} onChange={changeAppearance} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'templates' && (
         <PageTemplatesDialog

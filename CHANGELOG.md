@@ -13,6 +13,14 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.39.0] — 2026-12-10
+
+### Added
+
+- **Interface appearance.** **Appearance** in the title bar and **View → Appearance…** set a per-browser theme (light, dim workspace or high contrast), an accent color (teal, blue, violet, rose, amber or slate), a chart color scheme (default, color-blind-safe Okabe–Ito, warm or cool) and reduced motion. Settings persist under `asteron.appearance`, are validated against fixed lists, and never enter the analysis document. The dim theme keeps cards and side panels light so chart ink stays readable, and high contrast strengthens borders and the focus ring. `src/lib/appearance.ts`, `src/components/AppearanceDialog.tsx` and `test/appearance.test.ts` (6 tests) cover parsing, storage fallback, root attributes, swatches and palette switching.
+- **Guided analytical interfaces.** **Guide** in the title bar and **View → Start guided tour** walk the pages in tab order. The bar shows the page title and its first text line, and Next, Previous, the left/right arrow keys and Escape control it. `src/lib/guide.ts`, `src/components/GuideBar.tsx` and `test/guide.test.ts` (4 tests) cover step notes, index lookup, clamping and progress.
+- **Embedded pages.** The dashboard component dialog adds an **Embedded page** component. It stores only an http(s) URL, shows the host, and creates a sandboxed, no-referrer iframe only after the reader presses **Load embedded page**; credential and non-http(s) URLs are rejected. `src/lib/embed.ts` and `test/embed.test.ts` (3 tests) cover accepted URLs, rejected schemes and frame keys. `docs/ui-customization.md` maps all ten issue #117 capabilities to built-in or extension-backed behaviour, and ADR 0012 records the theme, guide and embed decisions.
+
 ## [2.38.0] — 2026-12-10
 
 ### Added

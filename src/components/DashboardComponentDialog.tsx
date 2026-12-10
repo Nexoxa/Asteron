@@ -62,6 +62,9 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
       if (type === 'button' && (!current.title || current.title === 'Image' || current.title === 'Link')) {
         next.title = 'Action';
       }
+      if (type === 'embed' && (!current.title || current.title === 'Image' || current.title === 'Link')) {
+        next.title = 'Embedded page';
+      }
       if (type === 'button' && !current.text) next.text = '';
       if (type !== current.type) next.height = DEFAULT_COMPONENT_HEIGHTS[type];
       return next;
@@ -91,7 +94,7 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
         </div>
         <div className="modal-body">
           <div className="type-grid comp-type-grid">
-            {(['image', 'link', 'button'] as const).map((type) => (
+            {(['image', 'link', 'button', 'embed'] as const).map((type) => (
               <button
                 key={type}
                 className={`type-btn ${draft.type === type ? 'active' : ''}`}
@@ -176,6 +179,31 @@ export default function DashboardComponentDialog({ pages, initial, onSave, onClo
                 <input value={draft.text ?? ''} onChange={(e) => set({ text: e.target.value })} placeholder="Optional description" />
               </label>
               <p className="muted small">Links open in a new tab and never receive data from the analysis.</p>
+            </>
+          )}
+
+          {draft.type === 'embed' && (
+            <>
+              <label className="field">
+                <span>Page URL</span>
+                <input
+                  value={draft.href ?? ''}
+                  onChange={(e) => set({ href: e.target.value })}
+                  placeholder="https://example.com/dashboard"
+                />
+              </label>
+              <label className="field">
+                <span>Note</span>
+                <input
+                  value={draft.text ?? ''}
+                  onChange={(e) => set({ text: e.target.value })}
+                  placeholder="Shown before the page is loaded"
+                />
+              </label>
+              <p className="muted small">
+                The page is not requested until a reader chooses Load. It runs sandboxed, without access to this
+                analysis, and no analysis data is sent to it.
+              </p>
             </>
           )}
 
