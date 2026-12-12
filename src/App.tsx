@@ -47,6 +47,7 @@ import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
 import { DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
 import AboutDialog from './components/AboutDialog';
+import DeploymentStatusDialog from './components/DeploymentStatusDialog';
 import type { DesktopInfo } from './lib/desktop';
 import PageTemplatesDialog from './components/PageTemplatesDialog';
 import AppearanceDialog from './components/AppearanceDialog';
@@ -90,6 +91,7 @@ type DialogState =
   | { kind: 'mapLayers' }
   | { kind: 'clean' }
   | { kind: 'transform' }
+  | { kind: 'admin' }
   | { kind: 'about' }
   | null;
 
@@ -1129,7 +1131,13 @@ export default function App() {
           ],
         }]
       : []),
-    { label: 'Help', items: [{ label: 'About this build', action: () => setDialog({ kind: 'about' }) }] },
+    {
+      label: 'Help',
+      items: [
+        { label: 'Deployment status', action: () => setDialog({ kind: 'admin' }), hint: 'health · metrics' },
+        { label: 'About this build', action: () => setDialog({ kind: 'about' }) },
+      ],
+    },
   ];
 
   return (
@@ -1755,6 +1763,7 @@ export default function App() {
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog?.kind === 'admin' && <DeploymentStatusDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'about' && <AboutDialog info={desktopInfo} onClose={() => setDialog(null)} />}
 
       <input

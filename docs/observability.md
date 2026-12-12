@@ -27,8 +27,8 @@ runs `server/serve.cjs` or the container.
 
 | Endpoint | Purpose | Response |
 | --- | --- | --- |
-| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","version":"...","uptimeSeconds":n}` |
-| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","version":"...","indexBytes":n}`, or `503 {"status":"not-ready",...}` |
+| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","version":"...","environment":"...","uptimeSeconds":n}` |
+| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","version":"...","environment":"...","indexBytes":n}`, or `503 {"status":"not-ready",...}` |
 | `GET /metrics` | Prometheus text exposition. | `200` with `text/plain; version=0.0.4` |
 | `GET /` and client routes | The browser application. | `200` with `index.html` |
 | `GET /assets/*` | Hashed production assets. | `200` with an immutable cache header |
@@ -49,6 +49,7 @@ behind a reverse proxy when those values are not public.
 | `HOST` | `127.0.0.1` | Bind address. The container sets `0.0.0.0`. |
 | `PORT` | `8080` | Listen port. |
 | `ASTERON_DIST` | `./dist` | Directory that contains the built client. |
+| `ASTERON_ENV` | `local` | Short environment label for health, readiness and build metrics. The container sets `production`. |
 | `LOG_FORMAT` | `json` | `json` for collectors, `text` for a person at a terminal. |
 
 The host has no other configuration. It does not reserve variables for
@@ -94,7 +95,7 @@ the platform owns rotation and retention.
 | `asteron_ready` | gauge | — | `1` when `index.html` is readable, otherwise `0`. |
 | `asteron_start_time_seconds` | gauge | — | Unix time when the process started. |
 | `asteron_uptime_seconds` | gauge | — | Seconds since the process started. |
-| `asteron_build_info` | gauge | `version`, `node`, `platform` | Build and runtime identity. |
+| `asteron_build_info` | gauge | `version`, `node`, `platform`, `environment` | Build, runtime and deployment identity. |
 | `asteron_http_requests_total` | counter | `method`, `status` | Completed requests. `499` means the client closed the connection. |
 | `asteron_http_requests_in_flight` | gauge | — | Requests currently being handled. |
 | `asteron_http_request_duration_seconds` | histogram | `le` | Request duration in seconds. |
@@ -172,11 +173,11 @@ Example output:
 ```text
 Asteron deployment diagnostics
 URL: http://127.0.0.1:8080
-Version: 2.43.0
+Version: 2.44.0
 
-PASS health (200) - uptime 12s, version 2.43.0
+PASS health (200) - uptime 12s, version 2.44.0
 PASS readiness (200) - 964 index bytes
-PASS metrics (200) - up=1, ready=1, version 2.43.0
+PASS metrics (200) - up=1, ready=1, version 2.44.0
 PASS index (200) - browser entry point served
 
 Result: 4/4 checks passed
@@ -186,6 +187,10 @@ The command exits non-zero on a failed check. It refuses a URL with a username
 or password, so credentials cannot be put in a shell history or a log. It uses
 only the public endpoints and needs no admin account. It does not change the
 deployment.
+
+The browser build also has a read-only **Help → Deployment status** view. It
+reads the same endpoints and shows the environment, service checks and
+performance values. See `docs/system-administration.md`.
 
 ## Verification
 
@@ -235,11 +240,14 @@ requests `/metrics` and runs the diagnostics command.
 - `499` is a convention for a client that closed the request; it is not an HTTP
   status sent to the client.
 - There is no push gateway, OpenTelemetry exporter, exemplar or trace context.
+- The Deployment status view is read-only and has no audit trail or write
+  action.
 
 ## Related
 
 - `docs/enterprise-infrastructure.md` covers the deployment host and the
   integration boundaries.
+- `docs/system-administration.md` covers the read-only deployment status view.
 - `docs/adr/0015-observability.md` records the decisions.
 - `docs/limitations-prd.md` tracks the known limits across the product.
 - `SECURITY.md` describes the reporting process.

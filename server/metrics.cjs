@@ -29,6 +29,7 @@ function number(value, digits = 6) {
 function createMetrics(options = {}) {
   const startedAt = options.startedAt ?? Date.now();
   const version = options.version ?? '0.0.0';
+  const environment = options.environment ?? 'local';
   const isReady = typeof options.isReady === 'function' ? options.isReady : () => true;
   const requests = new Map();
   const buckets = new Array(DURATION_BUCKETS.length).fill(0);
@@ -91,6 +92,7 @@ function createMetrics(options = {}) {
         ['version', version],
         ['node', process.version],
         ['platform', process.platform],
+        ['environment', environment],
       ], 1));
 
       lines.push('# HELP asteron_http_requests_total HTTP requests by method and status.');

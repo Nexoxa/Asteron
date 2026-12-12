@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.43.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.44.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -77,14 +77,14 @@ npm run build
 npm run serve:dist     # http://127.0.0.1:8080
 ```
 
-The host serves the static browser build and adds `GET /healthz`, `GET /readyz` and `GET /metrics` for a load balancer, metrics scraper or container platform. It writes one-line JSON request logs to stdout with a request ID, and `LOG_FORMAT=text` gives a human-readable line. It has no data access, credentials or server-side analysis. `HOST`, `PORT`, `ASTERON_DIST` and `LOG_FORMAT` configure it. `npm run deploy:diagnose` checks a running host.
+The host serves the static browser build and adds `GET /healthz`, `GET /readyz` and `GET /metrics` for a load balancer, metrics scraper or container platform. It writes one-line JSON request logs to stdout with a request ID, and `LOG_FORMAT=text` gives a human-readable line. It has no data access, credentials or server-side analysis. `HOST`, `PORT`, `ASTERON_DIST`, `ASTERON_ENV` and `LOG_FORMAT` configure it. `npm run deploy:diagnose` checks a running host. Open **Help → Deployment status** in the served build for a read-only view of the environment, health checks and performance values.
 
 ```bash
 docker build -t asteron .
 docker run --rm -p 8080:8080 asteron
 ```
 
-See [docs/observability.md](docs/observability.md) for the metrics, log fields, Prometheus scrape and alert examples, and [docs/enterprise-infrastructure.md](docs/enterprise-infrastructure.md) for the container details and integration boundaries.
+See [docs/observability.md](docs/observability.md) for the metrics, log fields, Prometheus scrape and alert examples, [docs/system-administration.md](docs/system-administration.md) for the read-only deployment status and administration boundaries, and [docs/enterprise-infrastructure.md](docs/enterprise-infrastructure.md) for the container details and integration boundaries.
 
 ## Analysis documents
 

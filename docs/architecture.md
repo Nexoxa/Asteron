@@ -179,13 +179,15 @@ It exposes `GET /healthz` (liveness), `GET /readyz` (readiness) and
 falls back to `index.html` for client routes, rejects path traversal and accepts
 only `GET` and `HEAD`. It writes one-line JSON request logs to stdout with an
 `X-Request-Id`, but no query string, header, body, row value or client address.
-It has no data access, credentials or analysis. The multi-stage `Dockerfile`
+`ASTERON_ENV` labels the environment in health and metrics. The browser build
+has a read-only **Help → Deployment status** view over the health and metrics
+endpoints. It has no data access, credentials or analysis. The multi-stage `Dockerfile`
 runs it as a non-root user with a container health check, and CI runs the
 deployment check, builds the image, checks the running container and runs the
 diagnostics command. Cloud, directory, database, warehouse, lake, object-store
 and enterprise-application integrations remain documented server-side
-boundaries; see `docs/enterprise-infrastructure.md` and
-`docs/observability.md`.
+boundaries; see `docs/enterprise-infrastructure.md`,
+`docs/observability.md` and `docs/system-administration.md`.
 
 ## Native desktop boundary
 

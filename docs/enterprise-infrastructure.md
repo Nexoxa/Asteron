@@ -16,8 +16,8 @@ scraper can check it.
 
 | Endpoint | Purpose | Response |
 | --- | --- | --- |
-| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","version":"...","uptimeSeconds":n}` |
-| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","version":"...","indexBytes":n}`, or `503 {"status":"not-ready","error":"..."}` |
+| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","version":"...","environment":"...","uptimeSeconds":n}` |
+| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","version":"...","environment":"...","indexBytes":n}`, or `503 {"status":"not-ready","error":"..."}` |
 | `GET /metrics` | Prometheus text metrics for service, health, resources and performance. | `200` with `text/plain; version=0.0.4` |
 | `GET /` and client routes | The browser application. | `200` with `index.html` |
 | `GET /assets/*` | Hashed production assets. | `200` with an immutable cache header |
@@ -39,6 +39,7 @@ Configuration:
 | `HOST` | `127.0.0.1` | Bind address. The container sets `0.0.0.0`. |
 | `PORT` | `8080` | Listen port. |
 | `ASTERON_DIST` | `./dist` | Directory that contains the built client. |
+| `ASTERON_ENV` | `local` | Short environment label for health, readiness and build metrics. The container sets `production`. |
 | `LOG_FORMAT` | `json` | `json` for collectors, `text` for a person at a terminal. |
 
 The `Dockerfile` builds the client in a Node stage, copies only `dist` and
@@ -46,7 +47,10 @@ The `Dockerfile` builds the client in a Node stage, copies only `dist` and
 `HEALTHCHECK` against `/healthz`. The CI workflow runs the deployment check,
 builds the image, checks the running container, requests `/metrics` and runs
 `npm run deploy:diagnose`. The diagnostics command checks the public health,
-readiness, metrics and index endpoints and needs no credential.
+readiness, metrics and index endpoints and needs no credential. The browser
+build has a read-only **Help → Deployment status** view over the same
+endpoints; it does not manage users, licences, resources, routing or schedules.
+See `docs/system-administration.md`.
 
 ## Integration map
 

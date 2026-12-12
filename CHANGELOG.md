@@ -13,6 +13,14 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.44.0] — 2026-12-12
+
+### Added
+
+- **System administration.** **Help → Deployment status** in the served browser build is a read-only view of the host's environment, version, uptime, three service checks and request, 5xx, error-rate, approximate p95 latency, in-flight, memory, CPU and event-loop values. It reads `/healthz`, `/readyz` and `/metrics` and names all 11 #111 scope items as built in, read-only or integration-backed with the prerequisite. It has no write action, form or stored credential. `src/lib/deploymentAdmin.ts`, `src/components/DeploymentStatusDialog.tsx` and `test/deploymentAdmin.test.ts` (12 tests) cover metric parsing, request and p95 summaries, ready and not-ready reports, missing metrics, formatting, the capability map, endpoint order and the not-served error.
+- **Deployment environment label.** The host reads `ASTERON_ENV` (letters, digits, `.`, `_`, `-`; at most 32 characters; default `local`), rejects an invalid value at startup and reports it in `/healthz`, `/readyz` and `asteron_build_info`. The container sets `ASTERON_ENV=production`.
+- **System administration documentation.** `docs/system-administration.md` maps the 11 #111 capabilities, the configuration and the read-only view. ADR 0016 records the decisions. The limitations PRD adds LIM-071 to LIM-077, for 77 tracked limits.
+
 ## [2.43.0] — 2026-12-12
 
 ### Added

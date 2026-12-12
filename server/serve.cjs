@@ -14,6 +14,7 @@ const { createMetrics, METRICS_CONTENT_TYPE } = require('./metrics.cjs');
 const DEFAULT_PORT = 8080;
 const DEFAULT_HOST = '127.0.0.1';
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,64}$/;
+const ENVIRONMENT = /^[A-Za-z0-9._-]{1,32}$/;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -61,6 +62,12 @@ function readVersion() {
   } catch {
     return '0.0.0';
   }
+}
+
+/** A short deployment label, or null when ASTERON_ENV is not safe to display. */
+function parseEnvironment(value) {
+  const text = String(value ?? 'local').trim();
+  return ENVIRONMENT.test(text) ? text : null;
 }
 
 function requestIdFor(req) {
@@ -134,6 +141,7 @@ function handleRequest(req, res, context) {
     sendJson(res, 200, {
       status: 'ok',
       version: context.version,
+      environment: context.environment,
       uptimeSeconds: Math.round((Date.now() - context.startedAt) / 1000),
     }, head);
     return;
@@ -143,9 +151,9 @@ function handleRequest(req, res, context) {
     try {
       const stat = fs.statSync(context.indexFile);
       if (!stat.isFile()) throw new Error('index.html is not a file');
-      sendJson(res, 200, { status: 'ready', version: context.version, indexBytes: stat.size }, head);
+      sendJson(res, 200, { status: 'ready', version: context.version, environment: context.environment, indexBytes: stat.size }, head);
     } catch (error) {
-      sendJson(res, 503, { status: 'not-ready', version: context.version, error: error.message }, head);
+      sendJson(res, 503, { status: 'not-ready', version: context.version, environment: context.environment, error: error.message }, head);
     }
     return;
   }
@@ -192,6 +200,7 @@ function createServer(options = {}) {
   const root = path.resolve(options.root ?? path.join(__dirname, '..', 'dist'));
   const startedAt = options.startedAt ?? Date.now();
   const version = options.version ?? readVersion();
+  const environment = options.environment ?? parseEnvironment(process.env.ASTERON_ENV) ?? 'local';
   const indexFile = path.join(root, 'index.html');
   const logger = typeof options.logger === 'function'
     ? options.logger
@@ -199,6 +208,7 @@ function createServer(options = {}) {
   const metrics = createMetrics({
     startedAt,
     version,
+    environment,
     isReady: () => {
       try {
         return fs.statSync(indexFile).isFile();
@@ -250,6 +260,7 @@ function createServer(options = {}) {
       indexFile,
       startedAt,
       version,
+      environment,
       metrics,
       setPath: (value) => {
         requestPath = value;
@@ -278,6 +289,7 @@ function createServer(options = {}) {
   server.metrics = metrics;
   server.logger = logger;
   server.version = version;
+  server.environment = environment;
   return server;
 }
 
@@ -286,14 +298,19 @@ if (require.main === module) {
   const host = process.env.HOST ?? DEFAULT_HOST;
   const root = process.env.ASTERON_DIST ? path.resolve(process.env.ASTERON_DIST) : path.join(__dirname, '..', 'dist');
   const logger = createLogger({ format: process.env.LOG_FORMAT });
+  const environment = parseEnvironment(process.env.ASTERON_ENV);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     logger({ level: 'error', event: 'config_error', message: `invalid PORT: ${process.env.PORT ?? ''}` });
     process.exit(1);
   }
+  if (!environment) {
+    logger({ level: 'error', event: 'config_error', message: `invalid ASTERON_ENV: ${process.env.ASTERON_ENV ?? ''}` });
+    process.exit(1);
+  }
 
   const version = readVersion();
-  const server = createServer({ root, version, logger });
+  const server = createServer({ root, version, logger, environment });
   server.on('error', (error) => {
     logger({ level: 'error', event: 'server_error', message: error.message });
     process.exitCode = 1;
@@ -304,6 +321,7 @@ if (require.main === module) {
       event: 'start',
       message: 'Asteron deployment host started',
       version,
+      environment,
       host,
       port,
       root,
@@ -326,6 +344,7 @@ module.exports = {
   createServer,
   resolveStaticPath,
   contentType,
+  parseEnvironment,
   requestIdFor,
   createLogger,
   DEFAULT_PORT,

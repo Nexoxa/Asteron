@@ -3,10 +3,10 @@
 | Field | Value |
 | --- | --- |
 | Status | Living document |
-| Version | 1.0 |
+| Version | 1.1 |
 | Owner | Product and maintainers |
 | Last updated | 2026-12-12 |
-| Related | Issues #112, #113 and #114; `docs/features.json` |
+| Related | Issues #111, #112, #113 and #114; `docs/features.json` |
 
 ## 1. Summary
 
@@ -40,7 +40,7 @@ of every backlog feature; the feature inventory remains the work queue.
 
 ## 3. Scope and definitions
 
-This register covers capabilities that ship in 2.43.0 and the boundaries that
+This register covers capabilities that ship in 2.44.0 and the boundaries that
 the product documents as integration-backed. It also summarises the major
 areas that are not shipped.
 
@@ -71,7 +71,7 @@ areas that are not shipped.
 - Every feature page that has a **Limits** section maps to at least one row or
   names the row that covers it.
 - Every row has a non-empty impact, mitigation and source.
-- The release checklist is completed for 2.43.0 and every later release.
+- The release checklist is completed for 2.44.0 and every later release.
 - A reviewer can answer "does Asteron do X?" from this register without reading
   every feature page.
 
@@ -182,6 +182,18 @@ areas that are not shipped.
 | LIM-069 | There is no account system, telemetry or upload path in the local clients. | There is no remote backup, usage analytics or central support view. | Back up files yourself; use diagnostics and logs for support. | Security |
 | LIM-070 | The optional OpenRouter suggestion path requires a user-supplied key in renderer memory and sends an aggregate profile, never rows. | A user who enables it sends metadata to OpenRouter. | Leave it off, or review the profile in `SECURITY.md` before use. The local Explore panel works offline. | Boundary |
 
+### 5.8 System administration
+
+| ID | Limitation | Impact | Mitigation or prerequisite | Status |
+| --- | --- | --- | --- | --- |
+| LIM-071 | Server configuration is fixed at process start. There is no runtime configuration editor or apply action. | A change needs a new process or container. | Change `HOST`, `PORT`, `ASTERON_DIST`, `ASTERON_ENV` or `LOG_FORMAT` and restart. See `docs/system-administration.md`. | Accepted |
+| LIM-072 | There are no local user accounts, passwords, invitations, account disable or session revocation. | A deployment cannot sign a person in or revoke access. | Add an identity provider and application server (#96). Protect the static host at the proxy until then. | Deferred |
+| LIM-073 | There are no local groups, role mappings or group-based permissions. | Access cannot be granted or reviewed by group in Asteron. | Use identity-provider group claims and a server-side role map (#96, #97). | Deferred |
+| LIM-074 | There is no licence inventory, assignment, expiry or feature enforcement. All shipped capabilities are available in the open-source build. | A commercial or edition gate cannot be operated from Asteron. | Use the licence service in the enterprise platform (#20); see also LIM-057. | Deferred |
+| LIM-075 | There is no central system-preference store. Appearance and local preferences are per browser profile. | Each person configures their own client; an operator cannot set a default centrally. | Use browser policy or a future application-server preference store. | Accepted |
+| LIM-076 | The product has no in-app resource allocation, routing rules, scheduled tasks or environment switching. `ASTERON_ENV` only labels one process. | These functions stay with the container platform, proxy, scheduler and separate deployments. | Set CPU/memory limits in the orchestrator, route at the proxy, schedule with cron/Airflow/Prefect, and deploy one environment per process. See #110, #108 and #12. | Deferred |
+| LIM-077 | The Deployment status view is read-only and unauthenticated, and it is not an audit log. | Anyone who can reach the host can read status, version and resource values; no admin action can be attributed. | Restrict the host at the reverse proxy. The view changes nothing and stores nothing. See `docs/system-administration.md`. | Security |
+
 ## 6. Not-yet-shipped areas at a glance
 
 This is a summary, not a second backlog. The linked issues hold the scope.
@@ -195,7 +207,7 @@ This is a summary, not a second backlog. The linked issues hold the scope.
 | Collaboration | Shared Library, folders, permissions, embedding | #92–#95 |
 | Security | Users, SSO, RBAC, audit, data governance | #96–#101 |
 | Platform APIs | REST API, SDK, data functions, embedded analytics | #102–#107 |
-| Deployment | Application server, metadata DB, scaling, administration | #108–#111 |
+| Deployment | Application server, metadata DB, scaling, full administration | #108–#110 (read-only status shipped in #111) |
 | Observability | Metrics/log databases, tracing, alert delivery, dashboards | #112 (shipped endpoints; stores remain external) |
 | Enterprise integrations | Cloud, directory, identity and application connectors | #113, #17 |
 | AI | Hosted copilot, external model integration | #89–#91 |
@@ -226,6 +238,8 @@ This is a summary, not a second backlog. The linked issues hold the scope.
 
 - `docs/enterprise-infrastructure.md` — deployment host and integration map.
 - `docs/observability.md` — logs, metrics, diagnostics and their limits.
+- `docs/system-administration.md` — read-only deployment status, configuration
+  and the administration boundary map.
 - `docs/desktop-application.md` — desktop capabilities and limits.
 - `docs/browser-analytics.md` — browser capabilities and limits.
 - `docs/real-time-ingestion.md`, `docs/real-time-visualization.md` — polling,
@@ -237,5 +251,6 @@ This is a summary, not a second backlog. The linked issues hold the scope.
   geospatial limits.
 - `docs/reusable-content.md`, `docs/map-layers.md`, `docs/ui-customization.md` —
   local storage, map and customization limits.
+- `docs/adr/0016-system-administration.md` — the administration decisions.
 - `docs/adr/` — the decisions behind the boundaries.
 - `docs/features.json` — the full capability backlog.

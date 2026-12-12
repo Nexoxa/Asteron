@@ -5,10 +5,11 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { createServer, resolveStaticPath, contentType } = require('../server/serve.cjs') as {
-  createServer: (options?: { root?: string; startedAt?: number; logger?: (entry: Record<string, unknown>) => void }) => import('node:http').Server;
+const { createServer, resolveStaticPath, contentType, parseEnvironment } = require('../server/serve.cjs') as {
+  createServer: (options?: { root?: string; startedAt?: number; environment?: string; logger?: (entry: Record<string, unknown>) => void }) => import('node:http').Server;
   resolveStaticPath: (root: string, requestPath: string) => string | null;
   contentType: (filePath: string) => string;
+  parseEnvironment: (value?: string) => string | null;
 };
 
 let root = '';
@@ -21,7 +22,7 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), '<!doctype html><div id="root"></div>');
   writeFileSync(join(root, 'assets', 'app.js'), 'console.log("asteron");');
   writeFileSync(join(root, 'data.json'), '{"ok":true}');
-  server = createServer({ root, startedAt: Date.now() - 5_000, logger: () => {} });
+  server = createServer({ root, startedAt: Date.now() - 5_000, environment: 'test', logger: () => {} });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('no test port');
@@ -37,10 +38,21 @@ describe('deployment server', () => {
   it('reports liveness and readiness', async () => {
     const health = await fetch(`${base}/healthz`);
     expect(health.status).toBe(200);
-    expect(await health.json()).toMatchObject({ status: 'ok' });
+    expect(await health.json()).toMatchObject({ status: 'ok', environment: 'test' });
     const ready = await fetch(`${base}/readyz`);
     expect(ready.status).toBe(200);
-    expect(await ready.json()).toMatchObject({ status: 'ready' });
+    expect(await ready.json()).toMatchObject({ status: 'ready', environment: 'test' });
+    const metrics = await fetch(`${base}/metrics`);
+    expect(await metrics.text()).toContain('environment="test"');
+  });
+
+  it('validates the deployment environment label', () => {
+    expect(parseEnvironment(undefined)).toBe('local');
+    expect(parseEnvironment('staging')).toBe('staging');
+    expect(parseEnvironment('eu-west.1')).toBe('eu-west.1');
+    expect(parseEnvironment('')).toBeNull();
+    expect(parseEnvironment('two words')).toBeNull();
+    expect(parseEnvironment('x'.repeat(33))).toBeNull();
   });
 
   it('serves the index, assets and JSON with the right types', async () => {

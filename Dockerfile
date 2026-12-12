@@ -11,6 +11,7 @@ FROM node:22-alpine
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8080 \
+    ASTERON_ENV=production \
     LOG_FORMAT=json
 WORKDIR /app
 COPY --from=build /app/dist ./dist
