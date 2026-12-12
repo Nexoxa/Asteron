@@ -40,3 +40,20 @@ jobs:
 
       - name: Verify production bundle exists
         run: test -f dist/index.html
+
+      - name: Check deployment server
+        run: node scripts/check-deploy.mjs
+
+      - name: Build deployment container
+        run: docker build -t asteron-deploy:ci .
+
+      - name: Check container health
+        run: |
+          docker run -d --name asteron-deploy -p 8080:8080 asteron-deploy:ci
+          trap 'docker rm -f asteron-deploy' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/readyz
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root">'

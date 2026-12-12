@@ -15,7 +15,9 @@ function cleanPath(value) {
 function parseRecent(raw) {
   let value;
   try {
-    value = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    // A hand-edited file can carry a UTF-8 byte-order mark.
+    const text = typeof raw === 'string' ? raw.replace(/^\uFEFF/, '') : raw;
+    value = typeof text === 'string' ? JSON.parse(text) : text;
   } catch {
     return [];
   }

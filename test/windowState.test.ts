@@ -36,6 +36,7 @@ describe('desktop window state', () => {
     });
     expect(parseWindowState(null)).toBeNull();
     expect(parseWindowState('damaged')).toBeNull();
+    expect(parseWindowState('\uFEFF{"width":1200,"height":800}')).toMatchObject({ width: 1200, height: 800 });
     expect(parseWindowState({ width: 300, height: 200 })).toEqual({
       width: MIN_WIDTH,
       height: MIN_HEIGHT,

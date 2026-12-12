@@ -65,7 +65,7 @@ Check the installed package:
 npm run package:win
 ```
 
-Install `release/Asteron-Setup-2.41.0.exe`, then:
+Install `release/Asteron-Setup-2.42.0.exe`, then:
 
 1. Double-click an `.asteron` file. Asteron opens with the document and the file
    appears first under **File → Open Recent**.
@@ -77,6 +77,8 @@ Install `release/Asteron-Setup-2.41.0.exe`, then:
    and the eight capabilities above. Escape or **Close** closes it.
 4. Disconnect a second monitor and open a window that was saved on it. Asteron
    opens on the remaining display at the saved size, not off screen.
+5. Uninstall Asteron. The `.asteron` association and Explorer's **Open with**
+   entry are removed, so the extension no longer points at a deleted program.
 
 ## Keyboard and focus
 

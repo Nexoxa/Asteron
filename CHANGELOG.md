@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.42.0] — 2026-12-12
+
+### Added
+
+- **Optional deployment host and health checks.** `server/serve.cjs` serves the production browser build with `GET /healthz` (liveness) and `GET /readyz` (readiness), immutable caching for hashed assets, an SPA fallback for client routes, path-traversal rejection and `GET`/`HEAD` only. It has no data access or credentials. `npm run serve:dist` starts it on `127.0.0.1:8080`; `HOST`, `PORT` and `ASTERON_DIST` configure it. A multi-stage `Dockerfile` runs it as a non-root user with a container health check, and CI runs `npm run deploy:check`, builds the image and checks the running container. `test/deployServer.test.ts` (7 tests) covers health, readiness, static types, fallback, traversal, methods, `HEAD` and a missing bundle. `docs/enterprise-infrastructure.md` maps all twelve #113 integrations to their server-side prerequisites and records the limits; ADR 0014 records the decisions.
+
+### Fixed
+
+- **Uninstaller file association.** The NSIS uninstaller now removes the `.asteron` extension key and Explorer's `OpenWith` entries when they still point at Asteron. Before this change, uninstall left a broken association to a deleted executable. `build/installer.nsh` holds the cleanup.
+- **Window state and recent list with a byte-order mark.** A hand-edited `window-state.json` or `recent-analyses.json` that starts with a UTF-8 BOM is now read instead of ignored. Tests cover both files.
+
 ## [2.41.0] — 2026-12-12
 
 ### Added

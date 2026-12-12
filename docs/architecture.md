@@ -171,6 +171,18 @@ There is no hidden state. Opening a document restores the dataset, pages, filter
 
 Schema changes must be additive where possible. When a field is removed or semantics change, increment `version` and add a migration in the open path. Do not silently reinterpret old documents.
 
+## Optional deployment host
+
+`server/serve.cjs` serves the production browser build for an enterprise host.
+It exposes `GET /healthz` (liveness) and `GET /readyz` (readiness), serves
+hashed assets with immutable caching, falls back to `index.html` for client
+routes, rejects path traversal and accepts only `GET` and `HEAD`. It has no
+data access, credentials or analysis. The multi-stage `Dockerfile` runs it as a
+non-root user with a container health check, and CI runs the deployment check,
+builds the image and checks the running container. Cloud, directory, database,
+warehouse, lake, object-store and enterprise-application integrations remain
+documented server-side boundaries; see `docs/enterprise-infrastructure.md`.
+
 ## Native desktop boundary
 
 `electron/main.cjs` owns:

@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.41.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.42.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -70,6 +70,22 @@ npm run package:win
 
 The unsigned NSIS installer is written to `release/Asteron-Setup-<version>.exe`. Windows SmartScreen may warn because the build is not code-signed.
 
+### Browser deployment
+
+```bash
+npm run build
+npm run serve:dist     # http://127.0.0.1:8080
+```
+
+The host serves the static browser build and adds `GET /healthz` and `GET /readyz` for a load balancer or container platform. It has no data access, credentials or server-side analysis. `HOST`, `PORT` and `ASTERON_DIST` configure it.
+
+```bash
+docker build -t asteron .
+docker run --rm -p 8080:8080 asteron
+```
+
+See [docs/enterprise-infrastructure.md](docs/enterprise-infrastructure.md) for the health checks, container details and the integration boundaries.
+
 ## Analysis documents
 
 `File → Save Analysis` writes an `.asteron` file: UTF-8 JSON containing the dataset, pages, visual specifications, filters, styled map layers and bookmarks. It is intentionally diff-friendly and needs no server to reopen.
@@ -100,6 +116,8 @@ Everything analytical runs locally. There is no account, telemetry, or upload pa
 | `src/charts/` | Visualization renderers and the chart registry |
 | `src/components/` | Panels, dialogs, visualization frame |
 | `electron/` | Main process, native menus/dialogs and preload bridge |
+| `server/` | Optional static deployment host with health endpoints |
+| `Dockerfile` | Multi-stage container for the browser build |
 | `public/geo/` | Offline US-state and world-country boundaries |
 | `docs/features.json` | Source of truth for the 19-area capability inventory |
 | `scripts/sync-issues.mjs` | Renders the inventory and syncs GitHub labels, milestones, epics and issues |
@@ -134,6 +152,7 @@ npm test
 npm run build
 npm run desktop:smoke
 npm run desktop:parity
+npm run deploy:check
 ```
 
 The test suite runs on Vitest. The build runs `tsc --noEmit` followed by a Vite production bundle. CI runs the tests and build on every push and pull request.

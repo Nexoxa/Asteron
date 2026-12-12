@@ -18,6 +18,7 @@ describe('recent analyses', () => {
       'C:\\one.asteron',
       'C:\\two.asteron',
     ]);
+    expect(parseRecent('\uFEFF["C:\\\\bom.asteron"]')).toEqual(['C:\\bom.asteron']);
   });
 
   it('moves a path to the front and keeps the list bounded', () => {

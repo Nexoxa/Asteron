@@ -656,7 +656,8 @@ async function runParityTest(win) {
 
     const windowFile = userFilePath(WINDOW_STATE_FILE);
     const savedWindow = JSON.parse(await fs.readFile(windowFile, 'utf8').catch(() => 'null'));
-    const bounds = win.getBounds();
+    // The saved state is the normal bounds, so a maximized window still matches.
+    const bounds = win.getNormalBounds();
     check(
       'window size and position are remembered',
       savedWindow?.width === bounds.width && savedWindow?.height === bounds.height,
