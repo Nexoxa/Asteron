@@ -15,6 +15,7 @@ ipcRenderer.on('desktop:command', (_event, command) => {
 
 contextBridge.exposeInMainWorld('desktop', {
   isDesktop: true,
+  info: () => ipcRenderer.invoke('desktop:info'),
   openAnalysis: () => ipcRenderer.invoke('desktop:open-analysis'),
   takePendingOpen: () => ipcRenderer.invoke('desktop:take-pending-open'),
   saveAnalysis: (content, suggestedName) => ipcRenderer.invoke('desktop:save-analysis', content, suggestedName),

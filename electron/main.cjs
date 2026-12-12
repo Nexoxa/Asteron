@@ -1,9 +1,12 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell, screen } = require('electron');
 const fs = require('node:fs/promises');
+const fsSync = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { addRecent, parseRecent, removeRecent } = require('./recentFiles.cjs');
+const { parseWindowState, restoreBounds } = require('./windowState.cjs');
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5273';
 const SMOKE = process.argv.includes('--smoke');
@@ -21,7 +24,9 @@ const PARITY_SAVE_PATH = process.env.ASTERON_PARITY_SAVE
   ? path.resolve(process.env.ASTERON_PARITY_SAVE)
   : '';
 const PARITY_FIXTURE = path.join(__dirname, '..', 'test', 'fixtures', 'desktop-parity.asteron');
-let parityOpenPath = PARITY_OPEN_PATH || PARITY_FIXTURE;
+// The synthetic fixture ships with the source tree, not the installer. A
+// packaged parity run therefore names its document with ASTERON_PARITY_OPEN.
+let parityOpenPath = PARITY_OPEN_PATH || (app.isPackaged ? '' : PARITY_FIXTURE);
 const SMOKE_OPEN_PATH = SMOKE && process.env.ASTERON_SMOKE_OPEN_PATH
   ? path.resolve(process.env.ASTERON_SMOKE_OPEN_PATH)
   : '';
@@ -48,8 +53,18 @@ const OPEN_ANALYSIS_FILTERS = [
 app.setName('Asteron');
 app.setAppUserModelId('com.nexoxa.asteron');
 
+// The parity and smoke checks use a temporary profile, so a verification run
+// cannot overwrite the tester's recent list or window position.
+if (process.env.ASTERON_USER_DATA) app.setPath('userData', path.resolve(process.env.ASTERON_USER_DATA));
+
+const RECENT_FILE = 'recent-analyses.json';
+const WINDOW_STATE_FILE = 'window-state.json';
+
 let mainWindow = null;
 let pendingOpenPath = analysisArgument(process.argv);
+let recentAnalyses = [];
+let windowState = null;
+let windowSaveTimer = null;
 
 function analysisArgument(argv) {
   const candidates = argv.slice(1).filter((arg) => arg && !arg.startsWith('-'));
@@ -117,10 +132,105 @@ function paritySavePath() {
   return PARITY_SAVE_PATH || path.join(app.getPath('temp'), 'asteron-parity.asteron');
 }
 
+function userFilePath(name) {
+  return path.join(app.getPath('userData'), name);
+}
+
+function loadRecentAnalyses() {
+  try {
+    recentAnalyses = parseRecent(fsSync.readFileSync(userFilePath(RECENT_FILE), 'utf8'));
+  } catch {
+    recentAnalyses = [];
+  }
+}
+
+function saveRecentAnalyses() {
+  try {
+    fsSync.mkdirSync(app.getPath('userData'), { recursive: true });
+    fsSync.writeFileSync(userFilePath(RECENT_FILE), JSON.stringify(recentAnalyses, null, 2), 'utf8');
+  } catch (error) {
+    console.error(`[desktop] could not save recent analyses: ${error.message}`);
+  }
+}
+
+function recordRecent(filePath) {
+  if (!filePath) return;
+  const next = addRecent(recentAnalyses, path.resolve(filePath));
+  if (next.join('\n') === recentAnalyses.join('\n')) return;
+  recentAnalyses = next;
+  saveRecentAnalyses();
+  buildMenu();
+}
+
+function forgetRecent(filePath) {
+  const next = removeRecent(recentAnalyses, filePath);
+  if (next.length === recentAnalyses.length) return;
+  recentAnalyses = next;
+  saveRecentAnalyses();
+  buildMenu();
+}
+
+function openRecent(filePath) {
+  if (!fsSync.existsSync(filePath)) {
+    forgetRecent(filePath);
+    dialog.showErrorBox('Could not open analysis', `${filePath}\n\nThe file is no longer at this location.`);
+    return;
+  }
+  void sendOpenFile(filePath);
+}
+
+function recentItems() {
+  const entries = recentAnalyses.map((filePath) => ({
+    label: path.basename(filePath),
+    click: () => openRecent(filePath),
+  }));
+  if (!entries.length) entries.push({ label: 'No recent analyses', enabled: false });
+  entries.push({ type: 'separator' });
+  entries.push({
+    label: 'Clear recent analyses',
+    enabled: recentAnalyses.length > 0,
+    click: () => {
+      recentAnalyses = [];
+      saveRecentAnalyses();
+      buildMenu();
+    },
+  });
+  return entries;
+}
+
+function loadWindowState() {
+  try {
+    return parseWindowState(fsSync.readFileSync(userFilePath(WINDOW_STATE_FILE), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function saveWindowState() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const bounds = mainWindow.getNormalBounds();
+  try {
+    fsSync.mkdirSync(app.getPath('userData'), { recursive: true });
+    fsSync.writeFileSync(
+      userFilePath(WINDOW_STATE_FILE),
+      JSON.stringify({ ...bounds, maximized: mainWindow.isMaximized() }, null, 2),
+      'utf8'
+    );
+  } catch (error) {
+    console.error(`[desktop] could not save window state: ${error.message}`);
+  }
+}
+
+function scheduleWindowSave() {
+  clearTimeout(windowSaveTimer);
+  windowSaveTimer = setTimeout(saveWindowState, 400);
+}
+
 async function sendOpenFile(filePath) {
   if (!filePath) return;
   try {
     const payload = await readAnalysis(filePath);
+    recordRecent(filePath);
     if (!mainWindow || mainWindow.webContents.isLoading()) {
       pendingOpenPath = filePath;
       return;
@@ -149,6 +259,7 @@ function buildMenu() {
       label: 'File',
       submenu: [
         { label: 'Open Analysis…', accelerator: 'CmdOrCtrl+O', click: () => sendCommand('open-analysis') },
+        { label: 'Open Recent', submenu: recentItems() },
         { label: 'Save Analysis…', accelerator: 'CmdOrCtrl+S', click: () => sendCommand('save-analysis') },
         { label: 'Export Filtered CSV…', accelerator: 'CmdOrCtrl+Shift+E', click: () => sendCommand('export-csv') },
         { type: 'separator' },
@@ -181,7 +292,10 @@ function buildMenu() {
       label: 'Window',
       submenu: [{ role: 'minimize' }, { role: 'close' }],
     },
-    ...(isMac ? [{ role: 'help', submenu: [{ role: 'about' }] }] : []),
+    {
+      label: 'Help',
+      submenu: [{ label: 'About Asteron', accelerator: 'F1', click: () => sendCommand('about') }],
+    },
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -196,23 +310,40 @@ function lockDownWebContents(contents) {
 }
 
 function registerIpc() {
+  ipcMain.handle('desktop:info', async () => ({
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node,
+    platform: process.platform,
+    packaged: app.isPackaged,
+  }));
+
   ipcMain.handle('desktop:take-pending-open', async () => {
     if (!pendingOpenPath) return null;
     const filePath = pendingOpenPath;
     pendingOpenPath = null;
-    return readAnalysis(filePath);
+    const payload = await readAnalysis(filePath);
+    recordRecent(filePath);
+    return payload;
   });
 
   ipcMain.handle('desktop:open-analysis', async () => {
     if (SMOKE_OPEN_PATH) return readAnalysis(SMOKE_OPEN_PATH);
-    if (PARITY && parityOpenPath) return readAnalysis(parityOpenPath);
+    if (PARITY && parityOpenPath) {
+      const payload = await readAnalysis(parityOpenPath);
+      recordRecent(parityOpenPath);
+      return payload;
+    }
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Open Asteron Analysis',
       properties: ['openFile'],
       filters: OPEN_ANALYSIS_FILTERS,
     });
     if (result.canceled || !result.filePaths[0]) return { canceled: true };
-    return readAnalysis(result.filePaths[0]);
+    const payload = await readAnalysis(result.filePaths[0]);
+    recordRecent(result.filePaths[0]);
+    return payload;
   });
 
   ipcMain.handle('desktop:save-analysis', async (_event, content, suggestedName) => {
@@ -228,6 +359,7 @@ function registerIpc() {
       filePath = ensureExtension(result.filePath, '.asteron');
     }
     await fs.writeFile(filePath, content, 'utf8');
+    recordRecent(filePath);
     return { canceled: false, filePath };
   });
 
@@ -264,9 +396,13 @@ async function createWindow() {
   const useDevServer = !app.isPackaged && !FORCE_DIST && reachable;
   console.log(`[desktop] packaged=${app.isPackaged} forceDist=${FORCE_DIST} devReachable=${reachable}`);
 
+  windowState = loadWindowState();
+  const workAreas = screen.getAllDisplays().map((display) => display.workArea);
+  const startupBounds = restoreBounds(windowState, workAreas);
+  console.log(`[desktop] window=${JSON.stringify({ ...startupBounds, maximized: windowState?.maximized === true })}`);
+
   mainWindow = new BrowserWindow({
-    width: 1500,
-    height: 940,
+    ...startupBounds,
     minWidth: 1080,
     minHeight: 680,
     show: false,
@@ -283,9 +419,16 @@ async function createWindow() {
     },
   });
 
+  if (windowState?.maximized) mainWindow.maximize();
+
   mainWindow.once('ready-to-show', () => {
+    saveWindowState();
     if (!HEADLESS) mainWindow.show();
   });
+
+  mainWindow.on('resize', scheduleWindowSave);
+  mainWindow.on('move', scheduleWindowSave);
+  mainWindow.on('close', saveWindowState);
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
     const current = mainWindow.webContents.getURL();
@@ -313,7 +456,13 @@ async function createWindow() {
     await mainWindow.loadFile(file);
   }
 
+  console.log(`[desktop] bounds=${JSON.stringify(mainWindow.getBounds())} maximized=${mainWindow.isMaximized()}`);
   if (SMOKE) runSmokeTest(mainWindow);
+  if (PARITY && !parityOpenPath) {
+    console.error('[parity] set ASTERON_PARITY_OPEN to an .asteron file when running a packaged build');
+    app.exit(1);
+    return;
+  }
   if (PARITY) runParityTest(mainWindow);
 }
 
@@ -371,6 +520,9 @@ async function runParityTest(win) {
       if (!item) throw new Error(`Parity could not find File → ${label}`);
       item.click();
     };
+
+    const currentFileMenu = () => Menu.getApplicationMenu()?.items.find((item) => item.label === 'File');
+    const recentSubmenu = () => currentFileMenu()?.submenu?.items.find((item) => item.label === 'Open Recent')?.submenu;
 
     menuClick('Open Analysis');
     const loaded = await waitFor(`document.querySelectorAll('.tab').length === 2 && !!document.querySelector('.comp-action')`);
@@ -445,8 +597,17 @@ async function runParityTest(win) {
         : 'no file written'
     );
 
+    const recentLabels = recentSubmenu()?.items.map((item) => item.label) ?? [];
+    check(
+      'native Open Recent lists the saved analysis',
+      recentLabels.includes(path.basename(savePath)),
+      JSON.stringify(recentLabels.slice(0, 4))
+    );
+
     parityOpenPath = savePath;
-    menuClick('Open Analysis');
+    const recentItem = recentSubmenu()?.items.find((item) => item.label === path.basename(savePath));
+    if (!recentItem) throw new Error('Parity could not find the saved analysis under File → Open Recent');
+    recentItem.click();
     const reopenedReady = await waitFor(`(document.querySelector('.statusbar')?.textContent ?? '').includes('Opened 2 pages and 12 rows')`, 5000);
     const reopened = await js(`({
       status: document.querySelector('.statusbar')?.textContent.replace(/\\s+/g, ' ').trim() ?? '',
@@ -462,6 +623,44 @@ async function runParityTest(win) {
       'saved document reopens with pages, filters and components',
       reopenedReady && filterKept && reopened.tabs === 2 && reopened.active.startsWith('Overview') && reopened.action,
       JSON.stringify(reopened)
+    );
+
+    await clickAt(`[...document.querySelectorAll('.menubar .menu-title')].find((node) => node.textContent.trim() === 'Help')`);
+    await clickAt(`[...document.querySelectorAll('.menu-pop .menu-item')].find((node) => node.textContent.includes('About this build'))`);
+    const about = await js(`({
+      open: !!document.querySelector('.modal.about'),
+      heading: document.querySelector('.modal.about h3')?.textContent.trim() ?? '',
+      runtime: [...document.querySelectorAll('.about-runtime')].map((node) => node.textContent.trim()).join(' · '),
+      capabilities: document.querySelectorAll('.about-capabilities li').length,
+      integration: document.querySelectorAll('.about-status.integration').length,
+      notInstalled: document.querySelectorAll('.about-status.not-installed').length,
+      focused: document.activeElement?.textContent?.trim() ?? ''
+    })`);
+    check(
+      'mouse click on Help → About opens the installed build',
+      about.open && about.heading === `Asteron ${app.getVersion()}` && about.focused === 'Close',
+      JSON.stringify({ heading: about.heading, focused: about.focused })
+    );
+    check(
+      'About reports the runtime and the eight desktop capabilities',
+      about.capabilities === 8 &&
+        about.runtime.includes('Windows desktop build') &&
+        about.runtime.includes(`Electron ${process.versions.electron}`) &&
+        about.integration === 1 &&
+        about.notInstalled === 1,
+      JSON.stringify({ runtime: about.runtime, capabilities: about.capabilities })
+    );
+    await press('Escape');
+    const aboutClosed = await js(`!document.querySelector('.modal.about')`);
+    check('Escape closes About', aboutClosed, `closed: ${aboutClosed}`);
+
+    const windowFile = userFilePath(WINDOW_STATE_FILE);
+    const savedWindow = JSON.parse(await fs.readFile(windowFile, 'utf8').catch(() => 'null'));
+    const bounds = win.getBounds();
+    check(
+      'window size and position are remembered',
+      savedWindow?.width === bounds.width && savedWindow?.height === bounds.height,
+      JSON.stringify({ saved: savedWindow, current: bounds })
     );
 
     await clickAt(`[...document.querySelectorAll('.find-btn')].find((button) => button.textContent.includes('Guide'))`);
@@ -492,6 +691,7 @@ async function runParityTest(win) {
         passed,
         total: results.length,
         saved: saved ? { rows: saved.dataset?.rows?.length, pages: saved.pages?.length } : null,
+        window: savedWindow,
       })}`
     );
     setTimeout(() => app.exit(ok ? 0 : 1), 150);
@@ -743,6 +943,7 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    loadRecentAnalyses();
     registerIpc();
     buildMenu();
     await createWindow();

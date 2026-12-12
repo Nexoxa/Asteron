@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.40.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.41.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -35,7 +35,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Appearance** | Per-browser theme (light, dim workspace, high contrast), six accent colors, four chart color schemes including a color-blind-safe set, and reduced motion — stored on the machine, never in the analysis document |
 | **Filtering** | Value checkbox lists (or a pasted list), numeric ranges, date windows, formula expressions and several filters at once, applied to every visualization and saved with bookmarks |
 | **Maps** | Bundled US and world reference geometry, point and bubble layers, heat/density display, a choropleth layer that shades regions by an aggregated measure (state codes match names), continuous color and pan/zoom. Up to 12 custom GeoJSON or local ESRI Shapefile layers can be shown together with per-layer visibility, fill, stroke, opacity, feature/reference role and ordering; polygons become features, lines become polylines for pipeline and route geometry (GeoJSON or ESRI polyline shapefile), and points become a table (WGS84 only). Image and WMS layers are documented integration-backed boundaries |
-| **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening and Windows `.asteron` file association |
+| **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening, Windows `.asteron` file association, **File → Open Recent**, remembered window size and position, and an `F1` **About** report of the installed version and desktop capabilities |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers, bookmarks and alerts. Earlier `.dxp` documents open for migration |
 
 Asteron does **not** yet ship database connectors, Excel import, pivot authoring steps, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
@@ -105,7 +105,7 @@ Everything analytical runs locally. There is no account, telemetry, or upload pa
 | `scripts/sync-issues.mjs` | Renders the inventory and syncs GitHub labels, milestones, epics and issues |
 | `samples/` | Ready-to-open `.asteron` example analyses |
 
-See [docs/architecture.md](docs/architecture.md) for the data flow and extension points.
+See [docs/architecture.md](docs/architecture.md) for the data flow and extension points, and [docs/desktop-application.md](docs/desktop-application.md) for the desktop capability map and limits.
 
 ## Backlog and roadmap
 

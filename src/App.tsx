@@ -45,7 +45,9 @@ import DashboardComponentDialog from './components/DashboardComponentDialog';
 import MapLayersDialog from './components/MapLayersDialog';
 import CalculatedColumnDialog from './components/CalculatedColumnDialog';
 import FindDialog, { type FindAction } from './components/FindDialog';
-import { AboutDialog, DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
+import { DataSourceDialog, JoinDialog, VizDialog } from './components/Dialogs';
+import AboutDialog from './components/AboutDialog';
+import type { DesktopInfo } from './lib/desktop';
 import PageTemplatesDialog from './components/PageTemplatesDialog';
 import AppearanceDialog from './components/AppearanceDialog';
 import GuideBar from './components/GuideBar';
@@ -135,6 +137,7 @@ export default function App() {
   const [findOpen, setFindOpen] = useState(false);
   const [focusViz, setFocusViz] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [desktopInfo, setDesktopInfo] = useState<DesktopInfo | null>(null);
   const analysisInput = useRef<HTMLInputElement | null>(null);
   const layerInput = useRef<HTMLInputElement | null>(null);
   const savingRef = useRef(false);
@@ -983,7 +986,9 @@ export default function App() {
       if (command === 'open-analysis') void desktopActions.current.openAnalysisDialog();
       else if (command === 'save-analysis') void desktopActions.current.saveAnalysis();
       else if (command === 'export-csv') void desktopActions.current.exportCSV();
+      else if (command === 'about') setDialog({ kind: 'about' });
     });
+    void desktop.info().then(setDesktopInfo).catch(() => setDesktopInfo(null));
     void desktop.takePendingOpen()
       .then((payload) => {
         if (payload?.content) desktopActions.current.applyAnalysisText(payload.content, payload.filePath);
@@ -1750,7 +1755,7 @@ export default function App() {
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog?.kind === 'about' && <AboutDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'about' && <AboutDialog info={desktopInfo} onClose={() => setDialog(null)} />}
 
       <input
         ref={analysisInput}

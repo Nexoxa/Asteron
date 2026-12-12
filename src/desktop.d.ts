@@ -1,3 +1,5 @@
+import type { DesktopInfo } from './lib/desktop';
+
 export {};
 
 type DesktopOpenResult = {
@@ -25,13 +27,15 @@ declare global {
   interface Window {
     desktop?: {
       isDesktop: true;
+      info: () => Promise<DesktopInfo>;
       openAnalysis: () => Promise<DesktopOpenResult | null>;
       takePendingOpen: () => Promise<DesktopOpenResult | null>;
       saveAnalysis: (content: string, suggestedName: string) => Promise<DesktopSaveResult>;
       exportCSV: (content: string, suggestedName: string) => Promise<DesktopSaveResult>;
       openLayer: () => Promise<DesktopLayerResult | null>;
       onOpenFile: (callback: (payload: DesktopOpenResult) => void) => void;
-      onCommand: (callback: (command: 'open-analysis' | 'save-analysis' | 'export-csv') => void) => void;
+      onCommand: (callback: (command: 'open-analysis' | 'save-analysis' | 'export-csv' | 'about') => void) => void;
     };
   }
+  var __APP_VERSION__: string;
 }

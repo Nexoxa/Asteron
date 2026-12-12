@@ -13,6 +13,12 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.41.0] — 2026-12-12
+
+### Added
+
+- **Desktop build information and recent analyses.** **Help → About Asteron** (`F1`) reports the installed version, platform, Electron, Chromium and Node versions, and marks the eight #114 desktop capabilities as built in, integration-backed or not installed. It replaces the hardcoded 2.27.0 text and focuses **Close** on open, with Escape to dismiss. The native **File → Open Recent** menu remembers up to eight analyses in the Electron profile, records opens and saves, removes a missing file when it is clicked, and offers **Clear recent analyses**. The shell also remembers window size, position and maximized state, and ignores a saved position that is no longer on any display. `electron/recentFiles.cjs`, `electron/windowState.cjs` and their tests cover parsing, deduplication, bounds and off-screen recovery. `npm run desktop:parity` now checks the recent menu, About with real mouse input and Escape, and the saved window state. `docs/desktop-application.md` maps the issue's eight capabilities and records the limits.
+
 ## [2.40.0] — 2026-12-10
 
 ### Added

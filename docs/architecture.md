@@ -175,8 +175,10 @@ Schema changes must be additive where possible. When a field is removed or seman
 
 `electron/main.cjs` owns:
 
-- Application menu and accelerators (`Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+E`).
+- Application menu and accelerators (`Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+E`, `F1`).
 - Native open/save dialogs and extension enforcement.
+- A machine-local recent-analysis list (up to eight paths) and remembered window size, position and maximized state, both in `userData` and never in the document.
+- The About dialog's installed version, platform and Electron/Chromium/Node facts, exposed over one read-only IPC call.
 - Single-instance lock, second-instance file opens and macOS `open-file`.
 - Navigation lockdown: external HTTP(S) links open in the system browser; in-app navigation is restricted.
 - Permission denial for renderer permission requests.
