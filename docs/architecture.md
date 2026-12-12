@@ -46,7 +46,7 @@ type Page = { id: string; title: string; text: string; vizzes: VizSpec[] };
 - Filter state is a column-keyed map of range, value-list or date filters.
 - A calculated column stores its formula alongside its values so the analysis explains how it was produced.
 
-Current limitations are intentional and tracked as issues: one active dataset, in-memory only, no joins or pivot steps, and formulas evaluate per row without window frames.
+Current limitations are intentional and tracked in [`docs/limitations-prd.md`](limitations-prd.md): one prepared table plus reference tables, in-memory rows, no database or push-stream connectors, and no server-side query pushdown. Formulas support row and window functions, but not grouped aggregation inside one expression.
 
 ## Import pipeline
 
@@ -174,14 +174,18 @@ Schema changes must be additive where possible. When a field is removed or seman
 ## Optional deployment host
 
 `server/serve.cjs` serves the production browser build for an enterprise host.
-It exposes `GET /healthz` (liveness) and `GET /readyz` (readiness), serves
-hashed assets with immutable caching, falls back to `index.html` for client
-routes, rejects path traversal and accepts only `GET` and `HEAD`. It has no
-data access, credentials or analysis. The multi-stage `Dockerfile` runs it as a
-non-root user with a container health check, and CI runs the deployment check,
-builds the image and checks the running container. Cloud, directory, database,
-warehouse, lake, object-store and enterprise-application integrations remain
-documented server-side boundaries; see `docs/enterprise-infrastructure.md`.
+It exposes `GET /healthz` (liveness), `GET /readyz` (readiness) and
+`GET /metrics` (Prometheus text), serves hashed assets with immutable caching,
+falls back to `index.html` for client routes, rejects path traversal and accepts
+only `GET` and `HEAD`. It writes one-line JSON request logs to stdout with an
+`X-Request-Id`, but no query string, header, body, row value or client address.
+It has no data access, credentials or analysis. The multi-stage `Dockerfile`
+runs it as a non-root user with a container health check, and CI runs the
+deployment check, builds the image, checks the running container and runs the
+diagnostics command. Cloud, directory, database, warehouse, lake, object-store
+and enterprise-application integrations remain documented server-side
+boundaries; see `docs/enterprise-infrastructure.md` and
+`docs/observability.md`.
 
 ## Native desktop boundary
 

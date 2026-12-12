@@ -78,6 +78,8 @@ A pull request is ready when:
 - Empty, error, single-row and large-data states are handled where relevant.
 - Keyboard access and marking behavior are checked for visualization changes.
 - Documentation and `CHANGELOG.md` are updated.
+- Any new user-visible or operational limitation is recorded in
+  [`docs/limitations-prd.md`](limitations-prd.md).
 - No customer data, credentials or vendor assets are included.
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) for setup and code conventions.

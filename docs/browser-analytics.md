@@ -86,6 +86,7 @@ The checks that matter for a release:
 
 ## Related
 
+- `docs/limitations-prd.md` is the central register of known limits.
 - `docs/architecture.md` covers the renderer and native boundary.
 - `docs/ui-customization.md` covers appearance, the guided tour and embedded
   pages.

@@ -13,7 +13,7 @@
 
 Asteron is an analytical studio built around a simple idea: the analysis should be as portable and understandable as the data. It runs entirely on your machine, stores analyses as readable JSON documents, and keeps the visualization layer extensible.
 
-> **Project status:** early, actively developed (`2.42.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
+> **Project status:** early, actively developed (`2.43.0`). The workspace is usable today; the 19-area capability backlog is public and tracked issue by issue.
 
 ## What works today
 
@@ -38,7 +38,7 @@ Asteron is an analytical studio built around a simple idea: the analysis should 
 | **Desktop** | Electron shell with native Open/Save dialogs, single-instance file opening, Windows `.asteron` file association, **File → Open Recent**, remembered window size and position, and an `F1` **About** report of the installed version and desktop capabilities |
 | **Documents** | Portable `.asteron` JSON analyses containing data, pages, filters, map layers, bookmarks and alerts. Earlier `.dxp` documents open for migration |
 
-Asteron does **not** yet ship database connectors, Excel import, pivot authoring steps, machine learning, streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues).
+Asteron does **not** yet ship database connectors, Excel import, a visual preparation graph, push-based streaming, enterprise identity, shared libraries or a hosted Copilot. Those are explicitly tracked in the [feature inventory](docs/feature-inventory.md) and the [issue backlog](https://github.com/Nexoxa/Asteron/issues). The complete register of known limits is [docs/limitations-prd.md](docs/limitations-prd.md).
 
 ## Quick start
 
@@ -77,14 +77,14 @@ npm run build
 npm run serve:dist     # http://127.0.0.1:8080
 ```
 
-The host serves the static browser build and adds `GET /healthz` and `GET /readyz` for a load balancer or container platform. It has no data access, credentials or server-side analysis. `HOST`, `PORT` and `ASTERON_DIST` configure it.
+The host serves the static browser build and adds `GET /healthz`, `GET /readyz` and `GET /metrics` for a load balancer, metrics scraper or container platform. It writes one-line JSON request logs to stdout with a request ID, and `LOG_FORMAT=text` gives a human-readable line. It has no data access, credentials or server-side analysis. `HOST`, `PORT`, `ASTERON_DIST` and `LOG_FORMAT` configure it. `npm run deploy:diagnose` checks a running host.
 
 ```bash
 docker build -t asteron .
 docker run --rm -p 8080:8080 asteron
 ```
 
-See [docs/enterprise-infrastructure.md](docs/enterprise-infrastructure.md) for the health checks, container details and the integration boundaries.
+See [docs/observability.md](docs/observability.md) for the metrics, log fields, Prometheus scrape and alert examples, and [docs/enterprise-infrastructure.md](docs/enterprise-infrastructure.md) for the container details and integration boundaries.
 
 ## Analysis documents
 
@@ -116,7 +116,7 @@ Everything analytical runs locally. There is no account, telemetry, or upload pa
 | `src/charts/` | Visualization renderers and the chart registry |
 | `src/components/` | Panels, dialogs, visualization frame |
 | `electron/` | Main process, native menus/dialogs and preload bridge |
-| `server/` | Optional static deployment host with health endpoints |
+| `server/` | Optional static deployment host with health, metrics and diagnostics |
 | `Dockerfile` | Multi-stage container for the browser build |
 | `public/geo/` | Offline US-state and world-country boundaries |
 | `docs/features.json` | Source of truth for the 19-area capability inventory |
@@ -153,6 +153,7 @@ npm run build
 npm run desktop:smoke
 npm run desktop:parity
 npm run deploy:check
+npm run deploy:diagnose   # with a running deployment host
 ```
 
 The test suite runs on Vitest. The build runs `tsc --noEmit` followed by a Vite production bundle. CI runs the tests and build on every push and pull request.

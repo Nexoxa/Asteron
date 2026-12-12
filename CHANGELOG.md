@@ -13,6 +13,17 @@ All notable changes to Asteron are documented here. The format follows [Keep a C
 
 See the [feature inventory](docs/feature-inventory.md) and the [GitHub milestones](https://github.com/Nexoxa/Asteron/milestones) for the full backlog.
 
+## [2.43.0] — 2026-12-12
+
+### Added
+
+- **Monitoring and observability.** The deployment host now writes one-line JSON start, stop, request, client-error and server-error logs to stdout with an `X-Request-Id`, status, path, duration and byte count; it never logs the query string, headers, body, row values or client address, and `LOG_FORMAT=text` gives a human-readable line. `GET /metrics` exposes Prometheus text metrics for liveness, readiness, build information, requests by method and status, in-flight requests, a duration histogram, response bytes, process CPU and memory, and event-loop lag. `/healthz` and `/readyz` now report the version. `npm run deploy:diagnose` checks health, readiness, metrics and the browser entry point against `DEPLOY_URL` and prints a pass/fail report; it refuses credentials in the URL. `server/logger.cjs`, `server/metrics.cjs` and `server/diagnostics.cjs` hold the logic; `test/observability.test.ts` (9 tests) covers JSON and text log formats, request IDs, log fields, query-string omission, metric series, readiness failure, diagnostics, bad URLs, malformed HTTP and a failing logger. `npm run deploy:check` now checks 6 items including metrics and logs, and CI requests `/metrics` and runs the diagnostics inside the container. `docs/observability.md` maps all eight #112 capabilities and records the limits; ADR 0015 records the decisions.
+- **Limitations PRD.** `docs/limitations-prd.md` is the central register of known product, integration, desktop, browser, deployment, security and observability limits, with stable IDs, impact, mitigation and source issue. `README.md`, `docs/issue-workflow.md`, `docs/enterprise-infrastructure.md`, `docs/desktop-application.md` and `docs/browser-analytics.md` link to it.
+
+### Changed
+
+- The deployment host reads `LOG_FORMAT` (`json` by default, `text` for people), echoes or generates `X-Request-Id` and exports `/metrics`; the container sets `LOG_FORMAT=json` and `STOPSIGNAL SIGTERM`.
+
 ## [2.42.0] — 2026-12-12
 
 ### Added

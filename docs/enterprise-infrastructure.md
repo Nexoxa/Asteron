@@ -11,20 +11,26 @@ default, and this release does not add a data backend.
 
 `server/serve.cjs` serves the production browser build. It does not read
 analysis data, hold credentials or run analysis. It is a small static host with
-health endpoints, so a container platform or load balancer can check it.
+health, metrics and logging, so a container platform, load balancer or metrics
+scraper can check it.
 
 | Endpoint | Purpose | Response |
 | --- | --- | --- |
-| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","uptimeSeconds":n}` |
-| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","indexBytes":n}`, or `503 {"status":"not-ready","error":"..."}` |
+| `GET /healthz` | Liveness. The process is running. | `200 {"status":"ok","version":"...","uptimeSeconds":n}` |
+| `GET /readyz` | Readiness. The built `index.html` is readable. | `200 {"status":"ready","version":"...","indexBytes":n}`, or `503 {"status":"not-ready","error":"..."}` |
+| `GET /metrics` | Prometheus text metrics for service, health, resources and performance. | `200` with `text/plain; version=0.0.4` |
 | `GET /` and client routes | The browser application. | `200` with `index.html` |
 | `GET /assets/*` | Hashed production assets. | `200` with an immutable cache header |
 | Other methods | No write surface. | `405` with `Allow: GET, HEAD` |
 
 The host rejects path traversal, serves only files under the dist root, sends
 `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`, and
-answers `HEAD` without a body. It has no TLS, authentication, session, audit or
-rate limiting. Put it behind a reverse proxy that provides those controls.
+answers `HEAD` without a body. Every response carries `X-Request-Id`, and each
+request writes one JSON log line to stdout without a query string, header,
+body, row value or client address. It has no TLS, authentication, session,
+audit or rate limiting. Put it behind a reverse proxy that provides those
+controls. See `docs/observability.md` for the log fields, metric series,
+Prometheus scrape and alert examples.
 
 Configuration:
 
@@ -33,11 +39,14 @@ Configuration:
 | `HOST` | `127.0.0.1` | Bind address. The container sets `0.0.0.0`. |
 | `PORT` | `8080` | Listen port. |
 | `ASTERON_DIST` | `./dist` | Directory that contains the built client. |
+| `LOG_FORMAT` | `json` | `json` for collectors, `text` for a person at a terminal. |
 
 The `Dockerfile` builds the client in a Node stage, copies only `dist` and
 `server` into a Node Alpine runtime, runs as the `node` user and declares a
 `HEALTHCHECK` against `/healthz`. The CI workflow runs the deployment check,
-builds the image and checks the running container.
+builds the image, checks the running container, requests `/metrics` and runs
+`npm run deploy:diagnose`. The diagnostics command checks the public health,
+readiness, metrics and index endpoints and needs no credential.
 
 ## Integration map
 
@@ -74,8 +83,8 @@ npm run deploy:check
 ```
 
 `npm run deploy:check` starts the host on an ephemeral port and checks
-`/healthz`, `/readyz`, the index page and one hashed script asset. It exits
-non-zero on a failure.
+`/healthz`, `/readyz`, the index page, one hashed script asset, the metrics
+text and the structured request log (6 checks). It exits non-zero on a failure.
 
 Check the container:
 
@@ -85,27 +94,38 @@ docker run --rm -d --name asteron-deploy -p 8080:8080 asteron-deploy
 curl -fsS http://127.0.0.1:8080/healthz
 curl -fsS http://127.0.0.1:8080/readyz
 curl -fsS http://127.0.0.1:8080/ | grep '<div id="root">'
+curl -fsS http://127.0.0.1:8080/metrics | grep 'asteron_up 1'
+DEPLOY_URL=http://127.0.0.1:8080 npm run deploy:diagnose
 docker rm -f asteron-deploy
 ```
 
-The CI job runs the same checks after the tests and the production build.
+The CI job runs the same checks after the tests and the production build, and
+runs the diagnostics command inside the container.
 
 ## Limits
 
 - No cloud, directory, database, warehouse, lake, object store or enterprise
   application connector is included.
 - No identity provider, session, role mapping or audit log is included.
-- The static host has no TLS, authentication, rate limiting or request logging.
-  Use a reverse proxy for those controls.
-- `/healthz` and `/readyz` are unauthenticated and expose only status and file
-  size.
+- The static host has no TLS, authentication, rate limiting or audit log. Use a
+  reverse proxy for those controls. Request logs go to stdout; no log database
+  or rotation is bundled.
+- `/healthz`, `/readyz` and `/metrics` are unauthenticated and expose status,
+  version, file size, request counts and process resource use.
+- Metrics are in memory and reset on restart. A Prometheus-compatible scraper
+  keeps the history.
 - The container image is not signed and has no Kubernetes or compose manifest.
 - The host serves the browser client only. The desktop app keeps its Electron
   shell and native file access.
+- The host is one process. It does not coordinate multiple instances, tracing,
+  APM or alert delivery.
 
 ## Related
 
-- `docs/adr/0014-deployment-host.md` records the decisions.
+- `docs/adr/0014-deployment-host.md` records the deployment-host decisions.
+- `docs/observability.md` covers logs, metrics and diagnostics; ADR 0015
+  records those decisions.
+- `docs/limitations-prd.md` is the central limitations register.
 - `docs/architecture.md` describes the client and trust boundaries.
 - `docs/analysis-service.md` describes the opt-in scripting service.
 - `SECURITY.md` describes the reporting process.

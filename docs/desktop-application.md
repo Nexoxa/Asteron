@@ -101,6 +101,7 @@ Install `release/Asteron-Setup-2.42.0.exe`, then:
 
 ## Related
 
+- `docs/limitations-prd.md` is the central register of known limits.
 - `docs/adr/0013-desktop-shell.md` records the decisions.
 - `docs/architecture.md` describes the Electron trust boundary.
 - `docs/analysis-service.md` describes the scripting service contract.

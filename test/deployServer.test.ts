@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const { createServer, resolveStaticPath, contentType } = require('../server/serve.cjs') as {
-  createServer: (options?: { root?: string; startedAt?: number }) => import('node:http').Server;
+  createServer: (options?: { root?: string; startedAt?: number; logger?: (entry: Record<string, unknown>) => void }) => import('node:http').Server;
   resolveStaticPath: (root: string, requestPath: string) => string | null;
   contentType: (filePath: string) => string;
 };
@@ -21,7 +21,7 @@ beforeAll(async () => {
   writeFileSync(join(root, 'index.html'), '<!doctype html><div id="root"></div>');
   writeFileSync(join(root, 'assets', 'app.js'), 'console.log("asteron");');
   writeFileSync(join(root, 'data.json'), '{"ok":true}');
-  server = createServer({ root, startedAt: Date.now() - 5_000 });
+  server = createServer({ root, startedAt: Date.now() - 5_000, logger: () => {} });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('no test port');
@@ -88,7 +88,7 @@ describe('deployment server', () => {
 
   it('reports not ready when the bundle is missing', async () => {
     const empty = mkdtempSync(join(tmpdir(), 'asteron-empty-'));
-    const emptyServer = createServer({ root: empty });
+    const emptyServer = createServer({ root: empty, logger: () => {} });
     await new Promise<void>((resolve) => emptyServer.listen(0, '127.0.0.1', resolve));
     const address = emptyServer.address();
     if (!address || typeof address === 'string') throw new Error('no test port');
